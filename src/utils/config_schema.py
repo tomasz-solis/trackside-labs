@@ -435,6 +435,8 @@ class BaselineQualifyingConfig(StrictConfigModel):
     ridge_order: bool = Field(default=False)
     # Fit the ridge without features no driver has at the checkpoint (practice at PRE).
     ridge_drop_unseen_features: bool = Field(default=False)
+    # Qualifying team seconds from a slope fitted on earlier races' measured gaps.
+    team_seconds_slope_from_gaps: bool = Field(default=False)
     practice_data_team_weight_multiplier: float = Field(default=0.94, ge=0.0)
     practice_data_skill_weight_multiplier: float = Field(default=1.12, ge=0.0)
     practice_data_team_compression_multiplier: float = Field(default=0.88, ge=0.0)

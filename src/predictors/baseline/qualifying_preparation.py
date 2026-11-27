@@ -660,6 +660,18 @@ def _build_driver_record(
     return record
 
 
+def apply_team_seconds_slope(records: list[dict[str, Any]], slope: float | None) -> None:
+    """Replace each team's mapped qualifying seconds with ``slope`` x (strength - 0.5).
+
+    Same centring as the mapping's ``predict_delta``; None keeps the mapping.
+    """
+    if slope is None:
+        return
+    for record in records:
+        if "team_strength_seconds_delta" in record:
+            record["team_strength_seconds_delta"] = slope * (float(record["team_strength"]) - 0.5)
+
+
 def apply_track_trait_adjustment(
     records: list[dict[str, Any]],
     year: int | None,
@@ -719,6 +731,7 @@ def build_driver_list_with_strengths_core(
     get_driver_data_or_fallback_fn: Callable[[str, str], dict[str, Any]] | None = None,
     get_contextual_races_completed_fn: Callable[[str | None], int] | None = None,
     get_team_uncertainty_fn: Callable[[str], float] | None = None,
+    get_team_seconds_slope_fn: Callable[[str], float | None] | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
     """Build driver list with blended team/driver strengths and testing modifiers.
 
@@ -839,6 +852,10 @@ def build_driver_list_with_strengths_core(
             )
             all_drivers.append(record)
 
+    if callable(get_team_seconds_slope_fn) and bool(
+        cfg.get("baseline_predictor.qualifying.team_seconds_slope_from_gaps", False)
+    ):
+        apply_team_seconds_slope(all_drivers, get_team_seconds_slope_fn(race_name))
     if bool(cfg.get("baseline_predictor.qualifying.track_trait_adjustment", False)):
         features = cfg.get("baseline_predictor.qualifying.track_trait_features", None)
         apply_track_trait_adjustment(

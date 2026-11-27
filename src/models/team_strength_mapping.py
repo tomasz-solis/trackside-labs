@@ -389,6 +389,41 @@ def _load_store_team_strength_mappings() -> dict[str, LinearTeamStrengthMapping]
     return mappings
 
 
+GAP_SLOPE_MIN_RACES = 3
+
+
+def fit_qualifying_gap_slope(
+    gaps_by_race: Mapping[str, Mapping[str, float]],
+    strength_by_race: Mapping[str, Mapping[str, float]],
+) -> float | None:
+    """Seconds per unit of team strength, fitted on measured qualifying gaps.
+
+    The qualifying mapping is fitted on matched teammate laps against each session's
+    own rank, but the forecast feeds it the blended season strength, which is
+    narrower, so team gaps come out about 37% flat beside the measured gaps the track
+    trait and practice terms use (MODEL_LEDGER 2026-11-27). This fits each race's gap
+    to the field median (faster positive) on the strength served for that race. The
+    caller passes earlier races only. None below ``GAP_SLOPE_MIN_RACES`` races or when
+    the slope is not positive.
+    """
+    xs: list[float] = []
+    ys: list[float] = []
+    races = 0
+    for race, gaps in gaps_by_race.items():
+        strengths = strength_by_race.get(race) or {}
+        teams = [team for team in gaps if team in strengths]
+        if len(teams) < 3:
+            continue
+        mid = float(np.median([float(gaps[team]) for team in teams]))
+        xs += [float(strengths[team]) for team in teams]
+        ys += [mid - float(gaps[team]) for team in teams]
+        races += 1
+    if races < GAP_SLOPE_MIN_RACES or np.ptp(xs) == 0:
+        return None
+    slope = float(np.polyfit(xs, ys, 1)[0])
+    return slope if np.isfinite(slope) and slope > 0 else None
+
+
 def team_strength_seconds_components(
     team_strength: float,
     *,

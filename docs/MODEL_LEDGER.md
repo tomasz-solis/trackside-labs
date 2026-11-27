@@ -2683,6 +2683,58 @@ Fix in `_resolve_field_observation_source`: a live list without rounds is used o
 
 Check on production data, every race in the 2026 order map: 22 of 24 identical; Abu Dhabi and Emilia Romagna (round 24 in the map) move from live to saved. Replay roots store rounds (`C39_lineup_s42`: one labelled entry per race), so no replay root changes and arm comparisons stand. Goldens pass. `test_live_form_without_rounds_never_beats_saved_actuals` fails on the old code.
 
+## 2026-11-27: team form from lap-time margins sized, no arm; the qualifying mapping is too flat (plan row 14, sizing)
+
+Not a model change. `scripts/probe_team_form_construct.py` on production data: 21 races with stored qualifying gaps (`car_track_traits`), green-flag race pace (`team_race_pace`) and saved results. Walk-forward: each target race sees only earlier races, with the served recency weights (round ^ 0.3) and the served 0.3 / 0.7 qualifying and race blend. Gaps are to the field median. 95% CI by race, 4,000 resamples. Baseline: the served construct, ranks of classified positions.
+
+Team order at the next race, mean correlation, rounds 5 to 21 (17 races); differences against position rank:
+
+| Target | Position rank | Lap-time rank | Lap-time margin | Served strength |
+|---|---|---|---|---|
+| Race pace gap | 0.910 | -0.002 [-0.008, +0.003] | +0.008 [-0.012, +0.026] | -0.002 [-0.006, +0.002] |
+| Finish position | 0.802 | -0.004 [-0.030, +0.021] | -0.000 [-0.019, +0.019] | -0.001 [-0.006, +0.003] |
+| Qualifying gap | 0.898 | +0.000 [-0.006, +0.006] | +0.014 [-0.000, +0.028] | -0.004 [-0.008, -0.000] |
+
+From round 2 (20 races) margins resolve on qualifying gap only, +0.020 [+0.005, +0.035]; race pace +0.014 [-0.004, +0.032]; served strength on qualifying gap -0.008 [-0.018, -0.001].
+
+One line per construct fitted on earlier races, as the seconds mapping does, scored within each later race (R squared, rounds 5 to 21). The last column keeps the served mapping's slope:
+
+| Target | Position rank | Lap-time rank | Lap-time margin | Served strength | Served strength, served slope |
+|---|---|---|---|---|---|
+| Race pace gap | 0.735 | 0.733 | 0.749 | 0.726 (4.63 s/unit) | 0.722 (3.93 s/unit) |
+| Finish position | 0.645 | 0.655 | 0.616 | 0.647 | |
+| Qualifying gap | 0.704 | 0.705 | 0.722 | 0.701 (4.33 s/unit) | 0.609 (2.73 s/unit) |
+
+Margin minus position rank: race pace +0.014 [-0.024, +0.044], finish position -0.029 [-0.062, +0.008], qualifying gap +0.018 [-0.006, +0.042]. Served slope minus position rank on qualifying gap: -0.095 [-0.120, -0.071].
+
+1. Lap-time margins: no lead at the next race on any target. The +0.157 and +0.122 R squared of 2026-09-07 do not reproduce walk-forward. The qualifying lead sits where the ridge already reads measured gaps (`team_quali_gap_s`), and the ridge serves main qualifying from round 5. No arm.
+2. Saturation (the fastest team always 1.0): covered by 1, ranks predict as well as margins.
+3. Double shrink toward the preseason prior: served strength trails unshrunk ranks by 0.002 to 0.009 R squared, inside noise. No arm.
+4. Race mapping: 3.93 s/unit served against 4.63 refitted, 0.004 R squared. No change.
+5. New lead, the qualifying mapping. Fitted on matched teammate laps against each session's own rank, it gives 2.73 s/unit; served strength against measured qualifying gaps needs 4.2 to 4.6 at every round from 5 to 21. The champion's qualifying score adds this team term to the track-trait and practice terms, which are fitted on measured gaps, and to driver seconds, so team gaps come out about 37% flat beside them. It reaches sprint qualifying (champion-served), main qualifying rounds 1 to 4, the ridge's `champion_q` feature and the grids those set. Next: an arm with its rule fixed first (plan row QM).
+
+Row 14 closes.
+
+## 2026-11-27: qualifying team seconds from measured gaps; arm `C39_quali_slope` with its rule fixed before results (plan row QM)
+
+Sized in the row 14 entry above, item 5. The switch `baseline_predictor.qualifying.team_seconds_slope_from_gaps` (default off) replaces the qualifying mapping's slope (2.73 s/unit) with one fitted at each forecast on earlier races only: each race's measured qualifying gaps to the field median against the strength the predictor served for that race. It needs three earlier races, so rounds 1 to 3 keep the mapping. On production data it gives 4.70 at round 4, 4.29 to 4.51 from round 8 to 16 and 4.32 at Qatar, in about 0.3 s per race. The fit pairs gaps with PRE strength; at FP1 to FP3 and SQ the served strength also blends practice ranks, so the slope fits PRE exactly and the practice checkpoints approximately.
+
+The protocol's scaled-constant check: a fixed 4.3 would be fitted on the season the replay then scores (look-ahead). The switch is that constant refitted race by race, so the arm is the check.
+
+Arm `C39_quali_slope_s42` / `_s43`: the switch on, one line different from its baseline config. Baseline and seed floor: `C39_lineup_s42` / `_s43` if RP is rejected; `C39_ridge_seen_s42` / `_s43` if RP is adopted, and then the arm config also carries `ridge_drop_unseen_features: true`. All four `--through-round 21`, scored over every checkpoint.
+
+Reach: sprint qualifying (champion-served, 6 weekends), main qualifying at round 4 (the ridge serves from the fifth event), the ridge's `champion_q` feature from round 5, and the sprint and Grand Prix grids these set. The sprint resolves least, so `unresolvable` is a likely outcome.
+
+Rule, fixed before results:
+
+1. Health: every weekend learned and 0 forecasts off the clock, on all four roots.
+2. Isolation: every target identical to the baseline (same seed) at every checkpoint of rounds 1 to 3.
+3. Adopt when, on both seeds, main qualifying correlation or sprint qualifying correlation is `better`, and on neither seed is any of these `worse`: main qualifying correlation, sprint qualifying correlation, Grand Prix correlation, sprint race correlation.
+4. Any of those `worse` on either seed: `worse`, the switch stays off. Otherwise without a `better`: `noise` or `unresolvable`, the switch stays off.
+5. Step 1 or 2 fails: no verdict; fix the cause and rerun.
+
+Reported, not decisive: PRE alone, main qualifying MAE, Grand Prix misses of 10+.
+
 ## Adding an entry
 
 - What changed, in one line: the idea, not the code.

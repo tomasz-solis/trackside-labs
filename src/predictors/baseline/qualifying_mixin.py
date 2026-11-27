@@ -74,6 +74,9 @@ class BaselineQualifyingMixin:
         config: Any
         drivers: dict[str, dict[str, Any]]
         seed: int
+        teams: dict[str, dict[str, Any]]
+
+        def _resolve_prediction_target_year(self) -> int: ...
 
         def _compute_testing_profile_modifier(
             self,
@@ -699,6 +702,49 @@ class BaselineQualifyingMixin:
             "testing_fallback_used": bool(testing_fallback_used),
         }
 
+    def _qualifying_team_seconds_slope(self, race_name: str) -> float | None:
+        """Qualifying seconds per unit of team strength, fitted on earlier races only.
+
+        Behind ``baseline_predictor.qualifying.team_seconds_slope_from_gaps``. Pairs each
+        earlier race's measured qualifying gaps with the strength this predictor serves
+        for that race. None, which keeps the mapping, before three earlier races or when
+        the gaps cannot be read.
+        """
+        year = int(self._resolve_prediction_target_year())
+        cache = self.__dict__.setdefault("_team_seconds_slope_cache", {})
+        key = (year, str(race_name))
+        if key not in cache:
+            cache[key] = self._fit_team_seconds_slope(year, str(race_name))
+        return cache[key]
+
+    def _fit_team_seconds_slope(self, year: int, race_name: str) -> float | None:
+        """Fit `_qualifying_team_seconds_slope` from the stored qualifying gaps."""
+        from src.extractors.car_track_traits import load_car_track_traits
+        from src.models.team_strength_mapping import fit_qualifying_gap_slope
+        from src.utils.weekend import get_race_order_map
+
+        order = get_race_order_map(year)
+        target_round = order.get(race_name)
+        if target_round is None:
+            return None
+        try:
+            races = load_car_track_traits(year, store=getattr(self, "artifact_store", None))
+        except (KeyError, OSError, TypeError, ValueError) as exc:
+            logger.warning("Qualifying gap slope: no stored gaps for %s: %s", year, exc)
+            return None
+        gaps = {
+            race: data["quali_gaps"]
+            for race, data in (races.get("races") or {}).items()
+            if isinstance(data, dict)
+            and data.get("quali_gaps")
+            and order.get(race, target_round) < target_round
+        }
+        strength = {
+            race: {team: float(self.get_blended_team_strength(team, race)) for team in self.teams}
+            for race in gaps
+        }
+        return fit_qualifying_gap_slope(gaps, strength)
+
     def _build_driver_list_with_strengths(
         self,
         lineups: dict[str, list[str]],
@@ -745,6 +791,7 @@ class BaselineQualifyingMixin:
                 "_get_contextual_races_completed",
                 None,
             ),
+            get_team_seconds_slope_fn=self._qualifying_team_seconds_slope,
             get_team_uncertainty_fn=lambda team: float(
                 resolve_team_data_helper(teams=getattr(self, "teams", {}), team=team).get(
                     "uncertainty",

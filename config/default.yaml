@@ -341,6 +341,11 @@ baseline_predictor:
     # driver at PRE, so PRE is fitted without it instead of beside a median stand-in.
     # Arm `C39_ridge_seen` (MODEL_LEDGER 2026-11-27). Off until its verdict.
     ridge_drop_unseen_features: false
+    # Qualifying team seconds from a slope fitted on earlier races' measured qualifying
+    # gaps against the strength served for each, instead of the matched-lap mapping
+    # (2.73 s/unit, about 37% flat). Needs 3 earlier races. Arm `C39_quali_slope`
+    # (MODEL_LEDGER 2026-11-27). Off until its verdict.
+    team_seconds_slope_from_gaps: false
     testing_fallback_short_weight_min: 0.35
     testing_fallback_short_weight_max: 0.85
     testing_fallback_divergence_scale: 1.4

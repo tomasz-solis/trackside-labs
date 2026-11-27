@@ -2641,6 +2641,24 @@ Line-up, plan row 24: `C39_lineup_s42` seats the drivers of the real qualifying 
 
 Next baseline: the `C39_lineup` pair. `46ac80f` and `6b6e3c94` change no replay output (entries 2026-11-24 and 2026-11-25), so it stands for today's code.
 
+## 2026-11-27: DNF sampling and per-driver risk sized on the round 21 replay (plan row 12, sizing, no arm)
+
+Not a model change. Steps 2 and 3 of row 12, measured on `C39_lineup_s42` / `_s43` (`0bab4fd3`): the Grand Prix forecast at each `Q` checkpoint, 21 races, 462 driver-races, labels complete (ledger 2026-11-22).
+
+| Check | Seed 42 | Seed 43 |
+|---|---|---|
+| Mean DNF probability sampled, against the real rate 0.182 (84 of 462) | 0.170 | 0.169 |
+| Pooled Brier, per-driver risk | 0.1482 | 0.1471 |
+| Pooled Brier, flat rate from earlier races (0.17 at round 1) | 0.1503 | 0.1503 |
+| Difference, 95% CI by race (4,000 resamples) | -0.0022 [-0.0078, +0.0035] | -0.0032 [-0.0091, +0.0027] |
+| Races where per-driver risk scores better | 13 of 21 | 11 of 21 |
+
+Step 2: the sampled rate sits 0.012 per driver-race under the real one, 0.26 retirements a race. `dnf_season_calibration_multiplier` 1.415 was fitted on 12 rounds at 0.201; refitted on 21 it would be about 1.415 x 0.182 / 0.170 = 1.51. Too small to move the finish order beyond the seed floor, so no arm. The refit belongs in the January runbook (plan row 26), as its config comment asks for each new season.
+
+Step 3: per-driver risk now leans better than a flat rate on both seeds, unlike the 2026-09-20 check on incomplete labels, but both intervals straddle zero. `SHOW_DNF_RISK` stays off. Rescore on the 2027 record.
+
+Row 12 closes. Row 14 no longer waits on it.
+
 ## Adding an entry
 
 - What changed, in one line: the idea, not the code.

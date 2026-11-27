@@ -69,6 +69,10 @@ class OpenF1TransportError(OpenF1Unavailable):
     """
 
 
+class OpenF1LiveSession(OpenF1TransportError):
+    """OpenF1 is closed to free users while a live session runs."""
+
+
 # OpenF1 free tier: 3 requests a second and 30 a minute, 429 above that. The pacing is
 # per process, so two replays at once go over it. The retry waits add up to 75 s, past
 # the one-minute window (MODEL_LEDGER 2026-11-13).
@@ -86,6 +90,8 @@ _LIVE_LOCK_TEXT = "Live F1 session in progress"
 _response_cache: dict[str, tuple[float, list[dict[str, Any]]]] = {}
 _last_request_at = 0.0
 _locked_until = 0.0
+# How long one request may wait for a live session to end; 0 fails fast (web, cron).
+_live_wait_seconds = 0.0
 
 
 def clear_cache() -> None:
@@ -95,17 +101,44 @@ def clear_cache() -> None:
     _locked_until = 0.0
 
 
+def wait_through_live_sessions(max_seconds: float) -> None:
+    """Make each request wait up to ``max_seconds`` for a live session to end instead of failing.
+
+    For a replay, which runs for hours and must not stop for a race weekend. The lock
+    starts about 30 minutes before a session and lifts about 30 minutes after its end.
+    """
+    global _live_wait_seconds
+    _live_wait_seconds = max(0.0, float(max_seconds))
+
+
+def _wait_for_unlock(give_up_at: float) -> None:
+    """Return once OpenF1 is open; sleep out a live lock that ends before ``give_up_at``, else raise."""
+    locked_for = _locked_until - time.monotonic()
+    if locked_for <= 0:
+        return
+    if time.monotonic() + locked_for > give_up_at:
+        raise OpenF1LiveSession("OpenF1 is closed to free users while a live session runs")
+    logger.warning("OpenF1 is closed by a live session; asking again in %.0f s", locked_for)
+    time.sleep(locked_for)
+
+
 def _get(endpoint: str, *, cache: bool = True, **params: Any) -> list[dict[str, Any]]:
     """GET one OpenF1 endpoint and return its rows; an empty result is ``[]``."""
     if os.environ.get(DISABLE_ENV, "").strip():
         raise OpenF1Unavailable(f"{DISABLE_ENV} is set")
-    if time.monotonic() < _locked_until:
-        raise OpenF1TransportError("OpenF1 is closed to free users while a live session runs")
     url = f"{BASE_URL}/{endpoint}?{urllib.parse.urlencode(sorted(params.items()))}"
-    cached = _response_cache.get(url)
-    if cached is not None and time.monotonic() - cached[0] < _CACHE_TTL_SECONDS:
-        return cached[1]
-    payload = _request_json(url)
+    give_up_at = time.monotonic() + _live_wait_seconds
+    while True:
+        _wait_for_unlock(give_up_at)
+        cached = _response_cache.get(url)
+        if cached is not None and time.monotonic() - cached[0] < _CACHE_TTL_SECONDS:
+            return cached[1]
+        try:
+            payload = _request_json(url)
+            break
+        except OpenF1LiveSession:
+            if time.monotonic() >= give_up_at:
+                raise
     if isinstance(payload, dict):
         payload = []
     if not isinstance(payload, list):
@@ -138,7 +171,7 @@ def _request_json(url: str) -> Any:
                 return []
             if exc.code == 401 and _LIVE_LOCK_TEXT in _error_body(exc):
                 _locked_until = time.monotonic() + _LIVE_LOCK_SECONDS
-                raise OpenF1TransportError(f"{url} returned 401: live session in progress") from exc
+                raise OpenF1LiveSession(f"{url} returned 401: live session in progress") from exc
             if exc.code != 429 and exc.code < 500:
                 raise OpenF1TransportError(f"{url} returned {exc.code}") from exc
             failure: Exception = exc

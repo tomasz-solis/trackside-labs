@@ -218,6 +218,45 @@ def test_live_session_401_closes_openf1_until_the_lock_expires(monkeypatch):
     assert openf1._get("meetings", year=2026) == []
 
 
+def test_replay_waits_out_a_live_session_and_gives_up_past_its_limit(monkeypatch):
+    import io
+    import types
+    import urllib.error
+
+    monkeypatch.delenv(openf1.DISABLE_ENV)
+    monkeypatch.setattr(openf1, "_MIN_INTERVAL_SECONDS", 0.0)
+    clock = [1000.0]
+    fake_time = types.SimpleNamespace(
+        monotonic=lambda: clock[0],
+        sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds),
+    )
+    monkeypatch.setattr(openf1, "time", fake_time)
+    monkeypatch.setattr(openf1, "_last_request_at", 0.0)
+    body = b'{"detail":"Live F1 session in progress. Global API access is restricted"}'
+    calls = []
+
+    def locked_twice(request, timeout):
+        calls.append(clock[0])
+        if len(calls) <= 2:
+            raise urllib.error.HTTPError(
+                request.full_url, 401, "Unauthorized", None, io.BytesIO(body)
+            )
+        return _Body(b'[{"session_key": 1}]')
+
+    monkeypatch.setattr(openf1.urllib.request, "urlopen", locked_twice)
+    monkeypatch.setattr(openf1, "_live_wait_seconds", 3600.0)
+    assert openf1._get("sessions", year=2026) == [{"session_key": 1}]
+    # One request per lock period: asked again after each 5-minute lock, not in a loop.
+    assert calls == [1000.0, 1300.0, 1600.0]
+
+    calls.clear()
+    monkeypatch.setattr(openf1.urllib.request, "urlopen", locked_twice)
+    monkeypatch.setattr(openf1, "_live_wait_seconds", 400.0)
+    with pytest.raises(openf1.OpenF1LiveSession, match="live session"):
+        openf1._get("sessions", year=2025)
+    assert len(calls) == 2
+
+
 def test_cached_responses_expire(monkeypatch):
     monkeypatch.delenv(openf1.DISABLE_ENV)
     monkeypatch.setattr(openf1, "_MIN_INTERVAL_SECONDS", 0.0)

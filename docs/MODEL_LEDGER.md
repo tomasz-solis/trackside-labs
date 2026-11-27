@@ -2735,6 +2735,10 @@ Rule, fixed before results:
 
 Reported, not decisive: PRE alone, main qualifying MAE, Grand Prix misses of 10+.
 
+## 2026-11-27: a replay waits out a live session instead of stopping (tooling, no arm)
+
+Both `C39_ridge_seen` seeds stopped at round 10 (Belgian Grand Prix) at about 13:00 UTC, when OpenF1 closed for Qatar FP1. `replay_historical_checkpoints.py` now lets each OpenF1 request wait up to 6 hours for the lock to lift, asking once per 5-minute lock period. Web and cron still fail fast. Data and outputs do not change, so roots built before and after compare as before. This replaces the 2026-11-13 rule "Do not run a replay during a live session".
+
 ## Adding an entry
 
 - What changed, in one line: the idea, not the code.

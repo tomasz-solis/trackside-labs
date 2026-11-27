@@ -12,11 +12,16 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.data import openf1  # noqa: E402
 from src.utils.accuracy_targets import TARGET_SPRINT_QUALIFYING  # noqa: E402
 from src.utils.historical_replay import run_historical_checkpoint_replay  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 logger = logging.getLogger(__name__)
+
+# A live session closes OpenF1 for about its length plus an hour (a race: about 3 hours).
+# The replay pauses through it instead of stopping.
+LIVE_SESSION_WAIT_SECONDS = 6 * 3600
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -91,6 +96,7 @@ def main() -> int:
     if not args.score_sprint_qualifying:
         excluded_targets.add(TARGET_SPRINT_QUALIFYING)
 
+    openf1.wait_through_live_sessions(LIVE_SESSION_WAIT_SECONDS)
     summary = run_historical_checkpoint_replay(
         year=int(args.year),
         source_processed_dir=str(args.source_processed_dir),

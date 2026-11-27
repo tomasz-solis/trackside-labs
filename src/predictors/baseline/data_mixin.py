@@ -508,6 +508,11 @@ class BaselineDataMixin:
         replayed > saved > live, the same order the previous per-team tie-break used.
         `live` is dropped from the candidate set entirely when `target_year` is not the
         loaded season, mirroring the previous branch's intent.
+
+        A live list stored without rounds cannot be matched to races: it is capped by
+        list order, and a list that took the same race twice serves old form. So live
+        without rounds is used only when neither saved nor replayed actuals have any
+        observation. Production 2026 holds 33 such entries per team after 21 races.
         """
         cache = getattr(self, "_field_observation_source_cache", {})
         cache_key = (int(target_year), str(race_name or ""))
@@ -520,9 +525,12 @@ class BaselineDataMixin:
         )
 
         totals = {"live": 0, "saved": 0, "replayed": 0}
+        live_lacks_rounds = False
         for field_team_name, field_team_data in self.teams.items():
+            live_scores, live_rounds = live_observations_with_rounds(field_team_data)
+            live_lacks_rounds = live_lacks_rounds or (bool(live_scores) and live_rounds is None)
             live_observations, _live_rounds = cap_live_observations(
-                *live_observations_with_rounds(field_team_data), prior_race_limit
+                live_scores, live_rounds, prior_race_limit
             )
             saved_observations = self._get_saved_actual_observations(
                 team_name=field_team_name, target_year=target_year, race_name=race_name
@@ -537,11 +545,10 @@ class BaselineDataMixin:
             totals["saved"] += len(saved_observations)
             totals["replayed"] += len(replayed_observations)
 
-        candidate_sources = (
-            ("live", "saved", "replayed")
-            if target_year == loaded_season_year
-            else ("saved", "replayed")
+        use_live = target_year == loaded_season_year and not (
+            live_lacks_rounds and (totals["saved"] or totals["replayed"])
         )
+        candidate_sources = ("live", "saved", "replayed") if use_live else ("saved", "replayed")
         chosen_source = candidate_sources[0]
         for source in candidate_sources[1:]:
             if totals[source] >= totals[chosen_source]:

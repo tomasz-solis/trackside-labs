@@ -1136,14 +1136,63 @@ def test_get_current_season_observations_blends_saved_qualifying_and_race_actual
     ) == pytest.approx([0.25, 0.75])
 
 
+def test_live_form_without_rounds_never_beats_saved_actuals(tmp_path, patcher):
+    """A live list stored without rounds cannot be matched to races, so saved actuals win.
+
+    Production 2026 holds 33 unlabelled live entries per team after 21 races (the same
+    race taken more than once). Capped by list order, it would serve early-season form
+    the moment saved actuals miss one race and the coverage tie breaks toward live.
+    """
+    predictor = DummyPredictor(data_dir=tmp_path)
+    stale_and_repeated = [0.10, 0.10, 0.20, 0.20, 0.30]
+    predictor.teams = {
+        "McLaren": {"overall_performance": 0.6, "current_season_performance": stale_and_repeated},
+        "Ferrari": {"overall_performance": 0.5, "current_season_performance": stale_and_repeated},
+    }
+    # Two races before the target, but saved actuals hold only the first one.
+    predictor._saved_actual_race_scores_cache = {
+        2026: [
+            {"race_name": "Australian Grand Prix", "team_scores": {"McLaren": 1.0, "Ferrari": 0.0}}
+        ]
+    }
+    _patch_schedule_rows(
+        patcher,
+        [
+            ("Australian Grand Prix", "conventional"),
+            ("Chinese Grand Prix", "conventional"),
+            ("Japanese Grand Prix", "conventional"),
+        ],
+    )
+
+    assert predictor._resolve_field_observation_source(2026, "Japanese Grand Prix") == "saved"
+    assert predictor._get_current_season_observations(
+        team_name="McLaren",
+        team_data=predictor.teams["McLaren"],
+        race_name="Japanese Grand Prix",
+    ) == pytest.approx([1.0])
+
+    # With no saved or replayed actuals at all, the unlabelled list is still the fallback.
+    predictor._saved_actual_race_scores_cache = {2026: []}
+    predictor._field_observation_source_cache = {}
+    assert predictor._resolve_field_observation_source(2026, "Japanese Grand Prix") == "live"
+
+
 def test_current_season_observation_source_is_resolved_once_for_whole_field(tmp_path, patcher):
     """Two teams whose own live/saved list lengths differ must resolve to the SAME
     field-wide source, and a team absent from that source must fall back to the
     preseason baseline rather than silently reading a different source."""
     predictor = DummyPredictor(data_dir=tmp_path)
     predictor.teams = {
-        "McLaren": {"overall_performance": 0.60, "current_season_performance": [0.70]},
-        "Ferrari": {"overall_performance": 0.55, "current_season_performance": [0.90, 0.85]},
+        "McLaren": {
+            "overall_performance": 0.60,
+            "current_season_performance": [0.70],
+            "current_season_performance_rounds": [1],
+        },
+        "Ferrari": {
+            "overall_performance": 0.55,
+            "current_season_performance": [0.90, 0.85],
+            "current_season_performance_rounds": [1, 2],
+        },
         "Williams": {"overall_performance": 0.30, "current_season_performance": []},
     }
     # Only one saved race is on record. McLaren's own live (len 1) and saved (len 1)

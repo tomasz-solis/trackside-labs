@@ -2675,6 +2675,14 @@ Rule, fixed before results:
 
 Reported, not decisive: the same metrics over every checkpoint, Grand Prix misses of 10+, PRE qualifying movers.
 
+## 2026-11-27: live form without rounds never beats saved results (correctness fix, no arm)
+
+The field reads current-season form from one source: live updater scores, saved results or replayed results, whichever covers more races before the target. Production 2026 stores 33 live entries per team after 21 races, without rounds (early runs took the same race more than once). Without rounds the list is cut by order, so it serves early-season form. At Abu Dhabi (round 23) it covers 22 races against 21 saved results until Qatar's are stored, so it wins: Mercedes 0.925 against 0.856 from saved results (about 0.27 s a lap on the race mapping), Aston Martin 0.122 against 0.177, and RB with Alpine and Haas with Williams swap places. Qatar sat on a 231 to 231 tie.
+
+Fix in `_resolve_field_observation_source`: a live list without rounds is used only when saved and replayed results hold no observation. Live lists with rounds keep the coverage rule.
+
+Check on production data, every race in the 2026 order map: 22 of 24 identical; Abu Dhabi and Emilia Romagna (round 24 in the map) move from live to saved. Replay roots store rounds (`C39_lineup_s42`: one labelled entry per race), so no replay root changes and arm comparisons stand. Goldens pass. `test_live_form_without_rounds_never_beats_saved_actuals` fails on the old code.
+
 ## Adding an entry
 
 - What changed, in one line: the idea, not the code.

@@ -2659,6 +2659,22 @@ Step 3: per-driver risk now leans better than a flat rate on both seeds, unlike 
 
 Row 12 closes. Row 14 no longer waits on it.
 
+## 2026-11-27: ridge fitted only on features the checkpoint sees; arm `C39_ridge_seen` with its rule fixed before results (plan row RP, correctness fix)
+
+The served qualifying ridge (3.8) trains on each earlier event's last forecast before qualifying (FP3, or SQ at a sprint), where practice features exist. At PRE no practice is visible, so both practice features are missing for every driver and the median stand-in adds the same amount to every score. The order then comes from the other weights, which were fitted beside practice, not without it. The switch `baseline_predictor.qualifying.ridge_drop_unseen_features` (default off) leaves out of the fit any feature missing for every driver at the checkpoint, so PRE is fitted without practice. FP1 to FP3 and SQ see practice and keep every feature, so the switch adds no layer and no tuned constant.
+
+Arm `C39_ridge_seen_s42` / `_s43`: today's code with the switch on, one line different (`data/historical_replay_arms/configs/C39_ridge_seen.yaml`). Baseline and seed floor: `C39_lineup_s42` / `_s43` (switch off is the same code path). All four `--through-round 21`. Scored with `compare_replay_arms.py --checkpoints PRE`, because the switch moves only PRE. The baseline pair's own PRE floor: main qualifying correlation CI [-0.0085, +0.0014].
+
+Rule, fixed before results:
+
+1. Health: every weekend learned and 0 forecasts off the clock, on all four roots.
+2. Isolation: main qualifying identical to `C39_lineup` (same seed) at every checkpoint but PRE, and sprint qualifying identical everywhere. The ridge serves from the fifth event, so PRE differs from round 5 on.
+3. Adopt as 3.10 on correctness when, on both seeds at PRE, none of these is `worse`: main qualifying correlation, main qualifying MAE, Grand Prix correlation.
+4. Any of those `worse` on either seed: reject. The switch stays off.
+5. Step 1 or 2 fails: no verdict; fix the cause and rerun.
+
+Reported, not decisive: the same metrics over every checkpoint, Grand Prix misses of 10+, PRE qualifying movers.
+
 ## Adding an entry
 
 - What changed, in one line: the idea, not the code.

@@ -204,6 +204,23 @@ def _earlier_events(ctx: Any) -> list[tuple[str, dict[str, Any] | None, list[dic
     return list(events.values())
 
 
+def _seen_features(current: pd.DataFrame, config: Any) -> list[str]:
+    """The features to fit and serve on at this checkpoint.
+
+    The ridge trains on last pre-qualifying forecasts, which see practice. At PRE no driver
+    has practice, so the median stand-in adds the same value to every score, while the
+    other weights were fitted beside practice. With
+    ``baseline_predictor.qualifying.ridge_drop_unseen_features`` on, a feature missing
+    for every driver is left out of the fit, so the other weights are fitted without it.
+    """
+    from src.utils import config_loader
+
+    cfg = config or config_loader
+    if not cfg.get("baseline_predictor.qualifying.ridge_drop_unseen_features", False):
+        return list(FEATURES)
+    return [name for name in FEATURES if current[name].notna().any()]
+
+
 def qualifying_ridge(ctx: Any) -> dict[str, list[dict[str, Any]]]:
     """Forecast main qualifying with a ridge refitted on earlier events."""
     champion_rows = ctx.champion_targets.get(TARGET)
@@ -242,8 +259,9 @@ def qualifying_ridge(ctx: Any) -> dict[str, list[dict[str, Any]]]:
         practice=snapshots.load(ctx.race_name, _VISIBLE_SESSIONS.get(ctx.checkpoint_session, ())),
         quali_gaps=quali_gaps,
     )
-    model = ml.ridge_model().fit(train[list(FEATURES)], train["y"])
-    current["score"] = model.predict(current[list(FEATURES)])
+    features = _seen_features(current, getattr(ctx.predictor, "config", None))
+    model = ml.ridge_model().fit(train[features], train["y"])
+    current["score"] = model.predict(current[features])
     current = current.sort_values(["score", "champion_q", "driver"])
     by_driver = {str(row["driver"]): row for row in champion_rows}
     return {

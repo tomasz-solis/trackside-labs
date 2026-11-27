@@ -456,10 +456,18 @@ def _print_rows_by_target(rows_by_target: dict[str, list[MetricRow]]) -> None:
 
 
 def _load_metrics_by_target(
-    root: Path, year: int, targets: list[str]
+    root: Path, year: int, targets: list[str], checkpoints: list[str] | None = None
 ) -> dict[str, MetricsByCheckpoint]:
-    """Load every requested target's metrics for one replay root."""
-    return {target: _load_target_metrics(root, year, target) for target in targets}
+    """Load every requested target's metrics for one replay root, optionally some checkpoints only."""
+    keep = {name.upper() for name in checkpoints} if checkpoints else None
+    return {
+        target: {
+            key: metrics
+            for key, metrics in _load_target_metrics(root, year, target).items()
+            if keep is None or key[1].upper() in keep
+        }
+        for target in targets
+    }
 
 
 def _has_any_pairs(rows_by_target: dict[str, list[MetricRow]]) -> bool:
@@ -500,6 +508,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Prediction targets to compare.",
     )
     parser.add_argument(
+        "--checkpoints",
+        nargs="+",
+        metavar="SESSION",
+        help=(
+            "Score only these checkpoint sessions (for example PRE), for a change that "
+            "touches one checkpoint. Tails and coverage still read every checkpoint."
+        ),
+    )
+    parser.add_argument(
         "--bootstrap",
         type=int,
         default=4000,
@@ -523,7 +540,9 @@ def main() -> int:
         print(f"Missing replay root(s): {', '.join(missing_roots)}", file=sys.stderr)
         return 2
 
-    baseline_by_target = _load_metrics_by_target(baseline_root, args.year, targets)
+    baseline_by_target = _load_metrics_by_target(
+        baseline_root, args.year, targets, args.checkpoints
+    )
     fallback_race_names = {key[0] for metrics in baseline_by_target.values() for key in metrics}
     schedule_order = _schedule_order(baseline_root, fallback_race_names)
 
@@ -531,8 +550,12 @@ def main() -> int:
 
     floor_rows_by_target: dict[str, list[MetricRow]] | None = None
     if floor_roots is not None:
-        floor_a_by_target = _load_metrics_by_target(floor_roots[0], args.year, targets)
-        floor_b_by_target = _load_metrics_by_target(floor_roots[1], args.year, targets)
+        floor_a_by_target = _load_metrics_by_target(
+            floor_roots[0], args.year, targets, args.checkpoints
+        )
+        floor_b_by_target = _load_metrics_by_target(
+            floor_roots[1], args.year, targets, args.checkpoints
+        )
         floor_rows_by_target = analyze_arm(
             floor_a_by_target, floor_b_by_target, targets, args.bootstrap
         )
@@ -555,7 +578,9 @@ def main() -> int:
         print()
 
     for candidate_root in candidate_roots:
-        candidate_by_target = _load_metrics_by_target(candidate_root, args.year, targets)
+        candidate_by_target = _load_metrics_by_target(
+            candidate_root, args.year, targets, args.checkpoints
+        )
         rows_by_target = analyze_arm(
             baseline_by_target, candidate_by_target, targets, args.bootstrap
         )

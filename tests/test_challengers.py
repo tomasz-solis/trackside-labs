@@ -332,6 +332,60 @@ def test_ridge_recent_form_counts_a_race_without_a_last_practice_forecast(monkey
     assert scores([japan_fp1]) == scores([])
 
 
+class _Cfg:
+    def __init__(self, values: dict) -> None:
+        self.values = values
+
+    def get(self, key: str, default=None):
+        return self.values.get(key, default)
+
+
+def test_ridge_fits_without_features_no_driver_has_at_the_checkpoint(monkeypatch):
+    """With the switch on, PRE is fitted without practice; FP3, which sees it, is not."""
+    from src.models import challenger_ridge
+
+    fitted: list[list[str]] = []
+    real = challenger_ridge.ml.ridge_model
+
+    def spy():
+        model = real()
+        fit = model.fit
+        model.fit = lambda features, y: (fitted.append(list(features.columns)), fit(features, y))[1]
+        return model
+
+    class _McLarenStore(_Store):
+        """Practice for the fixture's one team, so FP3 sees both practice features."""
+
+        def load_artifact(self, artifact_type, key):
+            self.loaded.append(key)
+            deltas = {driver: 0.05 * i for i, driver in enumerate(DRIVERS)}
+            teams = {
+                team: {"profiles": {"short_run": {"overall_pace_seconds": 90.2 + i * 0.2}}}
+                for i, team in enumerate(["A", "B", "C", "D", "E"])
+            }
+            teams["McLaren"] = {
+                "profiles": {"short_run": {"overall_pace_seconds": 90.0}},
+                "driver_deltas_seconds": {"short_run": deltas},
+            }
+            return {"teams": teams}
+
+    monkeypatch.setattr(challenger_ridge.ml, "ridge_model", spy)
+    key = "baseline_predictor.qualifying.ridge_drop_unseen_features"
+    for checkpoint, switch in (("PRE", False), ("PRE", True), ("FP3", True)):
+        current, history, predictor, _ = _ridge_ctx(monkeypatch, "Monaco Grand Prix", checkpoint, 5)
+        predictor.artifact_store = _McLarenStore()
+        predictor.config = _Cfg({key: switch})
+        result = run_challengers(
+            current, historical_predictions=history, predictor=predictor, names=["qualifying_ridge"]
+        )
+        assert result["qualifying_ridge"]["status"] == "active"
+
+    practice = {"fp_short_gap_pct", "fp_driver_short_s"}
+    assert fitted[0] == list(challenger_ridge.FEATURES)
+    assert fitted[1] == [name for name in challenger_ridge.FEATURES if name not in practice]
+    assert fitted[2] == list(challenger_ridge.FEATURES)
+
+
 # --- ridge order served (model 3.8) ------------------------------------------------------
 
 

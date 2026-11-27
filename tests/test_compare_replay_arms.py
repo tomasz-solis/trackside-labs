@@ -247,3 +247,20 @@ def test_race_tails_count_only_the_given_checkpoints(tmp_path: Path) -> None:
     tails = race_tails(tmp_path, 2026, keys={"british_grand_prix/fp1.json"})
 
     assert (tails.rows, tails.misses_10) == (3, 2)
+
+
+def test_checkpoint_filter_keeps_only_the_named_sessions(tmp_path: Path) -> None:
+    """`--checkpoints PRE` scores a change that only touches PRE without the other rows."""
+    from scripts.compare_replay_arms import _load_metrics_by_target
+
+    for session in ("PRE", "FP1"):
+        path = tmp_path / "accuracy_snapshot" / "2026" / "british" / session / f"{TARGET}.json"
+        path.parent.mkdir(parents=True)
+        metadata = {"race_name": "British Grand Prix", "checkpoint_session": session}
+        path.write_text(json.dumps({"metadata": metadata, "metrics": {"overall_mae": 1.0}}))
+
+    every = _load_metrics_by_target(tmp_path, 2026, [TARGET])
+    pre = _load_metrics_by_target(tmp_path, 2026, [TARGET], ["pre"])
+
+    assert sorted(every[TARGET]) == [("British Grand Prix", "FP1"), ("British Grand Prix", "PRE")]
+    assert list(pre[TARGET]) == [("British Grand Prix", "PRE")]

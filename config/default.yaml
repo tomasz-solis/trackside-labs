@@ -337,6 +337,10 @@ baseline_predictor:
     # race from it (MODEL_LEDGER 2026-11-10). Needs 4 earlier events; the champion order
     # serves before that and when the ridge fails.
     ridge_order: true
+    # Fit the ridge only on features the checkpoint can see. Practice is missing for every
+    # driver at PRE, so PRE is fitted without it instead of beside a median stand-in.
+    # Arm `C39_ridge_seen` (MODEL_LEDGER 2026-11-27). Off until its verdict.
+    ridge_drop_unseen_features: false
     testing_fallback_short_weight_min: 0.35
     testing_fallback_short_weight_max: 0.85
     testing_fallback_divergence_scale: 1.4

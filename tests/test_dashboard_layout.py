@@ -215,3 +215,17 @@ def test_custom_css_scopes_the_movement_ladder_width():
     assert "--ts-movement-chart-max: 760px;" in layout._CUSTOM_CSS
     assert '[class*="st-key-ts-biggest-movers"] [data-testid="stPlotlyChart"]' in layout._CUSTOM_CSS
     assert "box-sizing: border-box;" in layout._CUSTOM_CSS
+
+
+def test_page_tracker_never_loads_on_an_admin_url(monkeypatch):
+    """GoatCounter stores the path with its query string, where the old admin token sat."""
+    from src.dashboard import grid_penalty_admin, layout
+
+    loaded: list[str] = []
+    monkeypatch.setattr(layout.components, "html", lambda html, **_: loaded.append(html))
+    for query in ({"admin": "secret-token"}, {"admin": ""}, {}):
+        monkeypatch.setattr(grid_penalty_admin.st, "query_params", query)
+        layout.render_analytics_scripts()
+
+    assert len(loaded) == 1
+    assert "goatcounter" in loaded[0]

@@ -26,6 +26,7 @@ from src.dashboard import (  # noqa: E402
     render_page,
     render_sidebar,
 )
+from src.dashboard.admin_page import render_admin_sign_in  # noqa: E402
 from src.dashboard.analytics import track_page_view  # noqa: E402
 
 logging.getLogger("fastf1").setLevel(logging.WARNING)
@@ -36,6 +37,7 @@ configure_page()
 render_global_styles()
 render_analytics_scripts()
 render_header()
+render_admin_sign_in()
 
 page, enable_logging = render_sidebar()
 track_page_view(page)

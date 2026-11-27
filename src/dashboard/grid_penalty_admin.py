@@ -5,9 +5,15 @@ The stewards publish penalties on a Saturday night, hours before the race. Editi
 penalties are written to the runtime artifact store from here instead and picked up by
 the next precompute.
 
-The dashboard is public, so this is hidden behind a token: nothing renders unless
-``TL_ADMIN_TOKEN`` is set on the service *and* matches the ``admin`` query parameter.
-Without the token the page has no penalty controls at all.
+The dashboard is public, so this is hidden behind admin access: nothing renders unless
+``admin_access_granted`` says yes. Two ways in:
+
+- Sign-in (``st.login``, OpenID Connect): a verified email listed in ``TL_ADMIN_EMAILS``,
+  signed in less than ``ADMIN_SESSION_SECONDS`` ago. The provider is set in the
+  ``[auth]`` block of ``secrets.toml``.
+- The old token: ``TL_ADMIN_TOKEN`` set on the service and matching the ``admin`` query
+  parameter. It sits in the URL, so browser history and page trackers see it. Remove
+  ``TL_ADMIN_TOKEN`` from the service once sign-in works, and this path closes.
 """
 
 from __future__ import annotations
@@ -15,6 +21,7 @@ from __future__ import annotations
 import logging
 import os
 import secrets
+import time
 from collections.abc import Mapping
 from typing import Any
 
@@ -25,7 +32,13 @@ from src.utils.grid_penalties import load_configured_penalties, save_penalties
 logger = logging.getLogger(__name__)
 
 _TOKEN_ENV_VAR = "TL_ADMIN_TOKEN"
+_EMAILS_ENV_VAR = "TL_ADMIN_EMAILS"
 _QUERY_PARAM = "admin"
+# A sign-in grants admin for this long. Streamlit's own login cookie lasts 30 days.
+ADMIN_SESSION_SECONDS = 12 * 3600
+# Allowed clock difference between the identity provider and this server.
+_CLOCK_SKEW_SECONDS = 300
+_DENIED_STATE_KEY = "_admin_access_denied_flagged"
 
 
 def _provided_token(st_module: Any = st) -> str:
@@ -40,19 +53,84 @@ def _provided_token(st_module: Any = st) -> str:
     return str(value or "").strip()
 
 
+def admin_query_requested(st_module: Any = st) -> bool:
+    """Return whether the URL asks for the operator panel (``?admin``, with or without a value)."""
+    try:
+        return _QUERY_PARAM in st_module.query_params
+    except Exception:  # noqa: BLE001 - a missing query API must not break the page
+        return False
+
+
+def signed_in_user(st_module: Any = st) -> Mapping[str, Any]:
+    """Return the signed-in viewer's identity claims, or an empty mapping."""
+    try:
+        user = st_module.user
+        return user if user.get("is_logged_in") else {}
+    except Exception:  # noqa: BLE001 - sign-in not configured or not supported
+        return {}
+
+
+def sign_in_status(
+    *,
+    env: Mapping[str, str] | None = None,
+    st_module: Any = st,
+    now: float | None = None,
+) -> str:
+    """Return ``admin``, ``expired``, ``not_allowed`` or ``signed_out`` for this viewer.
+
+    ``expired`` is an allowed admin whose sign-in is older than ``ADMIN_SESSION_SECONDS``,
+    read from the ID token's ``iat`` claim. Anything unreadable fails closed.
+    """
+    user = signed_in_user(st_module)
+    if not user:
+        return "signed_out"
+    raw = str((env if env is not None else os.environ).get(_EMAILS_ENV_VAR, ""))
+    allowed = {email.strip().lower() for email in raw.split(",") if email.strip()}
+    email = str(user.get("email") or "").strip().lower()
+    if user.get("email_verified") is not True or email not in allowed:
+        return "not_allowed"
+    try:
+        age = (time.time() if now is None else now) - float(user.get("iat") or 0)
+    except (TypeError, ValueError):
+        return "expired"
+    return "admin" if -_CLOCK_SKEW_SECONDS <= age < ADMIN_SESSION_SECONDS else "expired"
+
+
 def admin_access_granted(
     *,
     env: Mapping[str, str] | None = None,
     st_module: Any = st,
 ) -> bool:
-    """Return whether this viewer may edit penalties."""
-    expected = str((env if env is not None else os.environ).get(_TOKEN_ENV_VAR, "")).strip()
-    if not expected:
-        return False
+    """Return whether this viewer may use the operator panel."""
+    env = env if env is not None else os.environ
+    status = sign_in_status(env=env, st_module=st_module)
+    if status == "admin":
+        return True
     provided = _provided_token(st_module)
-    if not provided:
-        return False
-    return secrets.compare_digest(provided, expected)
+    expected = str(env.get(_TOKEN_ENV_VAR, "")).strip()
+    # Bytes, because compare_digest raises on a non-ASCII str and the value comes from the URL.
+    if provided and expected and secrets.compare_digest(provided.encode(), expected.encode()):
+        return True
+    if status == "not_allowed":
+        _flag_denied("sign_in_not_allowed", st_module)
+    elif provided:
+        _flag_denied("wrong_token", st_module)
+    return False
+
+
+def _flag_denied(reason: str, st_module: Any) -> None:
+    """Log a refused admin attempt once per session, without the token or the email."""
+    try:
+        if st_module.session_state.get(_DENIED_STATE_KEY) == reason:
+            return
+        st_module.session_state[_DENIED_STATE_KEY] = reason
+    except Exception:  # noqa: BLE001 - no session state outside a Streamlit run
+        pass
+    logger.warning("Admin access refused: %s", reason)
+    from src.utils.operational_observability import record_counter
+
+    # A counter, not an alert: alerts are shown to visitors under the forecast.
+    record_counter("admin_access_denied", labels={"reason": reason})
 
 
 def render_grid_penalty_editor(

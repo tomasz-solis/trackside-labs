@@ -18,6 +18,7 @@ gives ``Red Bull: [VER, LAW]`` and ``RB: [TSU, LIN]``.
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 from src.utils import config_loader
@@ -25,6 +26,9 @@ from src.utils import config_loader
 logger = logging.getLogger(__name__)
 
 ARTIFACT_TYPE = "driver_substitutions"
+# A driver code as the timing feeds spell it. Anything else is a typo or markup, and a
+# saved code is shown on the public race table.
+_DRIVER_CODE = re.compile(r"[A-Z]{3}")
 
 
 def substitution_artifact_key(year: int | None, race_name: str | None) -> str:
@@ -84,6 +88,9 @@ def save_substitutions(
             raise ValueError("A substitution needs both a driver out and a driver in")
         if driver_out == driver_in:
             raise ValueError(f"{driver_out} cannot be substituted for himself")
+        bad = [code for code in (driver_out, driver_in) if not _DRIVER_CODE.fullmatch(code)]
+        if bad:
+            raise ValueError(f"Driver codes are three capital letters, for example ANT: {bad}")
 
     if lineups is None:
         from src.utils.lineups import load_current_lineups

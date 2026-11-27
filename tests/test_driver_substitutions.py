@@ -126,6 +126,8 @@ def test_saving_rejects_half_a_chain():
         {"HAD": "VER"},  # Would seat VER twice.
         {"HAD": "HAD"},  # A no-op typed in by mistake.
         {"HAD": ""},  # Half-filled form.
+        {"HAD": "<B>X"},  # Markup, shown on the public race table if saved.
+        {"HAD": "LAWS"},  # Four letters.
     ],
 )
 def test_saving_rejects_a_substitution_that_cannot_hold(substitutions):

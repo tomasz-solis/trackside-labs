@@ -194,6 +194,10 @@ def test_the_hero_deck_summarises_the_precompute_state(monkeypatch: pytest.Monke
         "error": None,
     }
 
+    monkeypatch.setattr(
+        "src.utils.operational_observability.count_recent_events", lambda name, days: 3
+    )
+
     admin_page._render_hero(_St(), year=2026, status=status, env={})
 
     values = {card["label"]: card["value"] for card in captured["cards"]}
@@ -202,7 +206,31 @@ def test_the_hero_deck_summarises_the_precompute_state(monkeypatch: pytest.Monke
         "Warmed": "1/1",
         "Artifact": "76d26fcf",
         "Render ops": "Not set",
+        "Refused access": "3",
     }
+
+
+def test_refused_access_counts_stored_events_from_the_last_week(monkeypatch: pytest.MonkeyPatch):
+    from src.utils import operational_observability as obs
+
+    calls: list[tuple] = []
+
+    class _Query:
+        def __getattr__(self, name):
+            return lambda *args, **kwargs: (calls.append((name, args, kwargs)), self)[1]
+
+        def execute(self):
+            return type("Result", (), {"count": 2})()
+
+    monkeypatch.setattr(obs, "is_db_enabled", lambda: True)
+    monkeypatch.setattr(obs, "get_supabase_client", lambda: _Query())
+
+    assert obs.count_recent_events("admin_access_denied", days=7) == 2
+    names = [name for name, _, _ in calls]
+    assert names == ["table", "select", "eq", "gte", "limit"]
+    assert calls[2][1] == ("event_name", "admin_access_denied")
+    monkeypatch.setattr(obs, "is_db_enabled", lambda: False)
+    assert obs.count_recent_events("admin_access_denied") is None
 
 
 def test_the_admin_tab_exists_only_for_the_operator(monkeypatch: pytest.MonkeyPatch):

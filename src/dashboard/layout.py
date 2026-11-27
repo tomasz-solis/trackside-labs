@@ -82,7 +82,14 @@ def render_analytics_scripts() -> None:
     window.parent.document the tracker would count iframe loads, not the
     Streamlit app. The flag on window.parent prevents double-loading on
     Streamlit reruns.
+
+    GoatCounter records the path with its query string, so it never loads on an
+    ``?admin`` URL: the old admin token sat in that query string.
     """
+    from .grid_penalty_admin import admin_query_requested
+
+    if admin_query_requested():
+        return
     components.html(
         """
         <script>

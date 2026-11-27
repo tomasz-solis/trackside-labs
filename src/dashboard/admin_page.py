@@ -27,7 +27,12 @@ import streamlit as st
 
 from src.dashboard import render_ops
 from src.dashboard.driver_substitution_admin import render_driver_substitution_editor
-from src.dashboard.grid_penalty_admin import admin_access_granted, render_grid_penalty_editor
+from src.dashboard.grid_penalty_admin import (
+    admin_access_granted,
+    admin_query_requested,
+    render_grid_penalty_editor,
+    sign_in_status,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -36,10 +41,12 @@ _SEASON_STATE_KEY = "admin_season"
 
 
 def render_admin_page(*, st_module: Any = st, env: Mapping[str, str] | None = None) -> None:
-    """Render the operator panel for a viewer holding the admin token."""
+    """Render the operator panel for a viewer with admin access."""
     if not admin_access_granted(env=env, st_module=st_module):
         st_module.error("This page is operator-only.")
         return
+    if sign_in_status(env=env, st_module=st_module) == "admin" and st_module.button("Sign out"):
+        st_module.logout()
 
     year = _selected_admin_season(st_module)
     status = _read_precompute_status(year)
@@ -55,6 +62,28 @@ def render_admin_page(*, st_module: Any = st, env: Mapping[str, str] | None = No
     _render_precompute_detail(status, st_module)
     _render_ops_controls(st_module, env=env)
     _render_render_activity(st_module, env=env)
+
+
+def render_admin_sign_in(*, st_module: Any = st, env: Mapping[str, str] | None = None) -> None:
+    """On ``?admin``, offer operator sign-in to a viewer without admin access yet."""
+    if not admin_query_requested(st_module) or admin_access_granted(env=env, st_module=st_module):
+        return
+    try:
+        configured = "auth" in st_module.secrets
+    except Exception:  # noqa: BLE001 - no secrets file on this server
+        configured = False
+    if not configured:
+        st_module.caption("Operator sign-in is not set up on this server.")
+        return
+    status = sign_in_status(env=env, st_module=st_module)
+    if status == "not_allowed":
+        st_module.warning("This account has no operator access.")
+        if st_module.button("Sign out"):
+            st_module.logout()
+        return
+    label = "Sign in again" if status == "expired" else "Operator sign in"
+    if st_module.button(label, type="primary"):
+        st_module.login()
 
 
 def _selected_admin_season(st_module: Any) -> int:
@@ -91,6 +120,9 @@ def _render_hero(
     warmed_value = f"{len(ready)}/{len(expected)}" if horizon else "None"
     artifact_hash = str(status.get("artifact_hash") or "")
     ops_ready = render_ops.render_ops_configured(env)
+    from src.utils.operational_observability import count_recent_events
+
+    refused = count_recent_events("admin_access_denied", days=7)
 
     render_page_hero_deck(
         title="Operator panel",
@@ -123,6 +155,12 @@ def _render_hero(
                 "value": "Ready" if ops_ready else "Not set",
                 "meta": "Whether this service can trigger runs and restarts.",
                 "tone": "success" if ops_ready else "warning",
+            },
+            {
+                "label": "Refused access",
+                "value": "Unknown" if refused is None else str(refused),
+                "meta": "Wrong tokens and unlisted sign-ins in the last 7 days, once per session.",
+                "tone": "success" if refused == 0 else "warning",
             },
         ],
         st_module=st_module,

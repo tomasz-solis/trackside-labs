@@ -5,6 +5,14 @@ port = 8501
 [browser]
 gatherUsageStats = false
 
+[secrets]
+# Local file first, then the Render secret file. Either may be missing.
+files = [".streamlit/secrets.toml", "/etc/secrets/secrets.toml"]
+
+[client]
+# Visitors see a generic message; the traceback goes to the server log only.
+showErrorDetails = "none"
+
 [theme]
 base="dark"
 primaryColor="#E10600"

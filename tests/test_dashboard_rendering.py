@@ -776,3 +776,26 @@ def test_render_race_result_shows_win_probability(patcher):
     assert "Win %" in html
     assert ">31<" in html  # whole percent: 300 draws cannot support a decimal
     assert "31.4" not in html
+
+
+def test_race_table_escapes_names_from_feeds_and_the_admin_editor() -> None:
+    """Styler.to_html does not escape by default; a name must never render as markup."""
+    import pandas as pd
+
+    from src.dashboard.rendering_race import _style_race_table
+
+    table = pd.DataFrame(
+        {
+            "Pos": [1, 2],
+            "Driver": ["<img src=x onerror=alert(1)>", "NOR"],
+            "Team": ["A & B", "McLaren"],
+            "Expected Pos": [1.234, 2.0],
+        }
+    )
+
+    html = _style_race_table(table).to_html()
+
+    assert "<img src=x" not in html
+    assert "&lt;img src=x onerror=alert(1)&gt;" in html
+    assert "A &amp; B" in html
+    assert "1.23" in html

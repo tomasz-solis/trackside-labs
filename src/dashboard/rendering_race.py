@@ -744,8 +744,9 @@ def _style_race_table(df_display: pd.DataFrame):
         }.items()
         if column in df_display.columns
     }
-    if format_map:
-        styled_df = styled_df.format(format_map)
+    # Styler.to_html does not escape cells, and driver and team names come from feeds and
+    # the admin editor, so escape every cell here, in the one format call that applies.
+    styled_df = styled_df.format(format_map, escape="html")
     if "Expected Pos" in df_display.columns:
         styled_df = styled_df.map(highlight_expected_position, subset=["Expected Pos"])
 

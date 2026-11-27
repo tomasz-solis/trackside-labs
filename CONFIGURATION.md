@@ -59,11 +59,31 @@ Any mode other than `file_only` needs `SUPABASE_URL` (an `https://` URL) and `SU
 
 **Paths and overrides.** `F1_CONFIG` (another config file), `F1_DATA_DIR` (predictor data root), `F1_CACHE_DIR` (auto-updater FastF1 cache), `TEAM_STRENGTH_SECONDS_MAPPING_PATH` (another seconds mapping file; the historical replay uses it).
 
-**Operator panel.** The dashboard is public, so the admin panel sits behind a token. Set `TL_ADMIN_TOKEN` on the web service and open `https://<host>/?admin=<TL_ADMIN_TOKEN>`. The Admin tab has the grid penalty and driver substitution editors, precompute status, recent Render events and three buttons.
+**Operator panel.** The dashboard is public, so the Admin tab shows only for an operator. Open `https://<host>/?admin` and sign in. Sign-in uses Streamlit's `st.login` (OpenID Connect): the account's verified email must be in `TL_ADMIN_EMAILS`, and admin lapses 12 hours after sign-in. The Admin tab has the grid penalty and driver substitution editors, precompute status, recent Render events, three buttons and a count of refused attempts.
+
+Set up sign-in once, with Google:
+
+1. In Google Cloud, create an OAuth client of type Web application. Authorised redirect URI: `https://<host>/oauth2callback`.
+2. On the Render web service, add a secret file named `secrets.toml` (it lands in `/etc/secrets/`), with your client ID and secret and a new random `cookie_secret` (`python -c "import secrets; print(secrets.token_hex(32))"`):
+
+```toml
+[auth]
+redirect_uri = "https://<host>/oauth2callback"
+cookie_secret = "<64 random hex characters>"
+client_id = "<client ID>"
+client_secret = "<client secret>"
+server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
+```
+
+3. Add `TL_ADMIN_EMAILS` (comma-separated), deploy, open `/?admin` and sign in.
+4. Once sign-in works, delete `TL_ADMIN_TOKEN` from the service. Until then `?admin=<TL_ADMIN_TOKEN>` still opens the panel, and the token sits in browser history.
+
+Locally, the same block goes in `.streamlit/secrets.toml` (gitignored) with `http://localhost:8501/oauth2callback`.
 
 | Variable | Used for |
 |---|---|
-| `TL_ADMIN_TOKEN` | Unlocks the panel |
+| `TL_ADMIN_EMAILS` | Accounts allowed to sign in as operator |
+| `TL_ADMIN_TOKEN` | Old URL token; delete it once sign-in works |
 | `RENDER_API_KEY` | Render API token |
 | `RENDER_PRECOMPUTE_CRON_ID` | The `trackside-labs-warmup` cron job, for "Trigger precompute run" |
 | `RENDER_WEB_SERVICE_ID` | The web service, for "Restart web service" |

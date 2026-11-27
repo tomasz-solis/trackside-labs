@@ -6,11 +6,11 @@ import logging
 import time
 import uuid
 from collections import Counter, deque
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from threading import RLock
 from typing import Any, cast
 
-from src.persistence.config import should_write_to_db
+from src.persistence.config import is_db_enabled, should_write_to_db
 from src.persistence.db import get_supabase_client
 
 logger = logging.getLogger(__name__)
@@ -126,6 +126,27 @@ def record_alert(
         message=str(message),
         labels=normalized_labels,
     )
+
+
+def count_recent_events(event_name: str, *, days: int = 7) -> int | None:
+    """Count one event name in the stored event stream over the last ``days``, or None."""
+    if not is_db_enabled():
+        return None
+    since = (datetime.now(UTC) - timedelta(days=days)).isoformat()
+    try:
+        result = (
+            get_supabase_client()
+            .table(_EVENTS_TABLE)
+            .select("id", count=cast(Any, "exact"))
+            .eq("event_name", event_name)
+            .gte("created_at", since)
+            .limit(1)
+            .execute()
+        )
+    except Exception as exc:  # noqa: BLE001 - a panel card must not break the page
+        logger.warning("Could not count %s events: %s", event_name, exc)
+        return None
+    return int(result.count or 0)
 
 
 def snapshot_counters() -> dict[str, int]:

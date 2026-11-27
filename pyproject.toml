@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "F1 2026 weekend prediction dashboard"
 requires-python = ">=3.11,<3.14"
 dependencies = [
-  "streamlit>=1.32,<2",
+  "streamlit[auth]>=1.42,<2",
   "fastf1>=3.9,<4",
   "pandas>=2.2,<3",
   "numpy>=1.26,<3",
@@ -36,6 +36,11 @@ dev = [
   # the CI pin, so local lint stopped proving anything about CI.
   "ruff==0.15.1",
 ]
+
+[tool.uv]
+# requests-cache cannot read its stored responses under requests 2.34, so FastF1
+# drops to its fallback schedule and forecasts change (4 goldens fail). 2.33 has the CVE fix.
+constraint-dependencies = ["requests<2.34"]
 
 [tool.ruff]
 line-length = 100

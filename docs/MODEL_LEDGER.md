@@ -2739,6 +2739,52 @@ Reported, not decisive: PRE alone, main qualifying MAE, Grand Prix misses of 10+
 
 Both `C39_ridge_seen` seeds stopped at round 10 (Belgian Grand Prix) at about 13:00 UTC, when OpenF1 closed for Qatar FP1. `replay_historical_checkpoints.py` now lets each OpenF1 request wait up to 6 hours for the lock to lift, asking once per 5-minute lock period. Web and cron still fail fast. Data and outputs do not change, so roots built before and after compare as before. This replaces the 2026-11-13 rule "Do not run a replay during a live session".
 
+## 2026-11-28: the ridge fitted only on features the checkpoint sees is adopted for 3.10 (arm `C39_ridge_seen`, plan row RP)
+
+Verdict: adopt on correctness, by rule 3 of 2026-11-27. At PRE, no gate metric is `worse` on either seed. Rule 2 failed as worded; Tomasz approved amending it after the results (see below). `ridge_drop_unseen_features` turns on in 3.10.
+
+Roots: the candidate is `C39_ridge_seen_s42` / `_s43` on `e9d7c642`. The baseline and seed floor are `C39_lineup_s42` / `_s43` on `0bab4fd3`. All four ran with `--through-round 21`. Every target is identical at rounds 1 to 5 on both seeds, so the commits between the two change no output before the switch acts.
+
+| Rule step | Seed 42 | Seed 43 |
+|---|---|---|
+| 1. Health | 21 of 21 learned, 0 off the clock, both arms | the same |
+| 2. Isolation | failed as worded, see below | the same |
+| PRE qualifying correlation | 0.8356 to 0.8342, -0.0015 [-0.0039, +0.0011], better/worse/tied 6/11/4: `unresolvable` | 0.8326 to 0.8330, +0.0004 [-0.0026, +0.0037], 8/5/8: `unresolvable` |
+| PRE qualifying MAE | 2.5883 to 2.6056: `unresolvable` | 2.5890 to 2.5669: `unresolvable` |
+| PRE Grand Prix correlation | 0.6615 to 0.6679, +0.0064 [+0.0012, +0.0122], 10/5/6: `unresolvable` | 0.6559 to 0.6566, +0.0007 [-0.0068, +0.0083], 6/8/7: `unresolvable` |
+
+Seed floor at PRE, `C39_lineup_s42` against `_s43`: qualifying correlation -0.0031 [-0.0085, +0.0014] and Grand Prix correlation -0.0056 [-0.0158, +0.0050], both `noise`.
+
+Rule 2 as worded required main qualifying to be identical at every checkpoint except PRE. It moved at Barcelona FP1 (both seeds) and Las Vegas FP1 (seed 43). Both sessions were skipped (`skipped_sessions` in all four roots), so no driver had practice there. That is the case the switch is built for; the rule assumed every FP1 has practice.
+
+Every checkpoint with practice is identical: FP1 19 of 19, FP2 15 of 15, FP3 15 of 15, SQ 6 of 6, and sprint qualifying 12 of 12. PRE is identical at rounds 1 to 4 on both seeds, because the ridge serves from round 5. Las Vegas FP1 barely ran, so a rerun would fail the old wording again.
+
+Amended rule 2: identical wherever any driver has practice. The three moved FP1 checkpoints change qualifying correlation by -0.003 and -0.010 (Barcelona, seeds 42 and 43) and +0.001 (Las Vegas, seed 43).
+
+Reported, not decisive. All of these are `unresolvable` (below the seed floor):
+
+| Metric, all checkpoints | Seed 42 | Seed 43 |
+|---|---|---|
+| Qualifying correlation, 78 checkpoints | 0.8409 to 0.8404 | 0.8386 to 0.8386 |
+| Grand Prix correlation, 99 checkpoints | 0.6656 to 0.6673 | 0.6643 to 0.6645 |
+| Grand Prix MAE | 3.6765 to 3.6640 | 3.6815 to 3.6801 |
+| Grand Prix misses of 10+ | 163 to 162 | 166 to 166 |
+| p5 to p95 coverage | 83.8% to 84.1% | 83.8% to 83.8% |
+
+The Grand Prix forecast also moves at 14 checkpoints (seed 42) and 5 (seed 43) where qualifying does not, all from round 6 on. [Likely] the switch reaches later weekends through learned state.
+
+## 2026-11-28: blank FastF1 team names filled from OpenF1 (correctness fix, no arm)
+
+FastF1 serves 2026 Barcelona FP1 with all 544 laps but every team name blank, in laps and results. Practice readers group laps by team, so every replay root skipped the session (`skipped_sessions`). Live reads the same FastF1 data, so it [Likely] lost the session too, at the FP1 checkpoint and in the FP blend; not checked on production data. OpenF1 has the full session with teams.
+
+`openf1_session.fill_blank_teams` now fills lap team names from the OpenF1 entry list when every lap is blank. It runs at the three places that accept FastF1 laps: `get_session`, the practice update loader and the FP blend loader. It costs one OpenF1 request, only for a blank session. Checked on the cache: Barcelona FP1 now loads with 21 of 21 drivers filled and 11 teams updated (before: 0 mapped).
+
+Replay effect: the FP1 update feeds the season state, so any checkpoint from round 7 (Barcelona) on can move. Roots built before this fix compare only with each other, and the next arm needs a rebuilt baseline.
+
+The QM arm (rule of 2026-11-27) therefore gets a new baseline and seed floor, set before any QM result: `C40_base_s42` / `_s43`. That is this fix with `ridge_drop_unseen_features: true`, i.e. 3.10 before its version bump, which changes no output (config `data/historical_replay_arms/configs/C40_base.yaml`). The arm is `C40_quali_slope_s42` / `_s43`, one line different (`C40_quali_slope.yaml`). All four run with `--through-round 21`; the rule is otherwise unchanged. `C40_base` against `C39_ridge_seen` (same seed) also sizes this fix.
+
+The other skipped session, Las Vegas FP1 (round 21), is genuine: OpenF1 has 20 laps in total (1 to 2 per driver) and no classification.
+
 ## Adding an entry
 
 - What changed, in one line: the idea, not the code.

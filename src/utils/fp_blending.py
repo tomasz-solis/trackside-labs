@@ -122,6 +122,9 @@ def _load_session_with_cache_fallback(
             _fastf1_with_retry(load_session_laps)
             # FastF1 logs and returns when the archive refuses the laps; touch them here.
             _ = session.laps
+            from src.data import openf1_session
+
+            openf1_session.fill_blank_teams(session, year, race_name, session_type)
             return session
         except _FASTF1_ERRORS as exc:
             last_error = exc

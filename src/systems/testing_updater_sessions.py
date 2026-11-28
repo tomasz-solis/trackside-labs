@@ -297,6 +297,7 @@ def load_sessions_for_event(
     load_car_data_only_fn: Callable[[fastf1.core.Session], None] = load_car_data_only,
     fastf1_get_session: Callable[..., fastf1.core.Session] = fastf1.get_session,
     load_openf1_session_fn: Callable[..., None] = openf1_session.load_session,
+    fill_blank_teams_fn: Callable[..., None] = openf1_session.fill_blank_teams,
     logger_obj: Any = logger,
 ) -> list[tuple[str, fastf1.core.Session]]:
     """
@@ -328,6 +329,7 @@ def load_sessions_for_event(
                     raise ValueError("laps are None after session.load()")
                 # Access row count to force DataNotLoadedError if load is incomplete.
                 _ = len(laps)
+                fill_blank_teams_fn(session, year, event_name, session_name)
                 load_car_data_only_fn(session)
                 loaded.append((session_name, session))
             except (

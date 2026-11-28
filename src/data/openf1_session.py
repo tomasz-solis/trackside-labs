@@ -487,6 +487,43 @@ def load_session(
     )
 
 
+def fill_blank_teams(session: Any, year: int, race_name: str, session_name: str) -> None:
+    """Fill lap team names from the OpenF1 entry list when FastF1 left every one blank.
+
+    FastF1 serves 2026 Barcelona FP1 with all 544 laps but no team names, so every
+    practice reader dropped the session. The names stay raw, as FastF1 gives them.
+    shortcut: fills only when every lap is blank (the one case seen); fill per lap if a
+    partial gap shows up.
+    """
+    laps = session.laps
+    if (
+        laps.empty
+        or "Team" not in laps
+        or laps["Team"].fillna("").astype(str).str.strip().ne("").any()
+    ):
+        return
+    try:
+        teams = dict(openf1.fetch_entry_list(year, race_name, session_name))
+    except openf1.OpenF1Unavailable as exc:
+        logger.warning(
+            "FastF1 has no team names for %s %s %s; OpenF1 neither: %s",
+            year,
+            race_name,
+            session_name,
+            exc,
+        )
+        return
+    laps["Team"] = laps["Driver"].map(teams).fillna("")
+    logger.warning(
+        "FastF1 had no team names for %s %s %s; filled %d of %d drivers from OpenF1",
+        year,
+        race_name,
+        session_name,
+        laps.loc[laps["Team"] != "", "Driver"].nunique(),
+        laps["Driver"].nunique(),
+    )
+
+
 def get_session(
     year: int,
     race_name: str,
@@ -511,6 +548,7 @@ def get_session(
     try:
         session.load(laps=True, telemetry=False, weather=weather, messages=messages)
         if not session.laps.empty:
+            fill_blank_teams(session, year, race_name, session_name)
             return session
     except (DataNotLoadedError, RateLimitExceededError):
         # FastF1's archive refused the laps (FastF1 #978) or its hourly call limit ran out.

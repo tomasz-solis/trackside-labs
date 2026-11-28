@@ -378,6 +378,26 @@ def test_get_session_keeps_fastf1_laps_and_falls_back_when_refused():
         fill.assert_called_once_with(refused, 2026, "Singapore Grand Prix", "Q", car_data=False)
 
 
+def test_blank_fastf1_teams_are_filled_from_the_openf1_entry_list():
+    """FastF1 serves 2026 Barcelona FP1 with every lap's team blank."""
+    entry = [("GAS", "Alpine"), ("VER", "Red Bull Racing")]
+    blank = SimpleNamespace(laps=pd.DataFrame({"Driver": ["VER", "GAS", "VER"], "Team": [""] * 3}))
+    with patch.object(openf1, "fetch_entry_list", return_value=entry) as fetch:
+        openf1_session.fill_blank_teams(blank, 2026, "Barcelona Grand Prix", "FP1")
+    fetch.assert_called_once_with(2026, "Barcelona Grand Prix", "FP1")
+    assert blank.laps["Team"].tolist() == ["Red Bull Racing", "Alpine", "Red Bull Racing"]
+
+    named = SimpleNamespace(laps=pd.DataFrame({"Driver": ["VER"], "Team": ["Red Bull Racing"]}))
+    with patch.object(openf1, "fetch_entry_list") as fetch:
+        openf1_session.fill_blank_teams(named, 2026, "Barcelona Grand Prix", "FP1")
+    fetch.assert_not_called()
+
+    # OpenF1 off: the session stays as FastF1 gave it.
+    still_blank = SimpleNamespace(laps=pd.DataFrame({"Driver": ["VER"], "Team": [""]}))
+    openf1_session.fill_blank_teams(still_blank, 2026, "Barcelona Grand Prix", "FP1")
+    assert still_blank.laps["Team"].tolist() == [""]
+
+
 def test_get_session_takes_car_data_from_openf1_without_loading_fastf1():
     """FastF1 telemetry adds every car's position data; it took the cron over 512 MiB."""
 

@@ -2785,6 +2785,54 @@ The QM arm (rule of 2026-11-27) therefore gets a new baseline and seed floor, se
 
 The other skipped session, Las Vegas FP1 (round 21), is genuine: OpenF1 has 20 laps in total (1 to 2 per driver) and no classification.
 
+## 2026-11-30: arm `C40_quali_slope` verdict: `unresolvable`, the switch stays off (plan row QM)
+
+Verdict: `unresolvable` by rule 4 of 2026-11-27. No gate correlation is `better` or `worse` on either seed. `team_seconds_slope_from_gaps` stays off.
+
+Roots: the candidate is `C40_quali_slope_s42` / `_s43`, the baseline and seed floor `C40_base_s42` / `_s43` (entry of 2026-11-28), all four on the code of `019c4cfc` with `--through-round 21`. `_s43` was killed by a restart at 18 of 21 rounds and rerun from scratch with `--overwrite`.
+
+| Rule step | Seed 42 | Seed 43 |
+|---|---|---|
+| 1. Health | 21 of 21 learned, 0 off the clock, both roots | the same |
+| 2. Isolation, rounds 1 to 3 | 30 target checkpoints, full payloads, 0 differ | the same |
+| Main qualifying correlation, 78 checkpoints | 0.8405 to 0.8412, +0.0006 [-0.0024, +0.0035], better/worse/tied 31/32/15: `unresolvable` | 0.8390 to 0.8384, -0.0006 [-0.0031, +0.0022], 30/32/16: `unresolvable` |
+| Sprint qualifying correlation, 12 checkpoints | 0.8750 to 0.8821, +0.0070 [+0.0001, +0.0159], 7/3/2: `unresolvable` | 0.8757 to 0.8816, +0.0058 [+0.0026, +0.0094], 6/3/3: `unresolvable` |
+| Grand Prix correlation, 99 checkpoints | 0.6669 to 0.6634, -0.0036 [-0.0076, +0.0003], 29/37/33: `unresolvable` | 0.6635 to 0.6635, +0.0001 [-0.0029, +0.0033], 33/36/30: `unresolvable` |
+| Sprint race correlation, 18 checkpoints | 0.7820 to 0.7866, +0.0046 [-0.0034, +0.0127], 8/2/8: `unresolvable` | 0.7887 to 0.7803, -0.0084 [-0.0196, -0.0005], 2/8/8: `unresolvable` |
+
+Seed floor, `C40_base_s42` against `_s43`: main qualifying correlation -0.0016 [-0.0044, +0.0009], sprint qualifying +0.0007 [-0.0051, +0.0071], Grand Prix -0.0035 [-0.0067, -0.0002], sprint race +0.0067 [-0.0028, +0.0179], main qualifying MAE -0.0029 [-0.0295, +0.0247].
+
+Replays save sprint qualifying unscored, so its metrics were computed from the saved forecasts and actuals with `PredictionMetrics.calculate_prediction_target_metrics(..., is_sprint=True)` and judged with the compare script's own `analyze_arm` and `assign_verdicts`.
+
+Reported, not decisive:
+
+| Metric | Seed 42 | Seed 43 |
+|---|---|---|
+| Main qualifying MAE | 2.5087 to 2.5191: `unresolvable` | 2.5057 to 2.5455, +0.0397 [+0.0119, +0.0674], 17/29/32: `worse` |
+| Main qualifying order-confidence Brier | +0.0105 [+0.0026, +0.0191]: `worse` | +0.0105 [+0.0019, +0.0191]: `worse` |
+| Sprint qualifying MAE | 2.3615 to 2.3308: `unresolvable` | 2.3005 to 2.2850: `unresolvable` |
+| Grand Prix misses of 10+ | 163 to 166 | 166 to 167 |
+| PRE main qualifying correlation | 0.8342 to 0.8329 | 0.8330 to 0.8291 |
+| PRE main qualifying MAE | +0.0421 | +0.1053 |
+| PRE Grand Prix correlation | 0.6675 to 0.6536 | 0.6550 to 0.6503 |
+
+Every PRE metric is `unresolvable`. Steeper team gaps did not rank qualifying better, and on both seeds they made the order confidence worse. Sprint qualifying leans better on both seeds, but on 12 checkpoints it stays under the floor.
+
+## 2026-11-30: blank FastF1 team names fix sized (`C40_base` against `C39_ridge_seen`, no arm)
+
+Barcelona FP1 is no longer skipped: `skipped_sessions` lists Barcelona FP1 and Las Vegas FP1 in `C39_ridge_seen`, Las Vegas FP1 only in `C40_base`. Same seed, floor `C40_base_s42` against `_s43`. Every metric is `unresolvable`:
+
+| Metric | Seed 42 | Seed 43 |
+|---|---|---|
+| Main qualifying correlation | +0.0001, 73 of 78 tied | +0.0003, 74 of 78 tied |
+| Main qualifying MAE | -0.0012 | -0.0035 |
+| Grand Prix correlation | -0.0004, 73 of 99 tied | -0.0011, 76 of 99 tied |
+| Grand Prix MAE | +0.0083 | +0.0092 |
+| Sprint race | identical | identical |
+| Grand Prix misses of 10+ | 162 to 163 | 166 to 166 |
+
+A correctness fix, so it stays.
+
 ## Adding an entry
 
 - What changed, in one line: the idea, not the code.

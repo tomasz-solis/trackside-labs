@@ -37,7 +37,7 @@ grid:
     #   LAW: TSU
 
 model:
-  version: "3.9"
+  version: "3.10"
   # Regulation eras for seconds calibration. The gap between a fast car and a slow
   # one is set by the regulations, so team_strength_seconds_mapping is fitted within
   # one era and never across a boundary: pooling 2022-2025 with 2026 produced a slope
@@ -339,12 +339,12 @@ baseline_predictor:
     ridge_order: true
     # Fit the ridge only on features the checkpoint can see. Practice is missing for every
     # driver at PRE, so PRE is fitted without it instead of beside a median stand-in.
-    # Arm `C39_ridge_seen` (MODEL_LEDGER 2026-11-27). Off until its verdict.
-    ridge_drop_unseen_features: false
+    # 3.10: adopted on correctness, arm `C39_ridge_seen` (MODEL_LEDGER 2026-11-28).
+    ridge_drop_unseen_features: true
     # Qualifying team seconds from a slope fitted on earlier races' measured qualifying
     # gaps against the strength served for each, instead of the matched-lap mapping
-    # (2.73 s/unit, about 37% flat). Needs 3 earlier races. Arm `C39_quali_slope`
-    # (MODEL_LEDGER 2026-11-27). Off until its verdict.
+    # (2.73 s/unit, about 37% flat). Needs 3 earlier races. Off: arm `C40_quali_slope`
+    # is `unresolvable` (MODEL_LEDGER 2026-11-30).
     team_seconds_slope_from_gaps: false
     testing_fallback_short_weight_min: 0.35
     testing_fallback_short_weight_max: 0.85

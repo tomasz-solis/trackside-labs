@@ -28,6 +28,7 @@ One model makes both the qualifying and the race forecast.
 - Since 3.7, results also set how much the Grand Prix forecast leans on the grid, once 4 races are in.
 - Since 3.8, a ridge model refitted on earlier races sets the qualifying order, and the race starts from it.
 - Since 3.9, the race forecast no longer re-ranks drivers who move too little from the grid: on the replay that rule made forecasts worse.
+- Since 3.10, the qualifying ridge model is fitted only on what each forecast can see. Before practice it leaves practice pace out instead of filling it with a stand-in.
 - It skips replays, duplicate runs and missing or partial results.
 
 **5. Model changes**

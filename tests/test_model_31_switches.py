@@ -62,7 +62,8 @@ def _finish_order(cfg) -> list[str]:
 
 
 def test_shipped_31_switches():
-    assert config_loader.get("model.version") == "3.9"
+    assert config_loader.get("model.version") == "3.10"
+    assert config_loader.get("baseline_predictor.qualifying.ridge_drop_unseen_features") is True
     assert config_loader.get("baseline_predictor.race.main_race_movement_floor") == 0.0
     assert config_loader.get("learning.max_adjustment") == 0.0
     assert config_loader.get("baseline_predictor.race.finish_order_sort") == "median_rank"

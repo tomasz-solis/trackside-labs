@@ -116,7 +116,7 @@ Older floors (2026-09-12, 13 rounds; 2026-09-21, 14 rounds) were measured on a r
 | 2026-10-31 | Model 3.6: learned driver and teammate position shift off (`learning.max_adjustment: 0.0`). | Leak-free replay: race corr +0.0035 / +0.0057, race MAE -0.045 / -0.063, qualifying MAE -0.091 / -0.084. See the 2026-10-31 entries | `6305e9d5` |
 | 2026-11-01 | Model 3.7: from round 5 the Grand Prix grid anchor weight is fitted on earlier races (`grid_anchor.learned: true`). | Race corr -0.0012 / +0.0034, both `unresolvable`; adopted under the removal rule. See the 2026-11-01 entries | `e47f213c` |
 | 2026-11-11 | Model 3.8: the `qualifying_ridge` order serves predicted main qualifying, and the race starts from it. | Qualifying corr +0.0111 / +0.0092, MAE -0.151 / -0.133, `better` on both seeds; race `noise`. See the 2026-11-11 entry | `4e59af23` |
-| 2026-11-28 | Model 3.10: the qualifying ridge is fitted only on features the checkpoint sees (`ridge_drop_unseen_features: true`). | PRE qualifying corr -0.0015 / +0.0004, PRE Grand Prix corr +0.0064 / +0.0007, all `unresolvable`; adopted on correctness. See the 2026-11-28 entry | not committed |
+| 2026-11-28 | Model 3.10: the qualifying ridge is fitted only on features the checkpoint sees (`ridge_drop_unseen_features: true`). | PRE qualifying corr -0.0015 / +0.0004, PRE Grand Prix corr +0.0064 / +0.0007, all `unresolvable`; adopted on correctness. See the 2026-11-28 entry | `fc882f3c` |
 
 Residual after that, same measurement: SAI -5.67, LAW +6.44, BOR +4.44, ALO -4.11, VER -4.11. Team-strength errors (Williams over-rated, RB under-rated), which the centring fix does not touch.
 

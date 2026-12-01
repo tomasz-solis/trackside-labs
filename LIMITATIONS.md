@@ -84,11 +84,13 @@ Practice barely moves either forecast. On the leak-free replay of 3.6, from the 
 
 Fix: fit a practice term on the model's own residuals. The version fitted on raw gaps double counted practice and lost (`docs/MODEL_LEDGER.md`, 2026-10-04).
 
-## 12. A challenger beats the qualifying forecast
+## 12. The qualifying order rests on a ridge fitted on few races
 
-The `qualifying_ridge` challenger, a ridge stacked on the live forecast, recent form, teammate gap and practice pace, beats the live qualifying model on the leak-free replay: MAE 0.18 to 0.19 places lower on both seeds, better on 29 to 31 of 48 checkpoints. It runs beside the live model and is not served.
+Since 3.8 a ridge stacked on the model's own forecast, recent form, teammate gap and practice pace sets the predicted qualifying order, and the race starts from it. On the leak-free replay it cut qualifying MAE by 0.13 to 0.15 places and raised correlation on both seeds (ledger 2026-11-11). It refits before each race on earlier races of the season only, so the first 4 weekends keep the model's own order. Since 3.10 it is fitted only on features the checkpoint sees: at PRE it leaves practice pace out (ledger 2026-11-28).
 
-Fix: put it through the promotion gate in `docs/MODEL_PROMOTION.md`. The two seeds are close to one draw for a ridge, so watch it on the live record too.
+The two seeds are close to one draw for a ridge, so the replay gain is close to one measurement.
+
+Fix: judge it on the live record. From 2027 the prospective protocol scores it (ledger 2026-11-21).
 
 ## 13. Race odds are too sharp
 

@@ -23,7 +23,8 @@ import os
 import secrets
 import time
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, NamedTuple
+from urllib.parse import urlparse
 
 import streamlit as st
 
@@ -39,6 +40,25 @@ ADMIN_SESSION_SECONDS = 12 * 3600
 # Allowed clock difference between the identity provider and this server.
 _CLOCK_SKEW_SECONDS = 300
 _DENIED_STATE_KEY = "_admin_access_denied_flagged"
+_CHECK_LOGGED_STATE_KEY = "_admin_sign_in_check_logged"
+# Streamlit's login cookie, split into numbered chunks when it is large.
+_AUTH_COOKIE_PREFIX = "_streamlit_user"
+
+
+class SignInCheck(NamedTuple):
+    """One viewer's sign-in decision: the status, the check that decided it, the sign-in age."""
+
+    status: str
+    reason: str
+    age_seconds: float | None = None
+
+
+class RequestFacts(NamedTuple):
+    """What the server can see about this request, for sign-in diagnostics. No values."""
+
+    host: str
+    sign_in_host: str
+    auth_cookie: bool
 
 
 def _provided_token(st_module: Any = st) -> str:
@@ -70,30 +90,135 @@ def signed_in_user(st_module: Any = st) -> Mapping[str, Any]:
         return {}
 
 
+def _allowed_emails(env: Mapping[str, str] | None) -> set[str]:
+    raw = str((env if env is not None else os.environ).get(_EMAILS_ENV_VAR, ""))
+    return {email.strip().lower() for email in raw.split(",") if email.strip()}
+
+
+def sign_in_check(
+    *,
+    env: Mapping[str, str] | None = None,
+    st_module: Any = st,
+    now: float | None = None,
+) -> SignInCheck:
+    """Return this viewer's sign-in status and the check that decided it.
+
+    Status is ``admin``, ``expired``, ``not_allowed`` or ``signed_out``. ``expired`` is an
+    allowed admin whose sign-in, read from the ID token's ``iat`` claim, is older than
+    ``ADMIN_SESSION_SECONDS``. The reason names the failed check, never a claim value.
+    Anything unreadable fails closed.
+    """
+    user = signed_in_user(st_module)
+    if not user:
+        return SignInCheck("signed_out", "not_logged_in")
+    allowed = _allowed_emails(env)
+    email = str(user.get("email") or "").strip().lower()
+    if not allowed:
+        return SignInCheck("not_allowed", "allow_list_empty")
+    if not email:
+        return SignInCheck("not_allowed", "email_missing")
+    if user.get("email_verified") is not True:
+        return SignInCheck("not_allowed", "email_unverified")
+    if email not in allowed:
+        return SignInCheck("not_allowed", "email_not_listed")
+    issued = user.get("iat")
+    if issued is None or issued == "":
+        return SignInCheck("expired", "iat_missing")
+    try:
+        age = (time.time() if now is None else now) - float(issued)
+    except (TypeError, ValueError):
+        return SignInCheck("expired", "iat_unreadable")
+    if age < -_CLOCK_SKEW_SECONDS:
+        return SignInCheck("expired", "iat_in_future", age)
+    if age >= ADMIN_SESSION_SECONDS:
+        return SignInCheck("expired", "sign_in_too_old", age)
+    return SignInCheck("admin", "ok", age)
+
+
 def sign_in_status(
     *,
     env: Mapping[str, str] | None = None,
     st_module: Any = st,
     now: float | None = None,
 ) -> str:
-    """Return ``admin``, ``expired``, ``not_allowed`` or ``signed_out`` for this viewer.
+    """Return ``admin``, ``expired``, ``not_allowed`` or ``signed_out`` for this viewer."""
+    return sign_in_check(env=env, st_module=st_module, now=now).status
 
-    ``expired`` is an allowed admin whose sign-in is older than ``ADMIN_SESSION_SECONDS``,
-    read from the ID token's ``iat`` claim. Anything unreadable fails closed.
+
+def request_facts(st_module: Any = st) -> RequestFacts:
+    """Read the host this page is on, the host sign-in returns to, and whether a login cookie came.
+
+    Never raises: each fact falls back to empty or False.
     """
-    user = signed_in_user(st_module)
-    if not user:
-        return "signed_out"
-    raw = str((env if env is not None else os.environ).get(_EMAILS_ENV_VAR, ""))
-    allowed = {email.strip().lower() for email in raw.split(",") if email.strip()}
-    email = str(user.get("email") or "").strip().lower()
-    if user.get("email_verified") is not True or email not in allowed:
-        return "not_allowed"
     try:
-        age = (time.time() if now is None else now) - float(user.get("iat") or 0)
-    except (TypeError, ValueError):
-        return "expired"
-    return "admin" if -_CLOCK_SKEW_SECONDS <= age < ADMIN_SESSION_SECONDS else "expired"
+        # The browser's own address; the Host header may be rewritten by a proxy.
+        host = urlparse(str(st_module.context.url or "")).netloc.strip().lower()
+    except Exception:  # noqa: BLE001 - no request context outside a Streamlit run
+        host = ""
+    if not host:
+        try:
+            host = str(st_module.context.headers.get("Host") or "").strip().lower()
+        except Exception:  # noqa: BLE001 - no request context outside a Streamlit run
+            host = ""
+    try:
+        redirect_uri = str(st_module.secrets["auth"]["redirect_uri"])
+        sign_in_host = urlparse(redirect_uri).netloc.strip().lower()
+    except Exception:  # noqa: BLE001 - sign-in not configured
+        sign_in_host = ""
+    try:
+        auth_cookie = any(
+            str(name).startswith(_AUTH_COOKIE_PREFIX) for name in st_module.context.cookies
+        )
+    except Exception:  # noqa: BLE001 - no request context outside a Streamlit run
+        auth_cookie = False
+    return RequestFacts(host, sign_in_host, auth_cookie)
+
+
+def _claim_names(st_module: Any) -> str:
+    try:
+        names = sorted(
+            str(name) for name in st_module.user if name not in {"is_logged_in", "tokens"}
+        )
+    except Exception:  # noqa: BLE001 - sign-in not configured or not supported
+        return ""
+    return ",".join(names)
+
+
+def log_sign_in_check(
+    check: SignInCheck,
+    *,
+    env: Mapping[str, str] | None = None,
+    st_module: Any = st,
+) -> None:
+    """Log each new sign-in decision once per session, for a viewer who tried to sign in.
+
+    The line names the status, the deciding check, the hosts, whether a login cookie came
+    and which claims arrived. It never holds an email, a token or a claim value. A plain
+    visitor (signed out, no ``?admin``, no login cookie) is not logged.
+    """
+    facts = request_facts(st_module)
+    if check.status == "signed_out" and not (admin_query_requested(st_module) or facts.auth_cookie):
+        return
+    key = f"{check.status}:{check.reason}"
+    try:
+        if st_module.session_state.get(_CHECK_LOGGED_STATE_KEY) == key:
+            return
+        st_module.session_state[_CHECK_LOGGED_STATE_KEY] = key
+    except Exception:  # noqa: BLE001 - no session state outside a Streamlit run
+        pass
+    age = "" if check.age_seconds is None else str(round(check.age_seconds))
+    logger.warning(
+        "Admin sign-in check: status=%s reason=%s age_s=%s host=%s sign_in_host=%s "
+        "login_cookie=%s claims=%s allow_list=%d",
+        check.status,
+        check.reason,
+        age,
+        facts.host or "unknown",
+        facts.sign_in_host or "unknown",
+        "yes" if facts.auth_cookie else "no",
+        _claim_names(st_module) or "none",
+        len(_allowed_emails(env)),
+    )
 
 
 def admin_access_granted(
@@ -103,7 +228,9 @@ def admin_access_granted(
 ) -> bool:
     """Return whether this viewer may use the operator panel."""
     env = env if env is not None else os.environ
-    status = sign_in_status(env=env, st_module=st_module)
+    check = sign_in_check(env=env, st_module=st_module)
+    log_sign_in_check(check, env=env, st_module=st_module)
+    status = check.status
     if status == "admin":
         return True
     provided = _provided_token(st_module)

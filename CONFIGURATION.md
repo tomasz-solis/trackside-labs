@@ -80,6 +80,8 @@ server_metadata_url = "https://accounts.google.com/.well-known/openid-configurat
 
 Locally, the same block goes in `.streamlit/secrets.toml` (gitignored) with `http://localhost:8501/oauth2callback`.
 
+Sign in on the `redirect_uri` host: the login cookie is set there only. A signed-in viewer without access sees why on the page, and the web log gets one `Admin sign-in check:` line per decision, with the status, the deciding check (for example `email_not_listed` or `sign_in_too_old`), both hosts, whether a login cookie came and which claim names arrived. It holds no email, token or claim value.
+
 | Variable | Used for |
 |---|---|
 | `TL_ADMIN_EMAILS` | Accounts allowed to sign in as operator |

@@ -103,9 +103,11 @@ def test_an_expired_admin_is_not_counted_as_an_attempt(monkeypatch):
 
 
 class _Button(SimpleNamespace):
-    def __init__(self, user=None, query=None, secrets=None, click=False):
+    def __init__(self, user=None, query=None, secrets=None, click=False, context=None):
         super().__init__(**vars(_st(user, query)))
         self.secrets = secrets if secrets is not None else {}
+        if context is not None:
+            self.context = context
         self.click = click
         self.shown: list[tuple[str, str]] = []
         self.calls: list[str] = []
@@ -137,7 +139,10 @@ class _Button(SimpleNamespace):
             _signed_in(email="owner@example.com", iat=NOW - 20 * 3600),
             {"admin": ""},
             {"auth": {}},
-            [("button", "Sign in again")],
+            [
+                ("warning", "Operator access lasts 12 hours after sign-in."),
+                ("button", "Sign in again"),
+            ],
         ),
         (
             _signed_in(email="stranger@example.com"),
@@ -166,3 +171,139 @@ def test_sign_in_button_starts_the_login(monkeypatch):
     st = _Button(None, {"admin": ""}, {"auth": {}}, click=True)
     render_admin_sign_in(st_module=st, env=ENV)
     assert st.calls == ["login"]
+
+
+# --- why a signed-in viewer has no Admin tab (production 2026-12-02) ------------------------
+# Streamlit returns from Google to "/" without ?admin. Before this, a refused or expired
+# operator saw nothing there: no tab, no message, no sign-out.
+
+AUTH = {"auth": {"redirect_uri": "https://www.example.com/oauth2callback"}}
+
+
+def _context(url="https://www.example.com/", cookies=None):
+    return SimpleNamespace(url=url, headers={"Host": "internal:10000"}, cookies=cookies or {})
+
+
+@pytest.mark.parametrize(
+    ("user", "env", "reason"),
+    [
+        (_signed_in(email="owner@example.com"), ENV, "ok"),
+        ({"is_logged_in": False}, ENV, "not_logged_in"),
+        (_signed_in(email="owner@example.com"), {}, "allow_list_empty"),
+        (_signed_in(email=""), ENV, "email_missing"),
+        (_signed_in(email="owner@example.com", email_verified="true"), ENV, "email_unverified"),
+        (_signed_in(email="stranger@example.com"), ENV, "email_not_listed"),
+        (_signed_in(email="owner@example.com", iat=None), ENV, "iat_missing"),
+        (_signed_in(email="owner@example.com", iat="soon"), ENV, "iat_unreadable"),
+        (_signed_in(email="owner@example.com", iat=NOW + 3600), ENV, "iat_in_future"),
+        (_signed_in(email="owner@example.com", iat=NOW - 13 * 3600), ENV, "sign_in_too_old"),
+    ],
+)
+def test_each_refusal_names_the_check_that_decided_it(user, env, reason):
+    assert gate.sign_in_check(env=env, st_module=_st(user), now=NOW).reason == reason
+
+
+@pytest.mark.parametrize(
+    ("user", "query", "context", "shown"),
+    [
+        (
+            _signed_in(email="stranger@example.com"),
+            {},
+            None,
+            [("warning", "This account has no operator access."), ("button", "Sign out")],
+        ),
+        (
+            _signed_in(email="owner@example.com", iat=NOW - 20 * 3600),
+            {},
+            None,
+            [
+                ("warning", "Operator access lasts 12 hours after sign-in."),
+                ("button", "Sign in again"),
+            ],
+        ),
+        (
+            _signed_in(email="owner@example.com", email_verified=False),
+            {},
+            None,
+            [
+                (
+                    "warning",
+                    "Google has not verified this account's email, so it has no operator access.",
+                ),
+                ("button", "Sign out"),
+            ],
+        ),
+        (
+            None,
+            {},
+            _context(cookies={"_streamlit_user": "x"}),
+            [
+                (
+                    "warning",
+                    "This browser sent a sign-in this server did not accept. Sign in again.",
+                ),
+                ("button", "Sign in again"),
+            ],
+        ),
+        (
+            None,
+            {"admin": ""},
+            _context(url="https://example.com/"),
+            [
+                ("warning", "Operator sign-in works only on https://www.example.com/?admin"),
+                ("button", "Operator sign in"),
+            ],
+        ),
+        (None, {}, _context(), []),  # A plain visitor on "/" sees nothing.
+        (_signed_in(email="owner@example.com"), {}, _context(), []),  # Admin: the tab shows.
+    ],
+)
+def test_a_signed_in_viewer_is_told_why_without_admin_in_the_url(
+    monkeypatch, user, query, context, shown
+):
+    from src.dashboard.admin_page import render_admin_sign_in
+
+    monkeypatch.setattr(gate.time, "time", lambda: NOW)
+    monkeypatch.setattr("src.utils.operational_observability.record_counter", lambda *a, **k: None)
+    st = _Button(user, query, AUTH, context=context)
+
+    render_admin_sign_in(st_module=st, env=ENV)
+
+    assert st.shown == shown
+
+
+def test_the_host_comes_from_the_browser_url_not_the_proxied_header():
+    st = _Button(None, {}, AUTH, context=_context(url="https://www.example.com/"))
+    assert gate.request_facts(st) == gate.RequestFacts("www.example.com", "www.example.com", False)
+
+
+def test_each_decision_is_logged_once_per_session_without_identity_values(monkeypatch, caplog):
+    monkeypatch.setattr(gate.time, "time", lambda: NOW)
+    monkeypatch.setattr("src.utils.operational_observability.record_counter", lambda *a, **k: None)
+    st = _Button(
+        _signed_in(email="stranger@example.com", sub="1234567890"), {}, AUTH, context=_context()
+    )
+
+    with caplog.at_level("WARNING", logger=gate.__name__):
+        for _ in range(3):
+            gate.admin_access_granted(env=ENV, st_module=st)
+
+    lines = [r.getMessage() for r in caplog.records if "Admin sign-in check" in r.getMessage()]
+    assert lines == [
+        "Admin sign-in check: status=not_allowed reason=email_not_listed age_s= "
+        "host=www.example.com sign_in_host=www.example.com login_cookie=no "
+        "claims=email,email_verified,iat,sub allow_list=2"
+    ]
+    for value in ("stranger", "example.com,", "1234567890", "t" * 40):
+        assert value not in caplog.text
+
+
+def test_a_plain_visitor_is_not_logged_but_a_signed_out_admin_url_is(caplog):
+    with caplog.at_level("WARNING", logger=gate.__name__):
+        gate.admin_access_granted(env=ENV, st_module=_Button(None, {}, AUTH, context=_context()))
+        assert "Admin sign-in check" not in caplog.text
+        gate.admin_access_granted(
+            env=ENV, st_module=_Button(None, {"admin": ""}, AUTH, context=_context())
+        )
+    assert "status=signed_out reason=not_logged_in" in caplog.text
+    assert "login_cookie=no" in caplog.text

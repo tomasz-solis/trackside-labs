@@ -31,6 +31,8 @@ from src.dashboard.grid_penalty_admin import (
     admin_access_granted,
     admin_query_requested,
     render_grid_penalty_editor,
+    request_facts,
+    sign_in_check,
     sign_in_status,
 )
 
@@ -64,9 +66,30 @@ def render_admin_page(*, st_module: Any = st, env: Mapping[str, str] | None = No
     _render_render_activity(st_module, env=env)
 
 
+_REFUSAL_MESSAGES = {
+    "email_not_listed": "This account has no operator access.",
+    "email_unverified": "Google has not verified this account's email, so it has no operator access.",
+    "email_missing": "The sign-in returned no email address, so it has no operator access.",
+    "allow_list_empty": "No operator account is set on this server (`TL_ADMIN_EMAILS` is empty).",
+    "sign_in_too_old": "Operator access lasts 12 hours after sign-in.",
+    "iat_missing": "The sign-in carried no sign-in time, so access is refused.",
+    "iat_unreadable": "The sign-in time could not be read, so access is refused.",
+    "iat_in_future": "The sign-in time is ahead of this server's clock, so access is refused.",
+}
+
+
 def render_admin_sign_in(*, st_module: Any = st, env: Mapping[str, str] | None = None) -> None:
-    """On ``?admin``, offer operator sign-in to a viewer without admin access yet."""
-    if not admin_query_requested(st_module) or admin_access_granted(env=env, st_module=st_module):
+    """Offer operator sign-in on ``?admin``, and say why a signed-in viewer has no Admin tab.
+
+    Streamlit returns from the identity provider to ``/`` without ``?admin``, so a refusal
+    shows whenever the viewer is signed in or the browser sent a login cookie, not only on
+    ``?admin``. A plain visitor sees nothing.
+    """
+    if admin_access_granted(env=env, st_module=st_module):
+        return
+    check = sign_in_check(env=env, st_module=st_module)
+    facts = request_facts(st_module)
+    if not (admin_query_requested(st_module) or check.status != "signed_out" or facts.auth_cookie):
         return
     try:
         configured = "auth" in st_module.secrets
@@ -75,13 +98,24 @@ def render_admin_sign_in(*, st_module: Any = st, env: Mapping[str, str] | None =
     if not configured:
         st_module.caption("Operator sign-in is not set up on this server.")
         return
-    status = sign_in_status(env=env, st_module=st_module)
-    if status == "not_allowed":
-        st_module.warning("This account has no operator access.")
+    if facts.host and facts.sign_in_host and facts.host != facts.sign_in_host:
+        # The login cookie is set on the sign-in host only, so it never reaches this one.
+        st_module.warning(f"Operator sign-in works only on https://{facts.sign_in_host}/?admin")
+    if check.status == "not_allowed":
+        st_module.warning(
+            _REFUSAL_MESSAGES.get(check.reason, "This account has no operator access.")
+        )
         if st_module.button("Sign out"):
             st_module.logout()
         return
-    label = "Sign in again" if status == "expired" else "Operator sign in"
+    if check.status == "expired":
+        st_module.warning(_REFUSAL_MESSAGES.get(check.reason, "The sign-in has expired."))
+        label = "Sign in again"
+    elif facts.auth_cookie:
+        st_module.warning("This browser sent a sign-in this server did not accept. Sign in again.")
+        label = "Sign in again"
+    else:
+        label = "Operator sign in"
     if st_module.button(label, type="primary"):
         st_module.login()
 

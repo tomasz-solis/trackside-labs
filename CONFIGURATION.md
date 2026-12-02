@@ -63,7 +63,7 @@ Any mode other than `file_only` needs `SUPABASE_URL` (an `https://` URL) and `SU
 
 Set up sign-in once, with Google:
 
-1. In Google Cloud, create an OAuth client of type Web application. Authorised redirect URI: `https://<host>/oauth2callback`.
+1. In Google Cloud, create an OAuth client of type Web application. Authorised redirect URI: `https://<host>/oauth2callback`, where `<host>` is the address visitors use (`www.tracksidelabs.com`). The bare domain redirects to www and drops the path and query, so a callback sent there loses the sign-in code and the operator lands signed out.
 2. On the Render web service, add a secret file named `secrets.toml` (it lands in `/etc/secrets/`), with your client ID and secret and a new random `cookie_secret` (`python -c "import secrets; print(secrets.token_hex(32))"`):
 
 ```toml

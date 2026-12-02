@@ -250,7 +250,12 @@ def test_each_refusal_names_the_check_that_decided_it(user, env, reason):
             {"admin": ""},
             _context(url="https://example.com/"),
             [
-                ("warning", "Operator sign-in works only on https://www.example.com/?admin"),
+                (
+                    "warning",
+                    "Sign-in returns to www.example.com, not to example.com, so it cannot finish here. "
+                    "Set `redirect_uri` in `secrets.toml` to https://example.com/oauth2callback "
+                    "and add it to the OAuth client.",
+                ),
                 ("button", "Operator sign in"),
             ],
         ),

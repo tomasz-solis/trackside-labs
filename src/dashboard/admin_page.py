@@ -99,8 +99,12 @@ def render_admin_sign_in(*, st_module: Any = st, env: Mapping[str, str] | None =
         st_module.caption("Operator sign-in is not set up on this server.")
         return
     if facts.host and facts.sign_in_host and facts.host != facts.sign_in_host:
-        # The login cookie is set on the sign-in host only, so it never reaches this one.
-        st_module.warning(f"Operator sign-in works only on https://{facts.sign_in_host}/?admin")
+        # The provider returns to the redirect_uri host; the login never reaches this one.
+        st_module.warning(
+            f"Sign-in returns to {facts.sign_in_host}, not to {facts.host}, so it cannot finish "
+            f"here. Set `redirect_uri` in `secrets.toml` to https://{facts.host}/oauth2callback "
+            "and add it to the OAuth client."
+        )
     if check.status == "not_allowed":
         st_module.warning(
             _REFUSAL_MESSAGES.get(check.reason, "This account has no operator access.")

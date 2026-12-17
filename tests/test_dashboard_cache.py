@@ -2,7 +2,7 @@
 
 import hashlib
 
-from src.dashboard import cache
+from src.pipeline import cache
 
 
 def test_enable_fastf1_cache_creates_dir_and_enables_cache(patcher, tmp_path):
@@ -75,7 +75,7 @@ def test_get_file_timestamps_reports_existing_and_missing_files(patcher):
     assert timestamps["src/models/regulations.py"] == (0, "")
     assert timestamps["src/predictors/baseline_2026.py"] == (0, "")
     assert timestamps["src/predictors/baseline/data_support.py"] == (0, "")
-    assert timestamps["src/dashboard/prediction_flow.py"] == (0, "")
+    assert timestamps["src/pipeline/prediction_flow.py"] == (0, "")
     assert timestamps["src/predictors/baseline/race/grid_uncertainty.py"] == (0, "")
     assert timestamps["src/predictors/baseline/race/result_processing.py"] == (0, "")
     assert timestamps["src/systems/testing_updater_metrics.py"] == (0, "")
@@ -363,7 +363,7 @@ def test_seconds_mapping_is_fingerprinted_so_a_refit_invalidates_precomputes(pat
 
 def test_prediction_code_fingerprint_follows_imports():
     """Files the hand-kept roots import must move the cache key too (missed 82 on 2026-10-17)."""
-    from src.dashboard import cache
+    from src.pipeline import cache
 
     files = cache._prediction_code_files()
 
@@ -377,7 +377,7 @@ def test_prediction_code_fingerprint_follows_imports():
 
 def test_learning_state_content_moves_the_cache_key():
     """Learning updates after each race change forecasts but the state has no version field."""
-    from src.dashboard import cache
+    from src.pipeline import cache
 
     class _Store:
         def __init__(self, state):

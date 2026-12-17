@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 import pandas as pd
 
-from src.dashboard import prediction_horizon
+from src.pipeline import prediction_horizon
 
 
 def test_parse_refresh_timestamp_normalizes_naive_and_aware_values():

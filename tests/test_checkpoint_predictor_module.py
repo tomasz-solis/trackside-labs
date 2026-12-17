@@ -5,7 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 from pathlib import Path
 
-from src.dashboard import checkpoint_predictor
+from src.pipeline import checkpoint_predictor
 
 
 class _ArtifactStore:

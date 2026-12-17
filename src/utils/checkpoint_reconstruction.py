@@ -719,7 +719,7 @@ def reconstruct_checkpoint_prediction(
         qualifying_n_simulations=qualifying_n_simulations,
         race_n_simulations=race_n_simulations,
     )
-    from src.dashboard.prediction_checkpointing import (
+    from src.pipeline.prediction_checkpointing import (
         persist_prediction_checkpoint_summary,
         prediction_targets_for_checkpoint,
     )

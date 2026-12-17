@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.dashboard import live_prediction_flow
+from src.pipeline import live_prediction_flow
 
 
 def _default_boundary_refresh(*, year, race_name, is_sprint, session_detector=None):

@@ -33,12 +33,12 @@ def _preload_env_file_from_argv(argv: list[str]) -> None:
 
 _preload_env_file_from_argv(sys.argv[1:])
 
-from src.dashboard.warmup import run_warmup_precompute_cycle  # noqa: E402
 from src.persistence.config import (  # noqa: E402
     get_storage_mode,
     should_read_db_first,
     should_write_to_db,
 )
+from src.pipeline.warmup import run_warmup_precompute_cycle  # noqa: E402
 from src.utils.fastf1_resilience import (  # noqa: E402
     install_archive_guard,
     restore_f1tv_token,

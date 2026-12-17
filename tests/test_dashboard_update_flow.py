@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from src.dashboard import update_flow
+from src.pipeline import update_flow
 
 
 class _ProgressBar:

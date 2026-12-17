@@ -4,8 +4,8 @@ import logging
 
 import pytest
 
-from src.dashboard import prediction_serving
-from src.dashboard.live_prediction_flow import PrecomputedPredictionUnavailableError
+from src.pipeline import prediction_serving
+from src.pipeline.live_prediction_flow import PrecomputedPredictionUnavailableError
 
 
 def test_load_served_prediction_bundle_prefers_current_persisted_payload():

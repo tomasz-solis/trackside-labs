@@ -7,7 +7,7 @@ from copy import deepcopy
 from html import escape
 from typing import Any
 
-from src.dashboard.race_context import attach_starting_grid_context
+from src.pipeline.race_context import attach_starting_grid_context
 
 PredictionResults = dict[str, Any]
 CascadeEntry = tuple[str, str, bool, str]

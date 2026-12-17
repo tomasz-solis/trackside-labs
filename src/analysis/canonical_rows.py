@@ -1,6 +1,6 @@
 """Exact copies and content hashes of saved forecast rows, with no scoring imports.
 
-The forecast record (``src/dashboard/forecast_record.py``) runs in the cron, which must
+The forecast record (``src/pipeline/forecast_record.py``) runs in the cron, which must
 not load scipy; the frozen scorer reuses the same two helpers.
 """
 

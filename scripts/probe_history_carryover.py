@@ -33,7 +33,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.dashboard.cache import enable_fastf1_cache  # noqa: E402
+from src.pipeline.cache import enable_fastf1_cache  # noqa: E402
 from src.utils.team_mapping import map_team_to_characteristics  # noqa: E402
 
 FIRST_SCORED = 5  # as scripts/probe_car_track_driver.py

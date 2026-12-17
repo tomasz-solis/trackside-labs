@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from src.analysis.canonical_rows import content_hash, copy_canonical_rows
-from src.dashboard.prediction_checkpointing import prediction_targets_for_checkpoint
+from src.pipeline.prediction_checkpointing import prediction_targets_for_checkpoint
 from src.utils.operational_observability import record_counter
 
 logger = logging.getLogger(__name__)

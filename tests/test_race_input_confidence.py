@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.dashboard.prediction_flow import (
+from src.pipeline.prediction_flow import (
     _derive_race_input_confidence as derive_live_race_input_confidence,
 )
 from src.utils.checkpoint_reconstruction import (

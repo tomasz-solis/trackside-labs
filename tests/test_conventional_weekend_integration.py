@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from src.dashboard import prediction_flow
+from src.pipeline import prediction_flow
 from src.utils.accuracy_targets import (
     TARGET_GRAND_PRIX_RACE,
     TARGET_MAIN_QUALIFYING,

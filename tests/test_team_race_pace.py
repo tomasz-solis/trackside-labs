@@ -2,8 +2,8 @@
 
 import pytest
 
-from src.dashboard import warmup
 from src.extractors import team_race_pace as trp
+from src.pipeline import warmup
 
 
 class _Store:

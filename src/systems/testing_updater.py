@@ -429,7 +429,7 @@ def _write_practice_replay_state(
     event_team_counts: dict[str, int],
 ) -> None:
     """Persist processed-session state so auto updates do not reapply replayed sessions."""
-    from src.dashboard.update_flow import _load_practice_update_state, _save_practice_update_state
+    from src.pipeline.update_flow import _load_practice_update_state, _save_practice_update_state
 
     state = _load_practice_update_state()
     races = state.setdefault("races", {})

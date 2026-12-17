@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from src.dashboard import warmup
+from src.pipeline import warmup
 
 
 def test_resolve_warmup_targets_keeps_current_gp_until_race_window_closes(patcher):
@@ -1744,7 +1744,7 @@ def test_warmup_lock_is_taken_over_only_from_an_earlier_cron_run(
 def test_cron_imports_load_neither_streamlit_nor_scipy():
     """The cron runs in 512 MiB; Streamlit and scipy.stats cost its imports ~80 MB."""
     code = (
-        "import sys, src.dashboard.warmup; "
+        "import sys, src.pipeline.warmup; "
         "print(sorted({m.split('.')[0] for m in sys.modules} & {'streamlit', 'scipy'}))"
     )
     result = subprocess.run(

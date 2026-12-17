@@ -11,7 +11,7 @@ from hashlib import sha1
 from threading import RLock
 from typing import Any, Protocol
 
-from src.dashboard.precomputed_predictions import (
+from src.pipeline.precomputed_predictions import (
     compute_artifact_hash,
     get_prediction_precompute_config,
     load_latest_prediction_for_boundary,
@@ -226,7 +226,7 @@ def _resolve_race_boundary_context(
     session_detector: Any | None = None,
 ) -> tuple[str, str]:
     """Return the current boundary signature and checkpoint label for one race."""
-    from src.dashboard.update_flow import boundary_signature, build_event_boundary_snapshot
+    from src.pipeline.update_flow import boundary_signature, build_event_boundary_snapshot
 
     return _prediction_boundary.resolve_race_boundary_context(
         year=year,

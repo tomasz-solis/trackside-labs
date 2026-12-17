@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.dashboard import warmup_prediction_builders
+from src.pipeline import warmup_prediction_builders
 
 
 def test_compute_base_features_uses_completed_q_for_post_q_race_input():
@@ -380,7 +380,7 @@ def test_finished_sprint_without_published_results_does_not_block_the_checkpoint
     The main race forecast must still be built, and the sprint must show as pending,
     never as a forecast.
     """
-    from src.dashboard.prediction_flow import (
+    from src.pipeline.prediction_flow import (
         CompletedSessionResultsPendingError,
         has_pending_results,
     )

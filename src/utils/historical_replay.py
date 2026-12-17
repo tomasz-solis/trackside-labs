@@ -12,20 +12,6 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, cast
 
-from src.dashboard.checkpoint_predictor import build_checkpoint_overlay_predictor
-from src.dashboard.precomputed_predictions import get_prediction_precompute_config
-from src.dashboard.prediction_checkpointing import (
-    prediction_model_diagnostics_for_sections,
-    prediction_payload_for_session,
-    prediction_sections_for_session,
-    prediction_targets_for_checkpoint,
-)
-from src.dashboard.prediction_flow import (
-    build_actual_qualifying_section,
-    build_actual_race_section,
-    build_starting_grid_note,
-)
-from src.dashboard.race_context import attach_starting_grid_context
 from src.models.challenger_ridge import ridge_qualifying_section
 from src.models.team_strength_mapping import (
     TEAM_STRENGTH_SECONDS_MAPPING_PATH_ENV,
@@ -33,6 +19,20 @@ from src.models.team_strength_mapping import (
     resolve_era_training_years,
 )
 from src.persistence.artifact_store import ArtifactStore
+from src.pipeline.checkpoint_predictor import build_checkpoint_overlay_predictor
+from src.pipeline.precomputed_predictions import get_prediction_precompute_config
+from src.pipeline.prediction_checkpointing import (
+    prediction_model_diagnostics_for_sections,
+    prediction_payload_for_session,
+    prediction_sections_for_session,
+    prediction_targets_for_checkpoint,
+)
+from src.pipeline.prediction_flow import (
+    build_actual_qualifying_section,
+    build_actual_race_section,
+    build_starting_grid_note,
+)
+from src.pipeline.race_context import attach_starting_grid_context
 from src.predictors.baseline_2026 import Baseline2026Predictor
 from src.systems.testing_updater import _season_snapshot_plan, update_from_testing_sessions
 from src.systems.updater import update_from_race, update_from_sprint_race

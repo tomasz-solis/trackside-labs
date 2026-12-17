@@ -99,8 +99,8 @@ def _should_write_to_db() -> bool:
 
 def _artifact_hash_for_year(year: int) -> str:
     """Resolve the current artifact hash for one season year."""
-    from src.dashboard.cache import get_artifact_versions
-    from src.dashboard.precomputed_predictions import compute_artifact_hash
+    from src.pipeline.cache import get_artifact_versions
+    from src.pipeline.precomputed_predictions import compute_artifact_hash
 
     return compute_artifact_hash(get_artifact_versions(year=int(year)))
 

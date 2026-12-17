@@ -1,6 +1,6 @@
 """Focused tests for live prediction flow helpers."""
 
-from src.dashboard.live_prediction_flow import (
+from src.pipeline.live_prediction_flow import (
     prediction_payload_for_session,
     prediction_targets_for_checkpoint,
     save_prediction_if_enabled_core,

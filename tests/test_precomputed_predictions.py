@@ -1,6 +1,6 @@
 """Tests for precomputed prediction persistence helpers."""
 
-from src.dashboard import precomputed_predictions as store
+from src.pipeline import precomputed_predictions as store
 from src.utils.model_version import get_model_version
 
 

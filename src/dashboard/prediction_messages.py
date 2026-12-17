@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .live_prediction_flow import PrecomputedPredictionUnavailableError
+from src.pipeline.live_prediction_flow import PrecomputedPredictionUnavailableError
 
 _SESSION_LABELS = {
     "FP1": "Free Practice 1",

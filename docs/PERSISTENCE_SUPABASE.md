@@ -6,7 +6,7 @@ Where artifacts, runtime state and accuracy snapshots are stored.
 
 Core: `src/persistence/artifact_store.py`, `config.py`, `db.py`, `runtime_state_store.py`, and `src/utils/operational_observability.py`.
 
-Main users: `baseline/data_mixin.py` (loads artifacts), `src/systems/updater.py` (saves car characteristics), `prediction_logger.py` and `accuracy_snapshots.py` (forecasts and scores), `src/dashboard/cache.py` (artifact versions), `baseline/race/preparation_mixin.py` (driver debut lookup).
+Main users: `baseline/data_mixin.py` (loads artifacts), `src/systems/updater.py` (saves car characteristics), `prediction_logger.py` and `accuracy_snapshots.py` (forecasts and scores), `src/pipeline/cache.py` (artifact versions), `baseline/race/preparation_mixin.py` (driver debut lookup).
 
 ## Storage modes
 

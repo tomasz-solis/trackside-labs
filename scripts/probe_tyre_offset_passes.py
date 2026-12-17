@@ -24,7 +24,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.dashboard.cache import enable_fastf1_cache  # noqa: E402
+from src.pipeline.cache import enable_fastf1_cache  # noqa: E402
 
 PASS_WINDOW_S = 1.2  # the simulator's pass_window_s
 BOOTSTRAP = 1000

@@ -23,10 +23,10 @@ flowchart TD
     C --> G["Model & Learning tab"]
     C --> H["Contact tab"]
 
-    D --> I["src/dashboard/live_prediction_flow.py"]
-    I --> J["src/dashboard/update_flow.py"]
-    I --> K["src/dashboard/prediction_flow.py"]
-    I --> L["src/dashboard/precomputed_predictions.py"]
+    D --> I["src/pipeline/live_prediction_flow.py"]
+    I --> J["src/pipeline/update_flow.py"]
+    I --> K["src/pipeline/prediction_flow.py"]
+    I --> L["src/pipeline/precomputed_predictions.py"]
     K --> M["src/utils/session_detector.py"]
     K --> N["src/data/actual_results_fetcher.py"]
     K --> O["src/utils/fastf1_resilience.py"]
@@ -47,18 +47,21 @@ flowchart TD
     F --> Z["src/dashboard/accuracy_view.py"]
 ```
 
-## Dashboard modules
+## Dashboard and pipeline modules
+
+`src/pipeline` holds forecast orchestration and serving. The cron (`scripts/warmup_precompute.py`), the replay and the web read forecasts through it. `src/dashboard` only renders; the cron and the replay import nothing from it (`tests/test_pipeline_boundary.py`).
 
 | File | Job |
 |---|---|
-| `src/dashboard/cache.py` | FastF1 cache setup, artifact versions, cached predictor |
+| `src/pipeline/warmup.py` | Cron run: seed the season, learn finished races, refresh team pace, mapping and traits, precompute each checkpoint and weather, score finished races |
+| `src/pipeline/cache.py` | FastF1 cache setup, artifact versions, cached predictor |
 | `src/dashboard/layout.py` | Page config, theme, header, sidebar |
 | `src/dashboard/pages.py` | Tab routing |
-| `src/dashboard/live_prediction_flow.py` | Refresh logic and cache keys |
-| `src/dashboard/prediction_flow.py` | Weekend forecast chain, actual vs predicted grid |
-| `src/dashboard/precomputed_predictions.py` | Keys and storage for precomputed forecasts |
+| `src/pipeline/live_prediction_flow.py` | Refresh logic and cache keys |
+| `src/pipeline/prediction_flow.py` | Weekend forecast chain, actual vs predicted grid |
+| `src/pipeline/precomputed_predictions.py` | Keys and storage for precomputed forecasts |
 | `src/dashboard/rendering.py` | Qualifying and race tables and charts |
-| `src/dashboard/update_flow.py` | Auto-update after races and practice |
+| `src/pipeline/update_flow.py` | Auto-update after races and practice |
 | `src/dashboard/team_comparison.py` | Team comparison tab |
 | `src/dashboard/accuracy.py` | Accuracy scores from saved forecasts and actuals |
 | `src/dashboard/accuracy_view.py` | Accuracy tab charts and KPIs |

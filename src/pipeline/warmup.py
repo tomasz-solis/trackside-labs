@@ -11,10 +11,13 @@ from uuid import uuid4
 
 import fastf1
 
-from src.dashboard.cache import construct_predictor, get_artifact_versions
-from src.dashboard.checkpoint_predictor import build_checkpoint_overlay_predictor
-from src.dashboard.forecast_record import record_served_forecast
-from src.dashboard.precomputed_predictions import (
+from src.data.circuit_registry import CircuitResolutionError, resolve_circuit
+from src.persistence.config import should_read_db_first, should_write_to_db
+from src.persistence.runtime_state_store import RuntimeStateStore
+from src.pipeline.cache import construct_predictor, get_artifact_versions
+from src.pipeline.checkpoint_predictor import build_checkpoint_overlay_predictor
+from src.pipeline.forecast_record import record_served_forecast
+from src.pipeline.precomputed_predictions import (
     build_precomputed_base_features_key,
     build_precomputed_prediction_key,
     compute_artifact_hash,
@@ -25,14 +28,14 @@ from src.dashboard.precomputed_predictions import (
     save_precomputed_base_features,
     save_precomputed_prediction,
 )
-from src.dashboard.prediction_checkpointing import (
+from src.pipeline.prediction_checkpointing import (
     prediction_model_diagnostics_for_sections,
     prediction_payload_for_session,
     prediction_sections_for_session,
     prediction_targets_for_checkpoint,
     resolve_prediction_checkpoint_session,
 )
-from src.dashboard.prediction_flow import (
+from src.pipeline.prediction_flow import (
     _derive_race_input_confidence,
     _predict_race_with_optional_confidence,
     _predict_sprint_race_with_optional_confidence,
@@ -43,14 +46,11 @@ from src.dashboard.prediction_flow import (
     fetch_grid_if_available,
     has_pending_results,
 )
-from src.dashboard.update_flow import (
+from src.pipeline.update_flow import (
     auto_update_practice_characteristics_if_needed,
     boundary_signature,
     build_event_boundary_snapshot,
 )
-from src.data.circuit_registry import CircuitResolutionError, resolve_circuit
-from src.persistence.config import should_read_db_first, should_write_to_db
-from src.persistence.runtime_state_store import RuntimeStateStore
 from src.utils.accuracy_targets import legacy_target_keys_for_prediction, weekend_format_name
 from src.utils.model_version import get_model_version
 from src.utils.operational_observability import record_alert

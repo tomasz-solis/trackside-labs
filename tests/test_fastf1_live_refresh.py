@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 import fastf1
 import pytest
 
-from src.dashboard import update_flow
+from src.pipeline import update_flow
 from src.utils.session_detector import SessionDetector
 
 

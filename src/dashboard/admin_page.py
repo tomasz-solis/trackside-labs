@@ -25,7 +25,6 @@ from typing import Any
 
 import streamlit as st
 
-from src.dashboard import render_ops
 from src.dashboard.driver_substitution_admin import render_driver_substitution_editor
 from src.dashboard.grid_penalty_admin import (
     admin_access_granted,
@@ -35,6 +34,7 @@ from src.dashboard.grid_penalty_admin import (
     sign_in_check,
     sign_in_status,
 )
+from src.pipeline import render_ops
 
 logger = logging.getLogger(__name__)
 
@@ -248,8 +248,11 @@ def _render_selectors(st_module: Any, year: int) -> tuple[int, str]:
 
 def _read_precompute_status(year: int) -> dict[str, Any]:
     """Look up whether warmed predictions exist for the code and artifacts now deployed."""
-    from .cache import get_artifact_versions
-    from .precomputed_predictions import compute_artifact_hash, load_precompute_horizon_index
+    from src.pipeline.cache import get_artifact_versions
+    from src.pipeline.precomputed_predictions import (
+        compute_artifact_hash,
+        load_precompute_horizon_index,
+    )
 
     try:
         artifact_hash = compute_artifact_hash(get_artifact_versions(year))

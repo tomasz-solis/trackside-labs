@@ -239,7 +239,7 @@ def _fastf1_wet(year: int, race: str, session: str) -> bool:
     """True when the cached session reported rain; an unreadable session counts as wet."""
     import fastf1
 
-    from src.dashboard.cache import enable_fastf1_cache
+    from src.pipeline.cache import enable_fastf1_cache
 
     enable_fastf1_cache()
     fastf1.Cache.offline_mode(True)

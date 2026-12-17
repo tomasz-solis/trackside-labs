@@ -15,8 +15,8 @@ from src.analysis.frozen_forecast_scoring import (
     EVALUATION_SPEC_VERSION,
     score_frozen_forecast,
 )
-from src.dashboard.prediction_checkpointing import prediction_targets_for_checkpoint
-from src.dashboard.prediction_serving import load_served_prediction_bundle
+from src.pipeline.prediction_checkpointing import prediction_targets_for_checkpoint
+from src.pipeline.prediction_serving import load_served_prediction_bundle
 
 
 def _rows() -> list[dict]:

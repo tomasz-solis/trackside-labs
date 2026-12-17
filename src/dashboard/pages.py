@@ -10,33 +10,33 @@ from typing import Any
 
 import streamlit as st
 
-from src.utils.data_paths import resolve_repo_data_path
-from src.utils.weekend import get_fallback_schedule_rows, get_schedule_rows, is_sprint_weekend
-
-from . import prediction_horizon as _prediction_horizon
-from . import prediction_messages as _prediction_messages
-from . import team_comparison
-from .analytics import track_event
-from .cache import get_artifact_versions
-from .layout import BRAND_LAST_UPDATED, BRAND_MODEL_VERSION, ENABLE_PREDICTION_ACCURACY_TAB
-from .live_prediction_flow import (
+from src.pipeline import prediction_horizon as _prediction_horizon
+from src.pipeline.cache import get_artifact_versions
+from src.pipeline.live_prediction_flow import (
     execute_live_prediction_pipeline_core as _execute_live_prediction_pipeline_core,
 )
-from .live_prediction_flow import (
+from src.pipeline.live_prediction_flow import (
     save_prediction_if_enabled_core as _save_prediction_if_enabled_core,
 )
-from .page_content import (
-    CONTACT_PAGE_HTML,
-    MODEL_INSIGHTS_MARKDOWN,
-    QUALIFYING_HYPERPARAMETERS_MARKDOWN,
-    RACE_HYPERPARAMETERS_MARKDOWN,
-)
-from .precomputed_predictions import (
+from src.pipeline.precomputed_predictions import (
     compute_artifact_hash,
     get_prediction_precompute_config,
     has_precompute_horizon_for_year,
     load_precompute_horizon_index,
     load_precomputed_prediction,
+)
+from src.utils.data_paths import resolve_repo_data_path
+from src.utils.weekend import get_fallback_schedule_rows, get_schedule_rows, is_sprint_weekend
+
+from . import prediction_messages as _prediction_messages
+from . import team_comparison
+from .analytics import track_event
+from .layout import BRAND_LAST_UPDATED, BRAND_MODEL_VERSION, ENABLE_PREDICTION_ACCURACY_TAB
+from .page_content import (
+    CONTACT_PAGE_HTML,
+    MODEL_INSIGHTS_MARKDOWN,
+    QUALIFYING_HYPERPARAMETERS_MARKDOWN,
+    RACE_HYPERPARAMETERS_MARKDOWN,
 )
 from .prediction_cascade import (
     render_prediction_results_core as _render_prediction_results_core,
@@ -104,7 +104,7 @@ def render_prediction_hero_deck(*args, **kwargs):
 
 
 def _run_prediction(*args, **kwargs):
-    from .prediction_flow import run_prediction
+    from src.pipeline.prediction_flow import run_prediction
 
     return run_prediction(*args, **kwargs)
 
@@ -498,9 +498,8 @@ def _resolve_dashboard_race_horizon(year: int, horizon_races: int) -> list[str]:
 @st.cache_data(show_spinner=False, ttl=120)
 def _current_anchor_boundary_signature(year: int, anchor_race_name: str) -> str | None:
     """Return the live boundary signature for the anchor race, if available."""
+    from src.pipeline.update_flow import boundary_signature, build_event_boundary_snapshot
     from src.utils.session_detector import SessionDetector
-
-    from .update_flow import boundary_signature, build_event_boundary_snapshot
 
     return _prediction_horizon.current_anchor_boundary_signature(
         year,
@@ -680,7 +679,7 @@ def execute_live_prediction_pipeline(
         force_refresh: Legacy compatibility flag. Manual request-path refresh is disabled.
         progress_callback: Optional callback for progress updates
     """
-    from .update_flow import (
+    from src.pipeline.update_flow import (
         auto_update_if_needed,
         auto_update_practice_characteristics_if_needed,
         detect_event_boundary_refresh_if_needed,

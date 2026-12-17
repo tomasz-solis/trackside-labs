@@ -1,7 +1,7 @@
 """Rebuild a season's measured team race pace from cached FastF1 lap data.
 
 Live forecasts refresh this artifact automatically after each race (warmup step in
-``src/dashboard/warmup.py``). This script rebuilds every race from scratch and
+``src/pipeline/warmup.py``). This script rebuilds every race from scratch and
 writes the committed file ``data/processed/team_race_pace/<year>_team_race_pace.json``,
 which seeds the store and backs file mode and the replay. Method:
 ``src/extractors/team_race_pace.py``.

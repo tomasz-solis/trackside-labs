@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from src.dashboard import live_prediction_flow, warmup
+from src.pipeline import live_prediction_flow, warmup
 from src.utils.prediction_logger import PredictionLogger
 
 _REPO_PREDICTIONS = Path(__file__).resolve().parents[1] / "data" / "predictions"

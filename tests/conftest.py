@@ -88,15 +88,15 @@ def no_team_race_pace_refresh(request, monkeypatch):
     if request.node.get_closest_marker("real_team_race_pace"):
         return
     monkeypatch.setattr(
-        "src.dashboard.warmup._stage_refresh_team_race_pace", lambda ctx: None, raising=False
+        "src.pipeline.warmup._stage_refresh_team_race_pace", lambda ctx: None, raising=False
     )
     monkeypatch.setattr(
-        "src.dashboard.warmup._stage_refresh_team_strength_mapping",
+        "src.pipeline.warmup._stage_refresh_team_strength_mapping",
         lambda ctx: None,
         raising=False,
     )
     monkeypatch.setattr(
-        "src.dashboard.warmup._stage_refresh_car_track_traits", lambda ctx: None, raising=False
+        "src.pipeline.warmup._stage_refresh_car_track_traits", lambda ctx: None, raising=False
     )
 
 

@@ -146,12 +146,12 @@ def test_clearing_caches_needs_no_render_credentials():
 
 
 def test_an_unwarmed_season_is_called_out_as_a_post_deploy_state(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr("src.dashboard.cache.get_artifact_versions", lambda _year: {})
+    monkeypatch.setattr("src.pipeline.cache.get_artifact_versions", lambda _year: {})
     monkeypatch.setattr(
-        "src.dashboard.precomputed_predictions.compute_artifact_hash", lambda _v: "76d26fcf00"
+        "src.pipeline.precomputed_predictions.compute_artifact_hash", lambda _v: "76d26fcf00"
     )
     monkeypatch.setattr(
-        "src.dashboard.precomputed_predictions.load_precompute_horizon_index",
+        "src.pipeline.precomputed_predictions.load_precompute_horizon_index",
         lambda **_kwargs: None,
     )
     st_module = _St()

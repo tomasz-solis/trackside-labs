@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from src.dashboard import render_ops
+from src.pipeline import render_ops
 
 _CONFIGURED = {
     "RENDER_API_KEY": "rnd_key",

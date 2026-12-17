@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from src.dashboard import prediction_flow
+from src.pipeline import prediction_flow
 
 
 def test_run_prediction_executes_on_repeated_calls(patcher):

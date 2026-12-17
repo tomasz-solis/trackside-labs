@@ -628,7 +628,7 @@ def test_reconstruct_checkpoint_prediction_allows_missing_actuals_for_upcoming_p
         ),
     )
     patcher.setattr(
-        "src.dashboard.prediction_checkpointing.prediction_targets_for_checkpoint",
+        "src.pipeline.prediction_checkpointing.prediction_targets_for_checkpoint",
         lambda **kwargs: {
             "main_qualifying": {
                 "target_session": "Q",

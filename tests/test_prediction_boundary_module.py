@@ -2,7 +2,7 @@
 
 import logging
 
-from src.dashboard import prediction_boundary
+from src.pipeline import prediction_boundary
 
 
 def test_get_prediction_precompute_settings_normalizes_weather_and_numeric_fields():

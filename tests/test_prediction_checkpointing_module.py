@@ -1,6 +1,6 @@
 """Tests for extracted checkpoint-save helpers."""
 
-from src.dashboard import prediction_checkpointing
+from src.pipeline import prediction_checkpointing
 
 
 def test_prediction_payload_for_session_uses_main_outputs_after_sprint_weekend_q():

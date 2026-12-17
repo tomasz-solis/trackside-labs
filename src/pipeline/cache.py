@@ -18,9 +18,9 @@ _DEFAULT_SEASON = 2026
 # Roots of the prediction code. The fingerprint covers these plus every src module they
 # import (see `_prediction_code_files`), so a helper can never be left out by hand.
 _PREDICTION_CODE_FINGERPRINT_FILES = [
-    "src/dashboard/checkpoint_predictor.py",
-    "src/dashboard/prediction_flow.py",
-    "src/dashboard/warmup_prediction_builders.py",
+    "src/pipeline/checkpoint_predictor.py",
+    "src/pipeline/prediction_flow.py",
+    "src/pipeline/warmup_prediction_builders.py",
     "src/data/data_generator.py",
     "src/models/bayesian.py",
     "src/models/driver_seconds_state.py",

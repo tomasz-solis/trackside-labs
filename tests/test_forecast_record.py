@@ -14,7 +14,8 @@ from pathlib import Path
 import pytest
 
 from src.analysis.canonical_rows import content_hash
-from src.dashboard import forecast_record, prediction_cascade
+from src.dashboard import prediction_cascade
+from src.pipeline import forecast_record
 
 _FIXTURES = Path(__file__).parent / "fixtures" / "forecast_record"
 _NOW = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)

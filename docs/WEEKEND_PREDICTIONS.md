@@ -53,7 +53,7 @@ flowchart TD
 
 ## Actual or predicted grid
 
-`fetch_grid_if_available()` in `src/dashboard/prediction_flow.py` returns `ACTUAL` when SQ or Q has finished and results are available, otherwise `PREDICTED`. If completion status is unknown, the flow stops for that session instead of guessing.
+`fetch_grid_if_available()` in `src/pipeline/prediction_flow.py` returns `ACTUAL` when SQ or Q has finished and results are available, otherwise `PREDICTED`. If completion status is unknown, the flow stops for that session instead of guessing.
 
 ## Practice data
 

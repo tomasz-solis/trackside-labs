@@ -6,7 +6,6 @@ from typing import Any
 _LAZY_ATTRS = {
     "BRAND_NAME": ("layout", "BRAND_NAME"),
     "configure_page": ("layout", "configure_page"),
-    "enable_fastf1_cache": ("cache", "enable_fastf1_cache"),
     "render_analytics_scripts": ("layout", "render_analytics_scripts"),
     "render_global_styles": ("layout", "render_global_styles"),
     "render_header": ("layout", "render_header"),
@@ -17,19 +16,10 @@ _LAZY_ATTRS = {
 _LAZY_SUBMODULES = {
     "accuracy",
     "accuracy_view",
-    "cache",
-    "checkpoint_predictor",
     "layout",
-    "live_prediction_flow",
     "pages",
-    "prediction_boundary",
     "prediction_cascade",
-    "prediction_checkpointing",
-    "prediction_flow",
-    "prediction_horizon",
     "prediction_messages",
-    "prediction_serving",
-    "precomputed_predictions",
     "rendering",
     "rendering_html",
     "rendering_qualifying",
@@ -38,15 +28,11 @@ _LAZY_SUBMODULES = {
     "team_comparison_fallbacks",
     "team_radar",
     "team_snapshot_history",
-    "update_flow",
-    "warmup",
-    "warmup_prediction_builders",
 }
 
 __all__ = [
     "BRAND_NAME",
     "configure_page",
-    "enable_fastf1_cache",
     "render_analytics_scripts",
     "render_global_styles",
     "render_header",

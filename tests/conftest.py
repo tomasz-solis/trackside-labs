@@ -3,13 +3,18 @@ Shared test fixtures and configuration.
 """
 
 import os
+import socket
+import time
 from contextlib import ExitStack
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
+import fastf1.req as fastf1_req
 import pytest
 
 from src.models.bayesian import DriverPrior
+from src.utils import fp_blending
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _REPO_DRIVER_CHARACTERISTICS_2026 = (
@@ -100,12 +105,53 @@ def no_team_race_pace_refresh(request, monkeypatch):
     )
 
 
-@pytest.fixture(autouse=True)
-def no_openf1_network(monkeypatch):
-    """Keep the OpenF1 fallback off the network; its tests stub the HTTP call."""
+_LOCAL_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
+_REAL_CONNECT = socket.socket.connect
+_REAL_FASTF1_SPACING = fastf1_req._MinIntervalLimitDelay.limit
+
+
+def _refuse_remote(sock, address):
+    host = address[0] if isinstance(address, tuple) else address
+    if host not in _LOCAL_HOSTS:
+        raise ConnectionRefusedError(f"tests run offline: refused {address!r}")
+    return _REAL_CONNECT(sock, address)
+
+
+@pytest.fixture(autouse=True, scope="session")
+def offline_network():
+    """Refuse outbound connections, so every test sees what an offline run sees.
+
+    FastF1 schedule and session loads reached Ergast, GitHub and F1 live timing on every
+    run, and a stalled read with no timeout hung the suite for hours. Code under test
+    already falls back when a source is unreachable. Session scope also covers module
+    fixtures, which set up before any function fixture. OpenF1 tests stub the HTTP call.
+    """
     from src.data import openf1
 
-    monkeypatch.setenv(openf1.DISABLE_ENV, "1")
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(socket.socket, "connect", _refuse_remote)
+        mp.setenv(openf1.DISABLE_ENV, "1")
+        # Refused fetches would still wait: FastF1 spaces requests 0.25 s apart, and the
+        # practice loader retries after 1 s and 2 s. Offline that is minutes per run.
+        mp.setattr(fastf1_req._MinIntervalLimitDelay, "limit", lambda self: None)
+        mp.setattr(fp_blending, "time", SimpleNamespace(time=time.time, sleep=lambda _s: None))
+        yield
+
+
+@pytest.fixture(autouse=True)
+def live_fastf1_network(request, monkeypatch):
+    """Give tests marked ``live_fastf1`` the network, with FastF1's spacing and backoff."""
+    if request.node.get_closest_marker("live_fastf1"):
+        monkeypatch.setattr(socket.socket, "connect", _REAL_CONNECT)
+        monkeypatch.setattr(fastf1_req._MinIntervalLimitDelay, "limit", _REAL_FASTF1_SPACING)
+        monkeypatch.setattr(fp_blending, "time", time)
+
+
+@pytest.fixture(autouse=True)
+def clear_openf1_cache():
+    """Stop OpenF1 responses cached by one test from leaking into the next."""
+    from src.data import openf1
+
     openf1.clear_cache()
 
 

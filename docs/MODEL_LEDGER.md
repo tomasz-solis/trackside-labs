@@ -2834,6 +2834,14 @@ Barcelona FP1 is no longer skipped: `skipped_sessions` lists Barcelona FP1 and L
 
 A correctness fix, so it stays.
 
+## 2026-12-17: the 2027 rollover keeps each driver's teammate gaps (correctness fix, no arm)
+
+The 2026-11-22 entry says the rollover seed carries 2026 car and driver state into 2027. It carried the car but wiped every driver's seconds state (`race_rating_mu_s`, `quali_rating_mu_s` and their sigmas) along with the Bayesian block. Updates skip a pair when either driver has no state, so 2027 would have run the whole season with no teammate gap and learned none. Read-only on the production 2026 state: 29 of 29 drivers have the state, 0 of 29 after the old rollover, 29 of 29 after the fix.
+
+The fix keeps the means and widens each sigma to at least the median of the 2022 to 2025 network prior, the uncertainty 2026 started from (race 0.204 s, qualifying 0.275 s). 2026 ended at medians of 0.023 and 0.038 s, which would freeze 2027 learning. The state carries only into the next season of the same rule set. Going back (a replay of an earlier season) or across a rule change, it is still dropped, as the 2026-11-22 controls ask. The Bayesian position rating still restarts from `PriorsFactory`, car plus driver term (open risk B1, plan row 15).
+
+Baseline `8dc736e`. No replay can measure 2027; fixed-seed 2026 forecasts are byte-identical (Abu Dhabi race, Abu Dhabi and Chinese PRE). A new 2027 driver has no 2026 entry and needs a seed before race 1, or the teammate's updates skip too.
+
 ## Adding an entry
 
 - What changed, in one line: the idea, not the code.

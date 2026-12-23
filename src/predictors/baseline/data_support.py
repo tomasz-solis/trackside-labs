@@ -4,10 +4,16 @@ from __future__ import annotations
 
 import logging
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
+from src.models.driver_seconds_state import (
+    DriverSecondsState,
+    read_driver_seconds_state,
+    write_driver_seconds_state,
+)
 from src.utils.accuracy_targets import (
     explicit_target_actuals,
     row_is_dnf,
@@ -16,6 +22,11 @@ from src.utils.accuracy_targets import (
 from src.utils.team_mapping import map_team_to_characteristics
 
 logger = logging.getLogger("src.predictors.baseline_2026")
+
+# Seconds-state sigma a season starts from: the median sigma_s of the 2022 to 2025 teammate
+# network prior that seeded 2026 (data/processed/teammate_network_prior/latest.json). A
+# season ends near 0.02 s, which would freeze the next season's teammate learning.
+_SEASON_START_SECONDS_SIGMA_S = {"race": 0.204, "quali": 0.275}
 
 
 def driver_characteristics_fallback_paths(data_dir: Path, year: int) -> tuple[Path, ...]:
@@ -385,11 +396,42 @@ def cross_season_team_proxy(data: dict, *, source_year: int, target_year: int) -
     return proxy
 
 
+def _same_regulation_era(first_year: int, second_year: int) -> bool:
+    """Return whether two seasons share one era of ``model.regulation_eras``."""
+    from src.utils.config_loader import get
+
+    for era in get("model.regulation_eras", None) or []:
+        start, end = int(era["start_year"]), era.get("end_year")
+        if start <= first_year and (end is None or first_year <= int(end)):
+            return start <= second_year and (end is None or second_year <= int(end))
+    return False
+
+
+def _season_start_seconds_state(state: DriverSecondsState) -> DriverSecondsState:
+    """Keep last season's teammate-gap means with the uncertainty a season starts from."""
+    return replace(
+        state,
+        race_rating_sigma_s=max(state.race_rating_sigma_s, _SEASON_START_SECONDS_SIGMA_S["race"]),
+        quali_rating_sigma_s=max(
+            state.quali_rating_sigma_s, _SEASON_START_SECONDS_SIGMA_S["quali"]
+        ),
+    )
+
+
 def cross_season_driver_proxy(data: dict, *, source_year: int, target_year: int) -> dict:
-    """Rewrite one season's driver characteristics into preseason priors for the next."""
+    """Rewrite one season's driver characteristics into preseason priors for the next.
+
+    The Bayesian state restarts. The seconds state (teammate gaps) carries into the next
+    season of the same rule set, where history is a fair prior (ledger 2026-11-22). Updates
+    skip drivers without it, so dropping it would stop that learning for the whole season.
+    Going backwards (a replay of an earlier season) or across a rule change, it is dropped.
+    """
     if source_year == target_year:
         return data
 
+    carry_seconds = target_year == source_year + 1 and _same_regulation_era(
+        source_year, target_year
+    )
     proxy = deepcopy(data)
     proxy["year"] = target_year
     proxy["carried_over_from"] = source_year
@@ -405,7 +447,12 @@ def cross_season_driver_proxy(data: dict, *, source_year: int, target_year: int)
         for driver_payload in drivers.values():
             if not isinstance(driver_payload, dict):
                 continue
+            seconds_state = read_driver_seconds_state(driver_payload) if carry_seconds else None
             driver_payload["bayesian"] = {}
+            if seconds_state is not None:
+                write_driver_seconds_state(
+                    driver_payload, _season_start_seconds_state(seconds_state)
+                )
     return proxy
 
 

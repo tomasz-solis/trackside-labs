@@ -1,5 +1,9 @@
 """A new season starts from the previous season's end state in the store, not a stale file."""
 
+import pytest
+
+from src.models.driver_seconds_state import read_driver_seconds_state
+from src.predictors.baseline.data_support import cross_season_driver_proxy
 from src.systems.season_rollover import seed_season_from_previous
 
 
@@ -117,3 +121,51 @@ def test_seed_does_nothing_without_a_previous_season():
 
     assert seed_season_from_previous(2027, store=store) == []
     assert store.saves == []
+
+
+_SECONDS_2026_END = {
+    "rating_mu": 21.3,
+    "rating_sigma": 0.4,
+    "race_rating_mu_s": -0.31,
+    "race_rating_sigma_s": 0.021,
+    "race_rating_observations": 41,
+    "quali_rating_mu_s": -0.18,
+    "quali_rating_sigma_s": 0.9,
+    "quali_rating_observations": 37,
+    "season_year": 2026,
+}
+
+
+def test_seed_carries_teammate_gaps_into_2027_with_season_start_uncertainty():
+    """Updates skip drivers without seconds state, so 2027 would never learn teammate gaps."""
+    artifacts = _end_of_2026()
+    artifacts["2026::driver_characteristics"]["drivers"]["VER"]["bayesian"] = dict(
+        _SECONDS_2026_END
+    )
+    store = _Store(artifacts)
+
+    seed_season_from_previous(2027, store=store)
+
+    bayesian = store.artifacts["2027::driver_characteristics"]["drivers"]["VER"]["bayesian"]
+    assert bayesian == {
+        "race_rating_mu_s": -0.31,
+        "race_rating_sigma_s": 0.204,  # widened from the season-end 0.021
+        "quali_rating_mu_s": -0.18,
+        "quali_rating_sigma_s": 0.9,  # already wider than the season start, kept
+    }
+    assert read_driver_seconds_state({"bayesian": bayesian}) is not None
+
+
+@pytest.mark.parametrize(
+    ("source_year", "target_year"),
+    [(2026, 2025), (2025, 2026), (2025, 2027)],
+    ids=["backwards_replay", "across_rule_change", "skips_a_season"],
+)
+def test_proxy_drops_teammate_gaps_outside_the_next_season_of_one_rule_set(
+    source_year, target_year
+):
+    payload = {"year": source_year, "drivers": {"VER": {"bayesian": dict(_SECONDS_2026_END)}}}
+
+    proxy = cross_season_driver_proxy(payload, source_year=source_year, target_year=target_year)
+
+    assert proxy["drivers"]["VER"]["bayesian"] == {}

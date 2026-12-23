@@ -28,6 +28,7 @@ from src.dashboard import (  # noqa: E402
 )
 from src.dashboard.admin_page import render_admin_sign_in  # noqa: E402
 from src.dashboard.analytics import track_page_view  # noqa: E402
+from src.utils.process_memory import release_freed_memory  # noqa: E402
 
 logging.getLogger("fastf1").setLevel(logging.WARNING)
 logging.getLogger("fastf1.api").setLevel(logging.WARNING)
@@ -47,3 +48,4 @@ st.markdown(
     (f'<div class="brand-footer">{BRAND_NAME} | independent motorsport forecasting project</div>'),
     unsafe_allow_html=True,
 )
+release_freed_memory()

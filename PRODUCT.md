@@ -10,7 +10,9 @@ web
 
 ## Users
 
-The creator first: an F1 fan who enjoys finding signals, building forecasts, reasoning with statistics and telling stories with data. An audience of one is enough. Second, analytically curious F1 fans. Traffic, followers and SEO do not set the roadmap; deep links, indexable pages and shareable graphics come built in, with no promotion work.
+F1 fans first: people who watch the races, follow a team or a driver, and want to know who should win and why a race went the way it did. They need no statistics. Second, analytically curious fans who open the method, the accuracy record and the limits. The creator is the first tester, not the only reader.
+
+Building that audience is a goal. The site earns it with pages worth sharing: one clear chart, its numbers, and a link that opens on the answer. Reach never changes a forecast, hides a miss or adds weekend work. The site is free for now, with no ads. A paid section may come later, on data licensed for it.
 
 A visitor should leave with something specific to watch for, not just another ranking. The answer comes first; the evidence is one step away and shown with the data.
 
@@ -20,7 +22,7 @@ An autonomous, visual F1 performance-intelligence lab. About 60% of the interest
 
 The loop: what we expected, what could change our mind, what the new evidence shows, where the trade-off appears, what changes next, what happened. It runs unattended on ordinary weekends. Exceptional findings become optional research, never weekend tasks. Forecasts, constructor comparisons and the accuracy tracker stay fully working, secondary in navigation.
 
-Success is insight quality, forecast learning, clear visual evidence, reader understanding, autonomy and lasting curiosity. The full charter is `docs/TRACKSIDE_LABS_DIRECTION.md`.
+Success is a growing number of fans who understand a page, come back and share it, on top of insight quality, forecast learning, clear visual evidence, autonomy and lasting curiosity. The full charter is `docs/TRACKSIDE_LABS_DIRECTION.md`.
 
 ## Positioning
 

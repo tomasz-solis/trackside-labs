@@ -30,8 +30,8 @@ services:
     name: trackside-labs-warmup
     env: python
     plan: starter
-    # Hourly at minute 5, Friday to Sunday UTC.
-    schedule: "5 * * * 5,6,0"
+    # Hourly at minute 5, Thursday to Sunday UTC. Some weekends start on a Thursday.
+    schedule: "5 * * * 4,5,6,0"
     buildCommand: "pip install -r requirements.txt"
     startCommand: "python scripts/warmup_precompute.py --year 2026 --require-db"
     envVars:

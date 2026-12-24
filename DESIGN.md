@@ -1,198 +1,176 @@
 ---
 name: Trackside Labs
-description: The pit-wall instrument for independent F1 forecasting: a calm graphite chassis with one hot readout.
+description: "The new public site: a petrol timing screen, chalk text, one pink car, tyre colours only on tyres."
 colors:
-  heat: "#FF4D2D"
-  heat-soft: "#FF7A62"
-  graphite: "#0B0F14"
-  panel: "#111826"
-  panel-alt: "#0F1623"
-  soft-light: "#E8EDF2"
-  steel: "#8B949E"
-  success: "#48BF91"
-  warning: "#F5B74A"
-  info: "#78A7FF"
-  link: "#9DC6FF"
-  ck-pre: "#9DC6FF"
-  ck-fp1: "#3671C6"
-  ck-fp2: "#F4A7A3"
-  ck-fp3: "#FF4D2D"
-  ck-sq: "#F5B74A"
-  ck-sprint: "#48BF91"
-  ck-q: "#C084FC"
-  ck-r: "#E8EDF2"
+  petrol: "#0c2b31"
+  band: "#143c44"
+  hairline: "#2c565d"
+  rule: "#5f8f93"
+  line: "#7fb0b3"
+  muted: "#9dbab6"
+  chalk: "#e4eeea"
+  pink: "#ff7ab0"
+  tyre-soft: "#ff5a50"
+  tyre-medium: "#ffd23c"
+  tyre-hard: "#f4f7f6"
+  tyre-intermediate: "#3fcf74"
+  tyre-wet: "#56a5ff"
 typography:
   display:
-    fontFamily: "Sora, 'IBM Plex Sans', sans-serif"
-    fontSize: "clamp(1.45rem, 1.4rem + 0.8vw, 2.3rem)"
-    fontWeight: 600
-    lineHeight: 1.08
-    letterSpacing: "normal"
+    fontFamily: "'Sofia Sans Extra Condensed', sans-serif"
+    fontSize: "clamp(50px, 6vw, 88px)"
+    fontWeight: 800
+    lineHeight: 0.92
+    letterSpacing: "-0.01em"
   headline:
-    fontFamily: "Sora, 'IBM Plex Sans', sans-serif"
-    fontSize: "2.1rem"
-    fontWeight: 650
-    lineHeight: 1.15
-    letterSpacing: "0.015em"
-  title:
-    fontFamily: "Sora, 'IBM Plex Sans', sans-serif"
-    fontSize: "1.28rem"
-    fontWeight: 600
-    lineHeight: 1.15
-    letterSpacing: "0.008em"
-  body:
-    fontFamily: "'IBM Plex Sans', 'Segoe UI', sans-serif"
-    fontSize: "1.03rem"
-    fontWeight: 400
-    lineHeight: 1.6
-    letterSpacing: "0.01em"
-  label:
-    fontFamily: "'IBM Plex Sans', 'Segoe UI', sans-serif"
-    fontSize: "0.72rem"
+    fontFamily: "'Sofia Sans Extra Condensed', sans-serif"
+    fontSize: "36px"
     fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "0.09em"
-rounded:
-  sm: "9px"
-  md: "12px"
-  lg: "16px"
-  xl: "18px"
-  pill: "999px"
+    lineHeight: 1
+  row:
+    fontFamily: "'Sofia Sans Extra Condensed', sans-serif"
+    fontSize: "21px"
+    fontWeight: 500
+    lineHeight: 1
+  number:
+    fontFamily: "'Sofia Sans Extra Condensed', sans-serif"
+    fontSize: "19px"
+    fontWeight: 500
+    lineHeight: 1
+  body:
+    fontFamily: "'Sofia Sans', sans-serif"
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: 1.5
 spacing:
-  xs: "0.4rem"
-  sm: "0.65rem"
-  md: "1rem"
-  lg: "1.25rem"
-  xl: "2.6rem"
-components:
-  button-primary:
-    backgroundColor: "{colors.heat}"
-    textColor: "#FFFFFF"
-    rounded: "11px"
-    padding: "0.55rem 1.05rem"
-  button-primary-hover:
-    backgroundColor: "{colors.heat-soft}"
-    textColor: "#FFFFFF"
-  nav-pill:
-    backgroundColor: "{colors.panel}"
-    textColor: "{colors.soft-light}"
-    rounded: "{rounded.sm}"
-    padding: "0.42rem 0.88rem"
-  nav-pill-active:
-    backgroundColor: "{colors.heat}"
-    textColor: "#FFFFFF"
-    rounded: "{rounded.sm}"
-    padding: "0.42rem 0.88rem"
-  surface-card:
-    backgroundColor: "{colors.panel-alt}"
-    textColor: "{colors.soft-light}"
-    rounded: "{rounded.xl}"
-    padding: "1rem 1.05rem"
-  stat-card:
-    backgroundColor: "{colors.panel-alt}"
-    textColor: "{colors.soft-light}"
-    rounded: "{rounded.md}"
-    padding: "0.95rem 1rem"
-  input:
-    backgroundColor: "{colors.panel-alt}"
-    textColor: "{colors.soft-light}"
-    rounded: "{rounded.md}"
-    padding: "0.5rem 0.75rem"
+  page: "clamp(16px, 3.4vw, 56px)"
+  section: "64px"
+  section-phone: "52px"
 ---
 
 # Design system: Trackside Labs
 
-## 1. Overview
+This is the look of the new public site, approved by Tomasz on 2026-12-24. The Streamlit app keeps its old orange and graphite look until the new site replaces it; its rules are in this file's git history.
 
-**North star: the pit wall.** The app looks like a race engineer's screen. A near-black graphite base (#0B0F14), information in layered translucent panels, and one hot colour, Brake Heat orange (#FF4D2D), only where a decision or live state sits. Data leads. Energy is earned.
+Reference pages are in `design/mocks/`, the ones starting with `g-`. If a mock and this file disagree, this file wins.
 
-Panels float over a background of soft radial glows (warm top left, cool top right) with deep, soft shadows and a blurred sticky header. Nothing is flat, nothing shouts.
+## Idea
 
-It rejects the betting-site look, the generic SaaS dashboard, and official F1 or team branding.
+A timing screen that explains the race. One line falls away from the winner, and one car is in colour. The numbers do the talking.
 
-Key traits:
+It is not a betting site, a dashboard template or official F1 branding. No carbon fibre, checkered flags, team liveries or speed effects.
 
-- Graphite base, one accent used sparingly.
-- Translucent panels over a lit background.
-- Sora for headings, IBM Plex Sans for UI and text.
-- A checkpoint colour scale (PRE to R) carries the evidence timeline through every chart.
-- WCAG 2.1 AA is the floor. Legibility beats energy.
-
-## 2. Colours
+## Colours
 
 | Name | Hex | Use |
 |---|---|---|
-| Brake Heat | #FF4D2D | Primary actions, active nav, live state, section kickers, FP3 on charts |
-| Heat Soft | #FF7A62 | Hover, gradient tops, soft accent borders |
-| Graphite | #0B0F14 | Page background |
-| Panel / Panel Alt | #111826 / #0F1623 | Cards, tables, inputs |
-| Soft Light | #E8EDF2 | Main text (0.90 to 0.96 opacity) |
-| Steel | #8B949E | Muted text; must still pass AA |
-| Success | #48BF91 | Finished sessions, positive movement |
-| Warning | #F5B74A | Cautions, sprint qualifying, slight edges |
-| Info / Link | #78A7FF / #9DC6FF | Notices and links |
+| Petrol | `#0c2b31` | Page background |
+| Band | `#143c44` | Highlighted row, safety car laps |
+| Hairline | `#2c565d` | Borders between rows and sections |
+| Rule | `#5f8f93` | Zero lines, connecting lines, dots |
+| Line | `#7fb0b3` | Other cars on a chart, bars |
+| Muted | `#9dbab6` | Notes, axis labels, table headings |
+| Chalk | `#e4eeea` | Text, the winner's line, medians |
+| Pink | `#ff7ab0` | The one car or fact the page is about |
 
-Rules:
+- Pink marks one subject per page. It is never decoration, a button fill or a second series. The focus outline is the only other use.
+- One theme at launch. There is no light version.
 
-- **One voice.** Brake Heat is the only warm colour and covers at most about 10% of a screen. Never a large fill or decoration.
-- **Two floors.** Content sits on Panel surfaces, which sit on graphite. Never directly on graphite.
-- **The data scale is fixed.** PRE #9DC6FF, FP1 #3671C6, FP2 #F4A7A3, FP3 #FF4D2D, SQ #F5B74A, SPRINT #48BF91, Q #C084FC, R #E8EDF2. Used only in charts. Never recolour a checkpoint or reuse these colours for UI.
+### Tyres
 
-## 3. Typography
-
-Sora for statements, IBM Plex Sans for reading.
-
-| Level | Font | Size | Use |
-|---|---|---|---|
-| Display | Sora 600 | clamp(1.45rem, 1.4rem + 0.8vw, 2.3rem), line height 1.08 | Page or section header; the only fluid size |
-| Headline | Sora 650 | 2.1rem | Main page title |
-| Title | Sora 600 | 1rem to 1.28rem | Card titles, stat values, session tiles |
-| Body | Plex 400 | 1.03rem, line height 1.6 | Text, capped at about 62 to 68 characters |
-| Label | Plex 700 | 0.72rem, uppercase, spacing 0.08 to 0.12em | Kickers and stat labels |
-
-Sora never sets body text or tables. Outside Display, sizes are fixed rem.
-
-## 4. Elevation
-
-Translucent panels (alpha 0.7 to 0.9) over a lit background, soft dark shadows, a 10px blur on the sticky header.
-
-| Shadow | Value | Use |
+| Tyre | Hex | Letter |
 |---|---|---|
-| Card | `0 12px 28px rgba(0,0,0,0.26)` | Cards and panels |
-| Header | `0 18px 36px rgba(0,0,0,0.28)` | Section headers |
-| Table | `0 14px 34px rgba(0,0,0,0.34)` | Data tables |
-| Heat glow | `0 10px 24px rgba(255,77,45,0.22)` | Primary buttons and accent elements only |
+| Soft | `#ff5a50` | S |
+| Medium | `#ffd23c` | M |
+| Hard | `#f4f7f6` | H |
+| Intermediate | `#3fcf74` | I |
+| Wet | `#56a5ff` | W |
 
-Shadows are large, soft and black (24 to 36px blur, 0.2 to 0.34 alpha). No tight drop shadows. The heat glow is the only coloured shadow.
+These are the colours used during a race. They appear on tyres and nowhere else. Each carries its letter in petrol, so nobody has to tell them apart by colour. A stint too short for its letter shows colour only and needs a text label for screen readers.
 
-## 5. Components
+## Type
 
-**Buttons.** 11px radius. Primary is a Heat Soft to Heat gradient, white text, padding 0.55rem 1.05rem, heat glow. Hover brightens and deepens the glow to rgba(255,77,45,0.30). Focus shows a 2px Brake Heat outline at 0.6 alpha, offset 2px.
+Sofia Sans for sentences. Sofia Sans Extra Condensed for headings, table rows and every number.
 
-**Cards.** 16 to 18px radius on large surfaces, 12px on stat and session tiles. Translucent Panel gradient, never a flat fill. Hairline border `1px solid rgba(232,237,242,0.10 to 0.16)`. Padding about 1rem, 1.2rem on section headers, which also get a faint heat glow top right.
+| Level | Size and weight | Use |
+|---|---|---|
+| Display | 50 to 88 px, 800 | One finding per page |
+| Headline | 36 px, 700 | Section headings |
+| Row | 21 px, 500; names 700 | Table rows; 22 to 24 px in the gap table |
+| Number | 19 px, 500, tabular figures | Values, axis labels |
+| Body | 17 px, 400; lead 18 px, notes 16 px | Text, at most 62 characters wide |
 
-**Inputs.** Panel Alt gradient, 12 to 14px radius, hairline border at 0.14 to 0.18 alpha. Values at 0.94 alpha, placeholders at 0.45. Every field has a visible focus state.
+## Layout
 
-**Navigation.** A pill group in a dark trough. Active pill uses the heat gradient with white text. The sidebar marks the active item with a left heat bar. On mobile the top nav scrolls and tap targets are at least 2.35rem tall.
+- Full width, with page padding of 16 to 56 px. Sections sit 64 px apart, 52 px on a phone.
+- Flat: hairlines, no shadows, no cards, no rounded panels.
+- Two columns above 820 px, one below.
+- Every page opens with the finding as a headline, a lead of one to three sentences, then the main chart.
+- No sideways scrolling from 320 to 1440 px.
 
-**Charts.** Plotly on a transparent background inside a 16px-radius panel, max width about 980px. Grid lines Soft Light at 0.08 to 0.18 alpha, text Soft Light at 13 to 14px. Series colours come only from the checkpoint scale.
+## Charts and tables
 
-**Matchup card.** Team head to head with a bar that fills left or right from the middle. Colour shows the size of the edge: steel (even), amber (slight), info blue (moderate), Brake Heat (clear).
+**Gap chart.** The main chart. Seconds to the winner on every lap: winner flat in chalk, the followed car in pink, two rivals in Line. Ahead is up. Safety car laps are bands. Each pit stop is a dot in the colour of the new tyre. Names and final gaps sit at the line ends, with no separate legend for cars.
 
-## 6. Do and don't
+**Gap table: "Where every second went".** Sits right under the gap chart on home and on the race page. All cars, with start, position after lap 1, opening lap, stops and safety cars, racing laps, gap and tyres by lap. Each part is a number plus a bar, and all bars in a table share one scale.
 
-Do:
+- Lapped cars show "+1 lap", retired cars "Out, lap 23", non-starters "Did not start", as in the official result.
+- If the official result adds time to a car, a note says so.
+- On a phone each car becomes a small block. Home shows eight, with a button for the rest. The race page shows all.
 
-- Keep Brake Heat rare: primary action, current selection, live state.
-- Put content on Panel surfaces, never on bare graphite.
-- Use Sora for statements and Plex for anything dense.
-- Use large soft shadows; keep the heat glow for interactive accents.
-- Use the checkpoint scale only for data.
-- Hold AA contrast, visible focus and reduced motion.
+**Forecast against result.** Two ordered lists joined by lines, the followed car in pink. Misses are as visible as hits.
 
-Don't:
+**Team pace.** One dot per race. From race 5, a bar for the median and a line for its 95% range.
 
-- Look like a betting site, a SaaS template or official F1 branding.
-- Use the heat colour as a fill, gradient text or neutral shadow.
-- Use tight, hard drop shadows.
-- Set body text or tables in Sora, or let muted text drop below AA.
+**Adding up a gap.** Bars that each start where the last one ended, finishing on the total.
+
+Every chart and table keeps to these:
+
+- Say what the unit is and which direction is good.
+- Order, position and labels carry the meaning. Colour only helps.
+- Show missing data as missing, with the reason.
+- Say where time went, not why, unless a source proves the cause.
+
+## What home shows through the season
+
+| Stage | Under the gap chart and gap table |
+|---|---|
+| Races 1 to 4 | Pace in that race only, called one race; a link to last season |
+| From race 5 | Forecast against result, team pace so far, the three races before |
+| Off-season | Forecast against result, three numbers from the season, the next race |
+
+Full season tables live on the season review page, never on home. Five races is the switch because in 2026 the average miss against the season gap fell from 0.45 s a lap after one race to 0.27 s after five, and only to 0.23 s after ten.
+
+## Changing charts after launch
+
+The set of charts is a starting point. Tomasz will judge it on the live site and add or drop charts from there.
+
+- Each chart is its own block with its own data, heading and note, so it can be added, moved or removed without touching the others.
+- A new chart answers one question, stated in its heading, and uses the colours and rules above.
+- The gap chart, the gap table and the tyres stay unless Tomasz says otherwise.
+
+## Motion
+
+The followed car's line draws in once, over 1.4 s. Nothing else moves. With reduced motion switched on, nothing moves.
+
+## Accessibility
+
+WCAG 2.1 AA is the floor: 4.5:1 for text, 3:1 for chart marks.
+
+| Colour | On petrol | On band |
+|---|---|---|
+| Chalk | 12.6 | 10.1 |
+| Muted | 7.2 | 5.8 |
+| Pink | 6.2 | 4.9 |
+| Line | 6.2 | 5.0 |
+| Rule | 4.2 | 3.3 |
+| Soft, the lowest tyre | 4.9 | 3.9 |
+
+- Rule and the tyre colours are for marks, never for text.
+- Keyboard focus is a 2 px pink outline, offset 2 px.
+- Buttons are at least 48 px tall on a phone.
+- Every chart has a text description, and its numbers are also on the page as text.
+
+## Voice
+
+Plain and short, with a light touch. State the finding, then the number. Say "our favourite", not "the model's modal outcome". Use "they" for a driver when a pronoun is needed. No hype, no betting language.

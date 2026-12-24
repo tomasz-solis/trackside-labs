@@ -837,6 +837,18 @@ def render_live_prediction_page(enable_logging: bool) -> None:
     )
     pending_message = prediction_action_state.get("pending_message")
 
+    # The pipeline can return a forecast rebuilt after the race, so a finished race never uses it.
+    race_date = round_meta.get(race_name, (0, ""))[1]
+    if race_date and race_date < datetime.now(UTC).date().isoformat():
+        if not _render_saved_forecast(race_name, selected_season):
+            _render_forecast_pending_state(
+                race_name=race_name,
+                selected_season=selected_season,
+                pending_message=None,
+                finished=True,
+            )
+        return
+
     # Answer first: the forecast is served from warmed, persisted artifacts and
     # the dashboard request path is read-only (no recompute, no writes), so show
     # it immediately on load instead of gating it behind a click. Changing the
@@ -858,15 +870,10 @@ def render_live_prediction_page(enable_logging: bool) -> None:
             )
         except Exception as e:  # noqa: BLE001 - surfaced as a calm pending state below
             status_placeholder.empty()
-            race_date = round_meta.get(race_name, (0, ""))[1]
-            finished = bool(race_date) and race_date < datetime.now(UTC).date().isoformat()
-            if finished and _render_saved_forecast(race_name, selected_season):
-                return
             _render_forecast_pending_state(
                 race_name=race_name,
                 selected_season=selected_season,
                 pending_message=pending_message,
-                finished=finished,
                 error=e,
             )
             return

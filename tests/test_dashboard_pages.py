@@ -1275,8 +1275,9 @@ def test_order_races_by_round_unknown_dates_keeps_index_zero():
     assert set(ordered) == set(options)
 
 
-def _pending_page(patcher, *, options, meta, saved):
+def _pending_page(patcher, *, options, meta, saved, served=None):
     """Render the forecast page with no current forecast; return the race opened and banners."""
+    served = [] if served is None else served
     _stub_page_streamlit(patcher)
     opened: list[str] = []
     banners: list[tuple[str, str]] = []
@@ -1287,6 +1288,7 @@ def _pending_page(patcher, *, options, meta, saved):
         return options[index]
 
     def _no_forecast(**_kwargs):
+        served.append(_kwargs["race_name"])
         raise RuntimeError("no forecast stored")
 
     class _Logger:
@@ -1344,8 +1346,10 @@ _FINISHED_META = {
 
 
 def test_finished_season_opens_on_the_last_race_with_its_last_real_forecast(patcher):
+    served: list[str] = []
     opened, banners, shown = _pending_page(
         patcher,
+        served=served,
         options=["Abu Dhabi Grand Prix", "Barcelona Grand Prix"],
         meta=_FINISHED_META,
         saved=[
@@ -1355,6 +1359,7 @@ def test_finished_season_opens_on_the_last_race_with_its_last_real_forecast(patc
     )
 
     assert opened == ["Abu Dhabi Grand Prix"]
+    assert served == []  # The live path can hold a forecast rebuilt after the race.
     assert [label for label, _message in banners] == ["Race finished"]
     assert "after FP1, for dry conditions" in banners[0][1]
     assert len(shown) == 2

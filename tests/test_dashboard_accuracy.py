@@ -1015,8 +1015,8 @@ def test_reuse_event_boundary_state_reads_once_inside_the_block_only(patcher):
     ],
 )
 def test_reconstruction_rule_matches_the_learning_rule(metadata, expected):
-    from src.dashboard.accuracy import is_reconstruction
     from src.systems.systematic_learning import SystematicLearningSystem
+    from src.utils.forecast_timing import is_reconstruction
 
     learner = SystematicLearningSystem.__new__(SystematicLearningSystem)
     prediction = {"metadata": metadata}

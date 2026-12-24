@@ -104,3 +104,6 @@ data/predictions/
 
 # Live team strength observations, written by warmup in file mode
 data/processed/team_strength_seconds_mapping/*_live_observations.json
+
+# Public site files, rebuilt by scripts/export_site_data.py
+data/site/

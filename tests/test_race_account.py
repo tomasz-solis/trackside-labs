@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 from scripts import build_race_accounts
 
-from src.analysis.race_account import account_line, race_account
+from src.analysis.race_account import account_line, race_account, race_trace, team_pace
 
 _CAUSAL = re.compile(
     r"\b(because|due to|thanks to|caused?|reason|pace|deserved|would have|strategy|mistake)\b", re.I
@@ -213,3 +213,85 @@ def test_one_failed_race_does_not_stop_the_others(patcher, tmp_path):
 
     assert code == 1
     assert [path.name for path in tmp_path.iterdir()] == ["2026_02.json"]
+
+
+def _laps(driver, stops=(), compounds=("SOFT",), laps=10, lost=0.0, late=0, status=None):
+    """One car's laps. ``late`` moves every stint start, as the feeds sometimes do."""
+    starts = [1, *(lap + 1 + late for lap in stops)]
+    rows = []
+    for lap in range(1, laps + 1):
+        stint = sum(lap >= start for start in starts)
+        rows.append(
+            {
+                "Driver": driver,
+                "Team": driver,
+                "LapNumber": float(lap),
+                "Time": pd.Timedelta(seconds=lap * (90.0 + lost)),
+                "LapTime": pd.Timedelta(seconds=90.0 + lost),
+                "TrackStatus": (status or {}).get(lap, "1"),
+                "PitInTime": pd.Timedelta(seconds=1) if lap in stops else pd.NaT,
+                "PitOutTime": pd.NaT,
+                "Stint": float(stint),
+                "Compound": compounds[stint - 1],
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def _account(**cars):
+    return {
+        "winner": "RUS",
+        "laps": 10,
+        "cars": [{"driver": "RUS", "status": "winner"}]
+        + [{"driver": driver, **car} for driver, car in cars.items()],
+    }
+
+
+@pytest.mark.parametrize("late", [0, 1])
+def test_a_tyre_set_starts_on_the_lap_after_the_stop(late):
+    laps = pd.concat(
+        [_laps("RUS"), _laps("ANT", stops=(4,), compounds=("SOFT", "None"), late=late)]
+    )
+    trace = race_trace(laps, _account(ANT={"status": "split"}))["cars"]["ANT"]
+
+    assert trace["pit_laps"] == [4]
+    assert trace["tyres"] == [
+        {"compound": "SOFT", "from_lap": 1, "to_lap": 4},
+        {"compound": None, "from_lap": 5, "to_lap": 10},
+    ]
+
+
+def test_stops_on_consecutive_laps_give_no_backward_tyre_set():
+    laps = _laps("RUS", stops=(4, 5), compounds=("SOFT", "HARD", "SOFT"))
+    tyres = race_trace(laps, _account())["cars"]["RUS"]["tyres"]
+
+    assert [(item["from_lap"], item["to_lap"]) for item in tyres] == [(1, 4), (5, 5), (6, 10)]
+
+
+def test_a_gap_line_is_drawn_only_when_it_can_be_trusted():
+    laps = pd.concat([_laps("RUS", status={3: "4"}), _laps("ANT", lost=0.5), _laps("VER", laps=4)])
+    account = _account(
+        ANT={"status": "split"},
+        VER={"status": "places"},
+    )
+    trace = race_trace(laps, account)
+
+    assert trace["neutral_laps"] == [3]
+    assert trace["cars"]["ANT"]["gaps"][-1] == 5.0
+    assert trace["cars"]["VER"]["gaps"] == [0.0] * 4 + [None] * 6
+    account["cars"][1].update(status="withheld", reason="the laps do not add up")
+    assert race_trace(laps, account)["cars"]["ANT"]["gaps"] is None
+    no_lead = laps[~((laps["Driver"] == "RUS") & (laps["LapNumber"] == 7))]
+    assert race_trace(no_lead, account)["cars"]["VER"]["gaps"] is None
+
+
+def test_team_pace_ignores_a_car_that_ran_under_half_the_laps():
+    laps = pd.concat(
+        [
+            _laps("RUS"),
+            _laps("LAW", lost=1.0).assign(Team="RB"),
+            _laps("LIN", lost=4.0, laps=4).assign(Team="RB"),
+        ]
+    )
+
+    assert team_pace(laps) == {"RB": 1.0, "RUS": 0.0}

@@ -678,9 +678,9 @@ def _render_saved_forecast(race_name: str, year: int) -> bool:
     Current forecasts are stored only for upcoming races, so without this a finished
     race, and the whole off-season, would show an empty page.
     """
+    from src.utils.forecast_timing import is_reconstruction
     from src.utils.prediction_logger import PredictionLogger
 
-    from .accuracy import is_reconstruction
     from .accuracy_view import (
         build_saved_prediction_browser_rows,
         build_saved_prediction_view_model,

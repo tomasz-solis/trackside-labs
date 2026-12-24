@@ -1,0 +1,1004 @@
+{
+ "cars": [
+  {
+   "after_lap_1": 2,
+   "driver": "VER",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 5,
+   "laps_completed": 71,
+   "line": "",
+   "name": "Verstappen",
+   "pit_laps": [
+    27,
+    45
+   ],
+   "position": 1,
+   "status": "winner",
+   "stops": 2,
+   "team": "Red Bull Racing",
+   "tyres": [
+    {
+     "compound": "MEDIUM",
+     "from_lap": 1,
+     "to_lap": 27
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 28,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 3,
+   "driver": "HAM",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 1,
+   "laps_completed": 71,
+   "line": "No split for Hamilton: lap times are missing.",
+   "name": "Hamilton",
+   "pit_laps": [
+    28,
+    44,
+    45
+   ],
+   "position": 2,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 3,
+   "team": "Ferrari",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 28
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 29,
+     "to_lap": 44
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 45,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 4,
+   "driver": "ANT",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 4,
+   "laps_completed": 71,
+   "line": "No split for Antonelli: lap times are missing.",
+   "name": "Antonelli",
+   "pit_laps": [
+    43,
+    45
+   ],
+   "position": 3,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 2,
+   "team": "Mercedes",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 43
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 44,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 1,
+   "driver": "LEC",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 3,
+   "laps_completed": 71,
+   "line": "No split for Leclerc: lap times are missing.",
+   "name": "Leclerc",
+   "pit_laps": [
+    27,
+    45
+   ],
+   "position": 4,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 2,
+   "team": "Ferrari",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 27
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 28,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 8,
+   "driver": "NOR",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 6,
+   "laps_completed": 71,
+   "line": "No split for Norris: lap times are missing.",
+   "name": "Norris",
+   "pit_laps": [
+    39,
+    45
+   ],
+   "position": 5,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 2,
+   "team": "McLaren",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 39
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 40,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 5,
+   "driver": "RUS",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 2,
+   "laps_completed": 71,
+   "line": "No split for Russell: lap times are missing.",
+   "name": "Russell",
+   "pit_laps": [
+    33,
+    44,
+    45
+   ],
+   "position": 6,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 3,
+   "team": "Mercedes",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 33
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 34,
+     "to_lap": 44
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 45,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 21,
+   "driver": "LAW",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 22,
+   "laps_completed": 71,
+   "line": "No split for Lawson: lap times are missing.",
+   "name": "Lawson",
+   "pit_laps": [
+    11,
+    42,
+    44,
+    45
+   ],
+   "position": 7,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 4,
+   "team": "RB",
+   "tyres": [
+    {
+     "compound": "MEDIUM",
+     "from_lap": 1,
+     "to_lap": 11
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 12,
+     "to_lap": 42
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 43,
+     "to_lap": 44
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 45,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 11,
+   "driver": "BOR",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 13,
+   "laps_completed": 71,
+   "line": "No split for Bortoleto: lap times are missing.",
+   "name": "Bortoleto",
+   "pit_laps": [
+    38,
+    45
+   ],
+   "position": 8,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 2,
+   "team": "Audi",
+   "tyres": [
+    {
+     "compound": "MEDIUM",
+     "from_lap": 1,
+     "to_lap": 38
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 39,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 22,
+   "driver": "HAD",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 7,
+   "laps_completed": 71,
+   "line": "No split for Hadjar: lap times are missing.",
+   "name": "Hadjar",
+   "pit_laps": [
+    7,
+    41,
+    45
+   ],
+   "position": 9,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 3,
+   "team": "Red Bull Racing",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 7
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 8,
+     "to_lap": 41
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 42,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 18,
+   "driver": "HIR",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 18,
+   "laps_completed": 71,
+   "line": "No split for Hirakawa: lap times are missing.",
+   "name": "Hirakawa",
+   "pit_laps": [
+    35,
+    43,
+    44,
+    45
+   ],
+   "position": 10,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 4,
+   "team": "Haas F1 Team",
+   "tyres": [
+    {
+     "compound": "MEDIUM",
+     "from_lap": 1,
+     "to_lap": 35
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 36,
+     "to_lap": 43
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 44,
+     "to_lap": 44
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 45,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 55
+    }
+   ]
+  },
+  {
+   "after_lap_1": 15,
+   "driver": "ALB",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 16,
+   "laps_completed": 71,
+   "line": "No split for Albon: lap times are missing.",
+   "name": "Albon",
+   "pit_laps": [
+    18,
+    41,
+    44,
+    45
+   ],
+   "position": 11,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 4,
+   "team": "Williams",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 18
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 19,
+     "to_lap": 41
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 42,
+     "to_lap": 44
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 45,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 16,
+   "driver": "SAI",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 15,
+   "laps_completed": 71,
+   "line": "No split for Sainz: lap times are missing.",
+   "name": "Sainz",
+   "pit_laps": [
+    36,
+    44,
+    45
+   ],
+   "position": 12,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 3,
+   "team": "Williams",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 36
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 37,
+     "to_lap": 44
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 45,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 55
+    }
+   ]
+  },
+  {
+   "after_lap_1": 9,
+   "driver": "PIA",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 12,
+   "laps_completed": 71,
+   "line": "No split for Piastri: lap times are missing.",
+   "name": "Piastri",
+   "pit_laps": [
+    26,
+    44,
+    45
+   ],
+   "position": 13,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 3,
+   "team": "McLaren",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 26
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 27,
+     "to_lap": 44
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 45,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 10,
+   "driver": "HUL",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 10,
+   "laps_completed": 71,
+   "line": "No split for Hülkenberg: lap times are missing.",
+   "name": "Hülkenberg",
+   "pit_laps": [
+    31,
+    45
+   ],
+   "position": 14,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 2,
+   "team": "Audi",
+   "tyres": [
+    {
+     "compound": "MEDIUM",
+     "from_lap": 1,
+     "to_lap": 31
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 32,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 55
+    }
+   ]
+  },
+  {
+   "after_lap_1": 7,
+   "driver": "COL",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 11,
+   "laps_completed": 71,
+   "line": "No split for Colapinto: lap times are missing.",
+   "name": "Colapinto",
+   "pit_laps": [
+    34,
+    45
+   ],
+   "position": 15,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 2,
+   "team": "Alpine",
+   "tyres": [
+    {
+     "compound": "MEDIUM",
+     "from_lap": 1,
+     "to_lap": 34
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 35,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 14,
+   "driver": "PER",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 20,
+   "laps_completed": 71,
+   "line": "No split for Pérez: lap times are missing.",
+   "name": "Pérez",
+   "pit_laps": [
+    30,
+    43,
+    44,
+    45
+   ],
+   "position": 16,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 4,
+   "team": "Cadillac F1",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 30
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 31,
+     "to_lap": 43
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 44,
+     "to_lap": 44
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 45,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 55
+    }
+   ]
+  },
+  {
+   "after_lap_1": 13,
+   "driver": "GAS",
+   "finish": "finished",
+   "gaps": null,
+   "grid": 9,
+   "laps_completed": 71,
+   "line": "No split for Gasly: lap times are missing.",
+   "name": "Gasly",
+   "pit_laps": [
+    17,
+    44,
+    45
+   ],
+   "position": 17,
+   "reason": "lap times are missing",
+   "status": "withheld",
+   "stops": 3,
+   "team": "Alpine",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 17
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 18,
+     "to_lap": 44
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 45,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 6,
+   "driver": "LIN",
+   "finish": "retired",
+   "gaps": null,
+   "grid": 8,
+   "laps_completed": 58,
+   "line": "",
+   "name": "Lindblad",
+   "pit_laps": [
+    35,
+    45
+   ],
+   "position": 18,
+   "status": "places",
+   "stops": 2,
+   "team": "RB",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 35
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 36,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 56
+    }
+   ]
+  },
+  {
+   "after_lap_1": 12,
+   "driver": "BEA",
+   "finish": "retired",
+   "gaps": null,
+   "grid": 14,
+   "laps_completed": 47,
+   "line": "",
+   "name": "Bearman",
+   "pit_laps": [
+    40,
+    45,
+    47
+   ],
+   "position": 19,
+   "status": "places",
+   "stops": 3,
+   "team": "Haas F1 Team",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 40
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 41,
+     "to_lap": 45
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 46,
+     "to_lap": 47
+    }
+   ]
+  },
+  {
+   "after_lap_1": 17,
+   "driver": "BOT",
+   "finish": "retired",
+   "gaps": null,
+   "grid": 21,
+   "laps_completed": 42,
+   "line": "",
+   "name": "Bottas",
+   "pit_laps": [
+    30
+   ],
+   "position": 20,
+   "status": "places",
+   "stops": 1,
+   "team": "Cadillac F1",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 30
+    },
+    {
+     "compound": "MEDIUM",
+     "from_lap": 31,
+     "to_lap": 42
+    }
+   ]
+  },
+  {
+   "after_lap_1": 20,
+   "driver": "STR",
+   "finish": "retired",
+   "gaps": null,
+   "grid": 19,
+   "laps_completed": 5,
+   "line": "",
+   "name": "Stroll",
+   "pit_laps": [
+    3
+   ],
+   "position": 21,
+   "status": "places",
+   "stops": 1,
+   "team": "Aston Martin",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 3
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 4,
+     "to_lap": 5
+    }
+   ]
+  },
+  {
+   "after_lap_1": 19,
+   "driver": "ALO",
+   "finish": "retired",
+   "gaps": null,
+   "grid": 17,
+   "laps_completed": 5,
+   "line": "",
+   "name": "Alonso",
+   "pit_laps": [
+    3,
+    5
+   ],
+   "position": 22,
+   "status": "places",
+   "stops": 2,
+   "team": "Aston Martin",
+   "tyres": [
+    {
+     "compound": "SOFT",
+     "from_lap": 1,
+     "to_lap": 3
+    },
+    {
+     "compound": "SOFT",
+     "from_lap": 4,
+     "to_lap": 5
+    }
+   ]
+  }
+ ],
+ "laps": 71,
+ "neutral_laps": [
+  7,
+  8,
+  44,
+  45,
+  46
+ ],
+ "race": "Mexico City Grand Prix",
+ "red_flag": true,
+ "results": {
+  "Q": [
+   {
+    "driver": "HAM",
+    "position": 1,
+    "team": "Ferrari"
+   },
+   {
+    "driver": "RUS",
+    "position": 2,
+    "team": "Mercedes"
+   },
+   {
+    "driver": "LEC",
+    "position": 3,
+    "team": "Ferrari"
+   },
+   {
+    "driver": "VER",
+    "position": 4,
+    "team": "Red Bull Racing"
+   },
+   {
+    "driver": "ANT",
+    "position": 5,
+    "team": "Mercedes"
+   },
+   {
+    "driver": "NOR",
+    "position": 6,
+    "team": "McLaren"
+   },
+   {
+    "driver": "HAD",
+    "position": 7,
+    "team": "Red Bull Racing"
+   },
+   {
+    "driver": "LIN",
+    "position": 8,
+    "team": "RB"
+   },
+   {
+    "driver": "GAS",
+    "position": 9,
+    "team": "Alpine"
+   },
+   {
+    "driver": "HUL",
+    "position": 10,
+    "team": "Audi"
+   },
+   {
+    "driver": "COL",
+    "position": 11,
+    "team": "Alpine"
+   },
+   {
+    "driver": "PIA",
+    "position": 12,
+    "team": "McLaren"
+   },
+   {
+    "driver": "BOR",
+    "position": 13,
+    "team": "Audi"
+   },
+   {
+    "driver": "BEA",
+    "position": 14,
+    "team": "Haas F1 Team"
+   },
+   {
+    "driver": "SAI",
+    "position": 15,
+    "team": "Williams"
+   },
+   {
+    "driver": "ALB",
+    "position": 16,
+    "team": "Williams"
+   },
+   {
+    "driver": "ALO",
+    "position": 17,
+    "team": "Aston Martin"
+   },
+   {
+    "driver": "HIR",
+    "position": 18,
+    "team": "Haas F1 Team"
+   },
+   {
+    "driver": "STR",
+    "position": 19,
+    "team": "Aston Martin"
+   },
+   {
+    "driver": "PER",
+    "position": 20,
+    "team": "Cadillac F1"
+   },
+   {
+    "driver": "BOT",
+    "position": 21,
+    "team": "Cadillac F1"
+   },
+   {
+    "driver": "LAW",
+    "position": 22,
+    "team": "RB"
+   }
+  ]
+ },
+ "round": 19,
+ "sessions": {
+  "FP1": "2026-10-30T18:30:00+00:00",
+  "FP2": "2026-10-30T22:00:00+00:00",
+  "FP3": "2026-10-31T17:30:00+00:00",
+  "Q": "2026-10-31T21:00:00+00:00",
+  "R": "2026-11-01T20:00:00+00:00"
+ },
+ "team_pace": {
+  "Alpine": 1.259,
+  "Audi": 1.58,
+  "Cadillac F1": 2.347,
+  "Ferrari": 0.0,
+  "Haas F1 Team": 1.802,
+  "McLaren": 0.533,
+  "Mercedes": 0.375,
+  "RB": 1.122,
+  "Red Bull Racing": 0.572,
+  "Williams": 1.865
+ },
+ "winner": "VER",
+ "year": 2026
+}

@@ -19,6 +19,10 @@ _MAX_MISS_S = 0.25
 _MAX_RACING_JUMP_S = 20.0
 _HEADLINE_MIN_S = 3.0
 _PARTS = ("opening", "stops_s", "racing")
+# The feeds also write "None", "nan" and "UNKNOWN".
+_COMPOUNDS = ("SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET")
+_BAD_RACE = "this race's timing data is unreliable"
+_JUMPY = "one or more racing laps are far off the rest"
 
 
 def _added_time(miss: float) -> float | None:
@@ -132,7 +136,7 @@ def race_account(laps: pd.DataFrame, results: pd.DataFrame) -> dict[str, Any]:
         racing = change[~(wide | pits) & (change.index != 1)]
         steady = float(racing.median() * len(racing)) if len(racing) else 0.0
         if abs(split["racing"] - steady) > _MAX_RACING_JUMP_S:
-            car.update(status="withheld", reason="one or more racing laps are far off the rest")
+            car.update(status="withheld", reason=_JUMPY)
             continue
         headline = _headline(split)
         car.update(
@@ -148,9 +152,103 @@ def race_account(laps: pd.DataFrame, results: pd.DataFrame) -> dict[str, Any]:
             if car["status"] == "split":
                 for key in ("gap", "added", "headline", *_PARTS):
                     del car[key]
-                car.update(status="withheld", reason="this race's timing data is unreliable")
+                car.update(status="withheld", reason=_BAD_RACE)
     red_flag = lead is not None and bool(lead["TrackStatus"].astype(str).str.contains("5").any())
     return {"winner": winner, "laps": total, "red_flag": red_flag, "cars": cars}
+
+
+def _tyres(own: pd.DataFrame, pit_laps: list[int]) -> list[dict[str, Any]]:
+    """Return each set of tyres with its first and last lap.
+
+    The feeds can start a stint one lap away from the stop; the stop's lap decides.
+    """
+    if "Compound" not in own or "Stint" not in own:
+        return []
+    sets: list[dict[str, Any]] = []
+    for _, stint in own.dropna(subset=["Stint"]).groupby("Stint"):
+        named = stint["Compound"].astype(str).str.upper()
+        named = named[named.isin(_COMPOUNDS)]
+        first = int(stint.index.min())
+        after = sets[-1]["from_lap"] if sets else 0
+        near = [lap + 1 for lap in pit_laps if abs(lap + 1 - first) <= 1 and lap + 1 > after]
+        first = min(near, key=lambda lap: abs(lap - first), default=first)
+        sets.append(
+            {
+                "compound": named.mode().iloc[0] if len(named) else None,
+                "from_lap": first if sets else 1,
+                "to_lap": int(own.index.max()),
+            }
+        )
+        if len(sets) > 1:
+            sets[-2]["to_lap"] = first - 1
+    return sets
+
+
+def team_pace(laps: pd.DataFrame) -> dict[str, float]:
+    """Return each team's median green-flag lap, in seconds behind the fastest team.
+
+    Same method as the model's ``team_race_pace.measure_race`` with one stricter rule: a
+    driver needs half as many green laps as the busiest car. In Qatar 2026 a car that
+    retired after 11 of them, all on heavy fuel, moved its team by over a second.
+    """
+    green = laps[
+        (laps["TrackStatus"].astype(str) == "1")
+        & laps["LapTime"].notna()
+        & laps["PitInTime"].isna()
+        & laps["PitOutTime"].isna()
+    ]
+    if green.empty:
+        return {}
+    drivers = green.groupby("Driver").agg(
+        team=("Team", "first"), laps=("LapTime", "size"), median=("LapTime", "median")
+    )
+    drivers = drivers[drivers["laps"] >= drivers["laps"].max() / 2]
+    teams = drivers.groupby("team")["median"].median().dt.total_seconds()
+    return {str(team): round(float(gap), 3) for team, gap in (teams - teams.min()).items()}
+
+
+def race_trace(laps: pd.DataFrame, account: Mapping[str, Any]) -> dict[str, Any]:
+    """Return what the gap chart draws: gap per lap, stops and tyres for every car.
+
+    Gaps are seconds to the winner at the line, never a lap time. A car whose laps do not
+    match its official gap gets ``None`` instead of a line that would be wrong.
+    """
+    total = int(account["laps"])
+    frames = {
+        str(driver): rows.drop_duplicates("LapNumber").set_index("LapNumber").sort_index()
+        for driver, rows in laps[laps["LapNumber"] <= total].groupby("Driver")
+    }
+    lead = frames.get(str(account["winner"]))
+    cars = account["cars"]
+    lead_complete = lead is not None and len(lead) == total and bool(lead["Time"].notna().all())
+    bad_race = not lead_complete or any(car.get("reason") == _BAD_RACE for car in cars)
+    traces: dict[str, dict[str, Any]] = {}
+    for car in cars:
+        own = frames.get(car["driver"])
+        if own is None:
+            traces[car["driver"]] = {"gaps": None, "pit_laps": [], "tyres": []}
+            continue
+        pit_laps = [int(lap) for lap in own.index[own["PitInTime"].notna()]]
+        drawn = car["status"] in ("split", "places") or car.get("reason") == _JUMPY
+        gaps = None
+        if drawn and not bad_race and lead is not None:
+            seconds = (own["Time"] - lead["Time"]).dt.total_seconds().reindex(range(1, total + 1))
+            if seconds.notna().any():
+                gaps = [None if pd.isna(value) else round(float(value), 2) for value in seconds]
+        traces[car["driver"]] = {
+            "gaps": gaps,
+            "pit_laps": pit_laps,
+            "tyres": _tyres(own, pit_laps),
+        }
+    neutral = (
+        []
+        if lead is None
+        else [
+            int(lap)
+            for lap in lead.index[lead["TrackStatus"].astype(str).str.contains(_NEUTRALISED)]
+        ]
+    )
+    return {"neutral_laps": neutral, "cars": traces}
 
 
 _PIT_COLUMNS = ("PitInTime", "PitOutTime")

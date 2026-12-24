@@ -13,7 +13,6 @@ import streamlit as st
 from src.dashboard.accuracy import (
     SeasonAccuracySummary,
     TargetAccuracySummary,
-    is_reconstruction,
 )
 from src.dashboard.chart_styles import checkpoint_line_color
 from src.dashboard.rendering import display_prediction_result
@@ -29,6 +28,7 @@ from src.utils.accuracy_targets import (
     target_checkpoint_sequence,
     target_label,
 )
+from src.utils.forecast_timing import is_reconstruction
 from src.utils.grid_penalties import apply_grid_penalties
 from src.utils.weekend import get_schedule_rows
 

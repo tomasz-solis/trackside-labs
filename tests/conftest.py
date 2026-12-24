@@ -11,6 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import fastf1.req as fastf1_req
+import pandas as pd
 import pytest
 
 from src.models.bayesian import DriverPrior
@@ -118,24 +119,50 @@ def _refuse_remote(sock, address):
 
 
 @pytest.fixture(autouse=True, scope="session")
-def offline_network():
+def offline_network(tmp_path_factory):
     """Refuse outbound connections, so every test sees what an offline run sees.
 
     FastF1 schedule and session loads reached Ergast, GitHub and F1 live timing on every
     run, and a stalled read with no timeout hung the suite for hours. Code under test
     already falls back when a source is unreachable. Session scope also covers module
     fixtures, which set up before any function fixture. OpenF1 tests stub the HTTP call.
+
+    FastF1's per-user cache is replaced by an empty one. A developer's cache answered
+    schedule reads that fail on CI, so tests passed locally and failed there.
     """
     from src.data import openf1
 
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(socket.socket, "connect", _refuse_remote)
         mp.setenv(openf1.DISABLE_ENV, "1")
+        mp.setenv("FASTF1_CACHE", str(tmp_path_factory.mktemp("fastf1_cache")))
         # Refused fetches would still wait: FastF1 spaces requests 0.25 s apart, and the
         # practice loader retries after 1 s and 2 s. Offline that is minutes per run.
         mp.setattr(fastf1_req._MinIntervalLimitDelay, "limit", lambda self: None)
         mp.setattr(fp_blending, "time", SimpleNamespace(time=time.time, sleep=lambda _s: None))
         yield
+
+
+@pytest.fixture
+def stored_calendar_2026(monkeypatch):
+    """Serve FastF1's final 2026 calendar from a file, for tests that need race order.
+
+    Offline, the code falls back to the track file, which has no calendar order.
+    """
+    import fastf1
+
+    from src.utils.weekend import refresh_schedule_cache
+
+    calendar = pd.read_csv(_REPO_ROOT / "tests" / "fixtures" / "fastf1_schedule_2026.csv")
+    real_get_event_schedule = fastf1.get_event_schedule
+
+    def _get_event_schedule(year, **kwargs):
+        return calendar if int(year) == 2026 else real_get_event_schedule(year, **kwargs)
+
+    monkeypatch.setattr(fastf1, "get_event_schedule", _get_event_schedule)
+    refresh_schedule_cache()
+    yield
+    refresh_schedule_cache()
 
 
 @pytest.fixture(autouse=True)

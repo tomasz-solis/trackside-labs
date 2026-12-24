@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import pytest
+
 from src.models.shadow_challenger import build_shadow_challengers_for_prediction
 from src.utils.accuracy_targets import TARGET_MAIN_QUALIFYING
+
+pytestmark = pytest.mark.usefixtures("stored_calendar_2026")
 
 
 def _prediction(

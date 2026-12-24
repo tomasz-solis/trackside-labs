@@ -9,9 +9,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
+import pytest
+
 from src.predictors.baseline_2026 import Baseline2026Predictor
 from src.utils.config_loader import Config
 from src.utils.prediction_context import PredictionContext
+
+pytestmark = pytest.mark.usefixtures("stored_calendar_2026")
 
 GOLDEN_DIR = Path("data/test")
 REFERENCE_REGRESSION_ENV = sys.platform == "darwin" and sys.version_info[:2] == (3, 11)

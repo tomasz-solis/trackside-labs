@@ -362,6 +362,7 @@ def test_save_prediction_and_update_actuals_with_targets(
     assert prediction["actuals"]["targets"]["grand_prix_race"][0]["driver"] == "VER"
 
 
+@pytest.mark.usefixtures("stored_calendar_2026")
 def test_save_prediction_attaches_background_shadow_challenger(
     temp_predictions_dir,
     sample_quali_prediction,

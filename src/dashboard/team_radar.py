@@ -8,11 +8,12 @@ import pandas as pd
 
 from src.utils.team_mapping import canonicalize_team, map_team_to_characteristics
 
+# The stored "corner" fields hold sector times (`testing_updater_metrics.py`), so the labels
+# say sectors. Braking is not shown: its telemetry channel is unreliable.
 _TEAM_RADAR_METRICS: tuple[tuple[str, str], ...] = (
-    ("slow_corner_performance", "Slow Corners"),
-    ("medium_corner_performance", "Medium Corners"),
-    ("fast_corner_performance", "Fast Corners"),
-    ("braking_performance", "Braking"),
+    ("slow_corner_performance", "Sector 1"),
+    ("medium_corner_performance", "Sector 2"),
+    ("fast_corner_performance", "Sector 3"),
     ("top_speed", "Top Speed"),
     ("tire_deg_performance", "Tire Deg"),
 )

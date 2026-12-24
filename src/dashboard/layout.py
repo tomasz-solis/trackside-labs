@@ -26,7 +26,7 @@ BRAND_DISCLAIMER = "Independent analytics project • not affiliated with any ra
 # Header alignment toggle. Options: "left" or "center".
 BRAND_HEADER_ALIGNMENT = "left"
 BRAND_MODEL_VERSION = format_model_version_label()
-BRAND_LAST_UPDATED = "Unavailable"
+BRAND_LAST_UPDATED = "No current forecast"
 ENABLE_PREDICTION_ACCURACY_TAB = True
 NAVIGATION_PAGES = ["Prediction", "Team Comparison"]
 if ENABLE_PREDICTION_ACCURACY_TAB:
@@ -195,7 +195,7 @@ def render_header() -> None:
 def _navigation_pages() -> list[str]:
     """Return the tabs this viewer may see.
 
-    The operator panel appears only for a viewer holding the admin token, and it goes
+    The operator panel appears only for a viewer signed in as an operator, and it goes
     last: an operator checking a forecast should see the same tab order a visitor does.
     Which page the app *opens* on is decided separately, by ``_default_landing_page``.
     """
@@ -212,7 +212,7 @@ def _navigation_pages() -> list[str]:
 def _default_landing_page(pages: list[str]) -> str:
     """Return the page to open on when session state holds no choice yet.
 
-    An operator arriving on ``?admin=<token>`` wants the panel, not a forecast computed
+    An operator arriving on ``?admin`` wants the panel, not a forecast computed
     on the way past it. Everyone else gets the first public tab.
     """
     if ADMIN_PAGE_NAME in pages:

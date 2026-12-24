@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 
 import numpy as np
@@ -25,6 +26,35 @@ from src.utils.accuracy_targets import (
 from src.utils.weekend import get_schedule_rows
 
 logger = logging.getLogger(__name__)
+
+
+def is_reconstruction(prediction: dict[str, Any]) -> bool:
+    """Return whether a saved forecast was rebuilt afterwards instead of made at the time.
+
+    Same rule as ``SystematicLearningSystem._learning_skip_reason``; a test keeps them equal.
+    """
+    metadata = prediction.get("metadata")
+    if not isinstance(metadata, dict):
+        return False
+
+    def _text(key: str) -> str:
+        return str(metadata.get(key, "")).strip().lower()
+
+    if (
+        "checkpoint_reconstruction" in (_text("source"), _text("generated_by"))
+        or _text("checkpoint_source") == "retrospective"
+    ):
+        return True
+    try:
+        made = datetime.fromisoformat(str(metadata["predicted_at"]))
+        cutoff = datetime.fromisoformat(str(metadata["information_cutoff_at"]))
+    except (KeyError, ValueError):
+        return False
+    if made.tzinfo is None:
+        made = made.replace(tzinfo=UTC)
+    if cutoff.tzinfo is None:
+        cutoff = cutoff.replace(tzinfo=UTC)
+    return made > cutoff
 
 
 @dataclass
@@ -181,7 +211,10 @@ class AccuracyPipeline:
         """Return a target-aware season summary for the configured year."""
         self._ensure_deps()
 
-        summary = SeasonAccuracySummary(year=self.year, n_predictions=len(self._predictions))
+        summary = SeasonAccuracySummary(
+            year=self.year,
+            n_predictions=sum(not is_reconstruction(row) for row in self._predictions),
+        )
         if not self._predictions:
             self._prediction_status_rows = []
             self._excluded_predictions = []
@@ -406,9 +439,10 @@ class AccuracyPipeline:
                 is_sprint=is_sprint,
             )
             checkpoint_records: list[_TargetAccuracyRecord] = []
+            reconstructed = is_reconstruction(prediction)
             for target_key, target_payload in target_predictions.items():
                 target_labels.append(target_label(target_key))
-                if not bool(target_payload.get("eligible_at_save", True)):
+                if reconstructed or not bool(target_payload.get("eligible_at_save", True)):
                     target_status_records.append(
                         _TargetStatusRecord(
                             race_name=race_name,

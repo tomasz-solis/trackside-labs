@@ -128,8 +128,8 @@ def test_build_car_characteristics_snapshot_payload_ignores_delta_only_teams():
     )
 
 
-def test_accuracy_pipeline_uses_information_cutoff_for_reconstructed_predictions(patcher):
-    """Retrospective checkpoints should be judged by their clean information cutoff."""
+def test_accuracy_pipeline_does_not_score_a_forecast_made_after_its_cutoff(patcher):
+    """The accuracy page promises that rebuilt forecasts are not scored."""
 
     class _Logger:
         def reconcile_completed_prediction_actuals(self, year: int) -> int:
@@ -188,8 +188,9 @@ def test_accuracy_pipeline_uses_information_cutoff_for_reconstructed_predictions
 
     summary = AccuracyPipeline(year=2026).build_summary()
 
-    assert summary.n_excluded_targets == 0
-    assert summary.targets["main_qualifying"].aggregate["overall_mae"]["mean"] == 1.0
+    assert summary.n_predictions == 0
+    assert summary.n_excluded_targets == 1
+    assert summary.qualifying_aggregate == {}
 
 
 def test_build_reconstructed_prediction_results_caps_sprint_main_race_confidence(patcher):

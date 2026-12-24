@@ -23,7 +23,7 @@ from src.pipeline.precomputed_predictions import (
     load_precomputed_prediction,
 )
 from src.utils.data_paths import resolve_repo_data_path
-from src.utils.weekend import get_fallback_schedule_rows, get_schedule_rows, is_sprint_weekend
+from src.utils.weekend import get_schedule_rows, is_sprint_weekend
 
 from . import prediction_messages as _prediction_messages
 from . import team_comparison
@@ -323,19 +323,6 @@ def _load_race_options(year: int = DEFAULT_SEASON) -> list[str]:
     return race_options
 
 
-def _load_local_race_options(year: int = DEFAULT_SEASON) -> list[str]:
-    """Load race options from local fallback data without touching FastF1."""
-    options: list[str] = []
-    for race_name, event_format in get_fallback_schedule_rows(year):
-        if not race_name or "testing" in race_name.lower():
-            continue
-        if "sprint" in str(event_format).lower():
-            options.append(f"{race_name} (Sprint)")
-        else:
-            options.append(race_name)
-    return options
-
-
 @st.cache_data(ttl=3600, show_spinner=False)
 def _load_race_round_meta(year: int) -> dict[str, tuple[int, str]]:
     """Map each race (base name) to ``(round_number, iso_event_date)`` from the schedule.
@@ -400,28 +387,12 @@ def _order_races_by_round(
 
 
 def _latest_dashboard_refresh_timestamp(year: int) -> datetime | None:
-    """Return the newest refresh stamp that affects dashboard predictions."""
-    season_year = int(year)
+    """Return when the forecasts now being served were saved."""
     return _prediction_horizon.latest_dashboard_refresh_timestamp(
         year=year,
         get_artifact_versions_fn=get_artifact_versions,
         compute_artifact_hash_fn=compute_artifact_hash,
         load_precompute_horizon_index_fn=load_precompute_horizon_index,
-        refresh_paths=(
-            resolve_repo_data_path(
-                f"data/processed/car_characteristics/{season_year}_car_characteristics.json"
-            ),
-            resolve_repo_data_path(
-                f"data/processed/track_characteristics/{season_year}_track_characteristics.json"
-            ),
-            resolve_repo_data_path(
-                f"data/processed/driver_characteristics/{season_year}_driver_characteristics.json"
-            ),
-            resolve_repo_data_path("data/processed/driver_characteristics.json"),
-            resolve_repo_data_path("data/systems/practice_characteristics_state.json"),
-            resolve_repo_data_path("data/systems/precompute_horizon_index.json"),
-            resolve_repo_data_path("data/systems/precomputed_predictions.json"),
-        ),
         logger=logger,
     )
 
@@ -701,20 +672,63 @@ def _build_runtime_messages(
     )
 
 
+def _render_saved_forecast(race_name: str, year: int) -> bool:
+    """Show a finished race's last saved forecast. Return False when none was saved.
+
+    Current forecasts are stored only for upcoming races, so without this a finished
+    race, and the whole off-season, would show an empty page.
+    """
+    from src.utils.prediction_logger import PredictionLogger
+
+    from .accuracy import is_reconstruction
+    from .accuracy_view import (
+        build_saved_prediction_browser_rows,
+        build_saved_prediction_view_model,
+    )
+
+    saved = [
+        prediction
+        for prediction in PredictionLogger().get_predictions_for_race(year, race_name)
+        if not is_reconstruction(prediction)
+    ]
+    rows = build_saved_prediction_browser_rows(saved, season_year=year)
+    if not rows:
+        return False
+    row = rows[-1]
+    view = build_saved_prediction_view_model(row["prediction"])
+    render_notice_banner(
+        f"The {race_name} {year} is finished. This is the last forecast saved for it, after "
+        f"{row['checkpoint_session']}, for {'wet' if row['weather'] == 'rain' else 'dry'} "
+        "conditions. Prediction Accuracy shows how it scored.",
+        tone="info",
+        label="Race finished",
+        st_module=st,
+    )
+    for result, title, is_race in (
+        (view["qualifying_result"], view["qualifying_title"], False),
+        (view["race_result"], view["race_title"], True),
+    ):
+        if result:
+            display_prediction_result(result, title, is_race)
+    return True
+
+
 def _render_forecast_pending_state(
     *,
     race_name: str,
     selected_season: int,
     pending_message: str | None,
+    finished: bool = False,
     error: Exception | None = None,
 ) -> None:
-    """Show a calm 'forecast is being prepared' state instead of a raw error.
+    """Say plainly that there is no forecast to show, instead of a raw error.
 
-    Reached when no warmed prediction is available yet for the selected race
-    (warmup still running, or a schedule lookup failed). A fan sees plain
-    reassurance and a next step, not a stack trace.
+    Reached when no warmed prediction is available for the selected race: the warmup is
+    still running, a schedule lookup failed, or the race ran without a saved forecast.
     """
-    if isinstance(pending_message, str) and pending_message.strip():
+    if finished:
+        lead = f"The {race_name} {selected_season} is finished and no forecast was saved for it."
+    elif isinstance(pending_message, str) and pending_message.strip():
         lead = pending_message.strip().rstrip(".") + "."
     else:
         lead = f"The {race_name} {selected_season} forecast isn't published yet."
@@ -723,7 +737,9 @@ def _render_forecast_pending_state(
         "practice. To see a full forecast right now, pick a Grand Prix that's already run from "
         "the list above."
     )
-    render_notice_banner(body, tone="info", label="Forecast updating", st_module=st)
+    if finished:
+        body = lead
+    render_notice_banner(body, tone="info", label="No forecast yet", st_module=st)
     if error is not None:
         logger.info("Forecast unavailable for %s %s: %s", race_name, selected_season, error)
 
@@ -748,19 +764,7 @@ def render_live_prediction_page(enable_logging: bool) -> None:
             {
                 "label": "Updated",
                 "value": _dashboard_refresh_label(selected_season),
-                "meta": "When these forecasts were last refreshed.",
-                "tone": "neutral",
-            },
-            {
-                "label": "On record",
-                "value": "Saved" if enable_logging else "Off",
-                "meta": "Every forecast is saved, so it can be scored against the real result.",
-                "tone": "success" if enable_logging else "warning",
-            },
-            {
-                "label": "Forecasts",
-                "value": "Ready",
-                "meta": "Prepared ahead of each session, so they load instantly.",
+                "meta": "When the current forecasts were saved.",
                 "tone": "neutral",
             },
         ],
@@ -784,16 +788,15 @@ def render_live_prediction_page(enable_logging: bool) -> None:
         )
     _set_selected_season(selected_season)
 
-    race_options = _load_local_race_options(selected_season) or _load_race_options(selected_season)
+    race_options = _load_race_options(selected_season)
     race_options, precompute_filter_meta = _filter_race_options_for_initial_render(
         year=selected_season,
         race_options=race_options,
     )
 
-    # The raw option order (from the local track file) is not the calendar order, so
-    # order by round and open on the next upcoming Grand Prix, not whatever happened
-    # to be first. Numbers come from the schedule; the option value stays the clean
-    # race name so downstream matching is untouched.
+    # Open on the next upcoming Grand Prix, or the last one once the season is over.
+    # Numbers come from the schedule; the option value stays the clean race name so
+    # downstream matching is untouched.
     round_meta = _load_race_round_meta(selected_season)
     race_options, default_race_index = _order_races_by_round(
         race_options,
@@ -855,10 +858,15 @@ def render_live_prediction_page(enable_logging: bool) -> None:
             )
         except Exception as e:  # noqa: BLE001 - surfaced as a calm pending state below
             status_placeholder.empty()
+            race_date = round_meta.get(race_name, (0, ""))[1]
+            finished = bool(race_date) and race_date < datetime.now(UTC).date().isoformat()
+            if finished and _render_saved_forecast(race_name, selected_season):
+                return
             _render_forecast_pending_state(
                 race_name=race_name,
                 selected_season=selected_season,
                 pending_message=pending_message,
+                finished=finished,
                 error=e,
             )
             return
@@ -1165,6 +1173,9 @@ def render_prediction_accuracy_page() -> None:
         return
 
     st.success(f"Found {summary.n_predictions} saved prediction(s)")
+    rebuilt = len(pipeline.all_predictions) - summary.n_predictions
+    if rebuilt:
+        st.caption(f"{rebuilt} more were rebuilt after the session. They are listed, not scored.")
     if pipeline.actuals_reconciled > 0:
         st.caption(f"Reconciled actuals for {pipeline.actuals_reconciled} saved prediction(s).")
 

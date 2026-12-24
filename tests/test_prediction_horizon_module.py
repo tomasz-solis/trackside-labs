@@ -112,4 +112,4 @@ def test_prediction_action_state_reports_missing_current_artifact_warmup():
     )
 
     assert state["disabled"] is True
-    assert "refreshed for the latest model version" in state["pending_message"]
+    assert "changed since it was saved" in state["pending_message"]

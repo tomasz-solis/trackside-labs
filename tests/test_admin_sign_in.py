@@ -1,4 +1,4 @@
-"""Admin access: OpenID Connect sign-in with an allow-list, the old token, and refusals."""
+"""Admin access: OpenID Connect sign-in with an allow-list, one admin address, and refusals."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import pytest
 from src.dashboard import grid_penalty_admin as gate
 
 NOW = 1_800_000_000.0
-ENV = {"TL_ADMIN_EMAILS": "Owner@Example.com, second@example.com", "TL_ADMIN_TOKEN": "t" * 40}
+ENV = {"TL_ADMIN_EMAILS": "Owner@Example.com, second@example.com"}
 
 
 def _st(user: dict | None = None, query: dict | None = None) -> SimpleNamespace:
@@ -49,22 +49,42 @@ def test_no_allow_list_admits_nobody():
     assert gate.sign_in_status(env={}, st_module=st, now=NOW) == "not_allowed"
 
 
-def test_a_signed_in_admin_needs_no_token(monkeypatch):
+def test_a_signed_in_admin_gets_in(monkeypatch):
     monkeypatch.setattr(gate.time, "time", lambda: NOW)
     st = _st(_signed_in(email="owner@example.com"))
     assert gate.admin_access_granted(env={"TL_ADMIN_EMAILS": "owner@example.com"}, st_module=st)
 
 
-def test_the_token_still_opens_until_it_is_removed_from_the_service():
-    st = _st(query={"admin": "t" * 40})
-    assert gate.admin_access_granted(env=ENV, st_module=st)
-    assert not gate.admin_access_granted(env={"TL_ADMIN_EMAILS": "x@y.z"}, st_module=st)
+def test_a_token_in_the_url_never_opens_admin():
+    """The old URL token is gone; a value left on the service must not revive it."""
+    env = {**ENV, "TL_ADMIN_TOKEN": "t" * 40}
+    assert not gate.admin_access_granted(env=env, st_module=_st(query={"admin": "t" * 40}))
 
 
-def test_a_non_ascii_token_is_refused_without_raising():
-    """compare_digest raises TypeError on a non-ASCII str; the value comes from the URL."""
-    st = _st(query={"admin": "zażółć"})
-    assert not gate.admin_access_granted(env=ENV, st_module=st)
+@pytest.mark.parametrize(
+    ("url", "allowed"),
+    [
+        ("https://pit.example.com/", True),
+        ("https://www.example.com/", False),
+        ("https://example.onrender.com/", False),
+        ("", False),
+    ],
+)
+def test_operator_tools_show_only_on_the_admin_address(monkeypatch, url, allowed):
+    from src.dashboard.admin_page import render_admin_sign_in
+
+    monkeypatch.setattr(gate.time, "time", lambda: NOW)
+    env = {**ENV, "TL_ADMIN_HOST": "Pit.Example.com"}
+    owner = _signed_in(email="owner@example.com")
+    context = _context(url=url)
+
+    assert (
+        gate.admin_access_granted(env=env, st_module=_Button(owner, {}, AUTH, context=context))
+        is allowed
+    )
+    visitor = _Button(None, {"admin": ""}, AUTH, context=context)
+    render_admin_sign_in(st_module=visitor, env=env)
+    assert bool(visitor.shown) is allowed
 
 
 def test_refusals_are_counted_once_per_session_without_the_secret(monkeypatch, caplog):
@@ -73,19 +93,13 @@ def test_refusals_are_counted_once_per_session_without_the_secret(monkeypatch, c
         "src.utils.operational_observability.record_counter",
         lambda name, amount=1, labels=None: counted.append((name, labels or {})),
     )
-    wrong = _st(query={"admin": "guess"})
-    for _ in range(3):
-        assert not gate.admin_access_granted(env=ENV, st_module=wrong)
     stranger = _st(_signed_in(email="stranger@example.com"))
-    assert not gate.admin_access_granted(env=ENV, st_module=stranger)
-    # A visitor with no token and no sign-in is not an attempt.
+    for _ in range(3):
+        assert not gate.admin_access_granted(env=ENV, st_module=stranger)
+    # A visitor with no sign-in is not an attempt.
     assert not gate.admin_access_granted(env=ENV, st_module=_st())
 
-    assert counted == [
-        ("admin_access_denied", {"reason": "wrong_token"}),
-        ("admin_access_denied", {"reason": "sign_in_not_allowed"}),
-    ]
-    assert "guess" not in caplog.text
+    assert counted == [("admin_access_denied", {"reason": "sign_in_not_allowed"})]
     assert "stranger" not in caplog.text
 
 
@@ -299,7 +313,7 @@ def test_each_decision_is_logged_once_per_session_without_identity_values(monkey
         "host=www.example.com sign_in_host=www.example.com login_cookie=no "
         "claims=email,email_verified,iat,sub allow_list=2"
     ]
-    for value in ("stranger", "example.com,", "1234567890", "t" * 40):
+    for value in ("stranger", "example.com,", "1234567890"):
         assert value not in caplog.text
 
 

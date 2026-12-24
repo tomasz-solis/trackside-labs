@@ -1,9 +1,9 @@
-"""Operator panel: race inputs and precompute control, behind the admin token.
+"""Operator panel: race inputs and precompute control, behind the operator sign-in.
 
 The penalty and substitution editors used to hang off the public Prediction page, so
 running an operator job meant loading a full forecast first. They live here instead. This
 page renders no prediction, no team comparison, and no accuracy work, so opening it with
-``?admin=<TL_ADMIN_TOKEN>`` costs a schedule lookup and an artifact-version read, nothing
+``?admin`` costs a schedule lookup and an artifact-version read, nothing
 more.
 
 The other tabs stay visible on purpose. After saving a substitution and triggering a run,
@@ -29,6 +29,7 @@ from src.dashboard.driver_substitution_admin import render_driver_substitution_e
 from src.dashboard.grid_penalty_admin import (
     admin_access_granted,
     admin_query_requested,
+    on_admin_host,
     render_grid_penalty_editor,
     request_facts,
     sign_in_check,
@@ -85,6 +86,8 @@ def render_admin_sign_in(*, st_module: Any = st, env: Mapping[str, str] | None =
     shows whenever the viewer is signed in or the browser sent a login cookie, not only on
     ``?admin``. A plain visitor sees nothing.
     """
+    if not on_admin_host(env=env, st_module=st_module):
+        return
     if admin_access_granted(env=env, st_module=st_module):
         return
     check = sign_in_check(env=env, st_module=st_module)
@@ -209,7 +212,6 @@ def _render_selectors(st_module: Any, year: int) -> tuple[int, str]:
     """Pick the season and race the editors below apply to."""
     from .pages import (
         _available_seasons,
-        _load_local_race_options,
         _load_race_options,
         _load_race_round_meta,
         _order_races_by_round,
@@ -227,7 +229,7 @@ def _render_selectors(st_module: Any, year: int) -> tuple[int, str]:
         )
     )
 
-    race_options = _load_local_race_options(year) or _load_race_options(year)
+    race_options = _load_race_options(year)
     race_options, default_index = _order_races_by_round(
         list(race_options),
         _load_race_round_meta(year),

@@ -10,7 +10,11 @@ from typing import Any, cast
 import plotly.graph_objects as go
 import streamlit as st
 
-from src.dashboard.accuracy import SeasonAccuracySummary, TargetAccuracySummary
+from src.dashboard.accuracy import (
+    SeasonAccuracySummary,
+    TargetAccuracySummary,
+    is_reconstruction,
+)
 from src.dashboard.chart_styles import checkpoint_line_color
 from src.dashboard.rendering import display_prediction_result
 from src.utils.accuracy_targets import (
@@ -446,12 +450,13 @@ def render_saved_prediction_viewer(
     target_status_rows = view_model.get("target_status_rows", [])
     if isinstance(target_status_rows, list) and target_status_rows:
         st.markdown("**Tracked targets**")
+        reconstructed = is_reconstruction(selected_row["prediction"])
         for row in target_status_rows:
             if not isinstance(row, dict):
                 continue
             eligibility_text = (
                 "scoreable at save time"
-                if bool(row.get("eligible_at_save", True))
+                if bool(row.get("eligible_at_save", True)) and not reconstructed
                 else "saved for inspection, excluded from scoring"
             )
             actuals_text = "actuals attached" if bool(row.get("has_actuals")) else "actuals pending"

@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 from collections.abc import Mapping
 from datetime import UTC, datetime, time, timedelta
-from pathlib import Path
 from typing import Any
 
 _RACE_SESSION_POST_START_HOLD = timedelta(hours=4)
@@ -100,54 +99,21 @@ def latest_dashboard_refresh_timestamp(
     get_artifact_versions_fn: Any,
     compute_artifact_hash_fn: Any,
     load_precompute_horizon_index_fn: Any,
-    refresh_paths: tuple[Path, ...],
     logger: logging.Logger,
 ) -> datetime | None:
-    """Return the newest refresh stamp that affects dashboard predictions."""
-    timestamps: list[datetime] = []
-    artifact_hash = ""
+    """Return when the current forecasts were saved, or None when none are stored.
 
+    File times are not used: on the server they show the last deploy.
+    """
     try:
-        artifact_versions = get_artifact_versions_fn(year=year)
+        artifact_hash = compute_artifact_hash_fn(get_artifact_versions_fn(year=year))
+        horizon_index = load_precompute_horizon_index_fn(year=year, artifact_hash=artifact_hash)
     except _LOOKUP_ERRORS as exc:
-        logger.warning("Could not load artifact versions for refresh stamp: %s", exc)
-        artifact_versions = {}
-
-    for version_payload in artifact_versions.values():
-        if not isinstance(version_payload, tuple) or len(version_payload) < 2:
-            continue
-        parsed = parse_refresh_timestamp(version_payload[1])
-        if parsed is not None:
-            timestamps.append(parsed)
-
-    try:
-        artifact_hash = compute_artifact_hash_fn(artifact_versions)
-    except _LOOKUP_ERRORS as exc:
-        logger.warning("Could not compute artifact hash for refresh stamp: %s", exc)
-
-    if artifact_hash:
-        try:
-            horizon_index = load_precompute_horizon_index_fn(
-                year=year,
-                artifact_hash=artifact_hash,
-            )
-        except _LOOKUP_ERRORS as exc:
-            logger.warning("Could not load horizon index for refresh stamp: %s", exc)
-            horizon_index = None
-        if isinstance(horizon_index, dict):
-            parsed = parse_refresh_timestamp(horizon_index.get("updated_at"))
-            if parsed is not None:
-                timestamps.append(parsed)
-
-    for refresh_path in refresh_paths:
-        if not refresh_path.exists():
-            continue
-        try:
-            timestamps.append(datetime.fromtimestamp(refresh_path.stat().st_mtime, tz=UTC))
-        except OSError:
-            continue
-
-    return max(timestamps) if timestamps else None
+        logger.warning("Could not read when forecasts were saved: %s", exc)
+        return None
+    if not isinstance(horizon_index, dict):
+        return None
+    return parse_refresh_timestamp(horizon_index.get("updated_at"))
 
 
 def dashboard_refresh_label(
@@ -652,10 +618,7 @@ def prediction_action_state(
 ) -> dict[str, Any]:
     """Resolve whether a persisted dashboard prediction is available."""
     if bool(precompute_filter_meta.get("fallback_boundary_active")):
-        pending_message = (
-            "New session data is being processed. This is the latest ready forecast; it "
-            "will update shortly."
-        )
+        pending_message = "New session data is being processed. This is the latest ready forecast."
         return {
             "disabled": False,
             "pending_message": pending_message,
@@ -671,18 +634,14 @@ def prediction_action_state(
     stale_reason = str(precompute_filter_meta.get("stale_reason", "")).strip()
     if stale_reason == "artifact_hash_mismatch":
         pending_message = (
-            "This forecast is being refreshed for the latest model version. "
-            "It'll be ready again shortly."
+            "This forecast is not ready: the model or its data changed since it was saved."
         )
     elif stale_reason == "boundary_mismatch":
-        pending_message = (
-            "The latest session just finished and the forecast is being updated. "
-            "Check back shortly."
-        )
+        pending_message = "New session data is in and this forecast has not been updated yet."
     elif bool(precompute_filter_meta.get("scope_applied")):
-        pending_message = "This weekend's forecast is being prepared and will be ready shortly."
+        pending_message = "This weekend's forecast is not ready yet."
     else:
-        pending_message = "Forecasts for this weekend are being prepared. Check back shortly."
+        pending_message = "This forecast is not ready yet."
 
     return {
         "disabled": True,

@@ -9,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from src.dashboard import team_comparison
+from src.dashboard import team_comparison, team_radar
 
 
 def _stub_streamlit_team(patcher):
@@ -235,14 +235,13 @@ def test_build_team_comparison_dataframe_uses_neutral_fallback_for_missing_profi
     assert frame.iloc[0]["Team"] == "Audi"
     assert frame.iloc[0]["Overall Performance"] == 0.38
     assert frame.iloc[0]["Overall Pace"] == 0.5
-    assert frame.iloc[0]["Slow Corners"] == 0.5
-    assert frame.iloc[0]["Medium Corners"] == 0.5
-    assert frame.iloc[0]["Fast Corners"] == 0.5
-    assert frame.iloc[0]["Braking"] == 0.5
+    assert frame.iloc[0]["Sector 1"] == 0.5
+    assert frame.iloc[0]["Sector 2"] == 0.5
+    assert frame.iloc[0]["Sector 3"] == 0.5
     assert frame.iloc[0]["Top Speed"] == 0.5
     assert frame.iloc[0]["Tire Deg"] == 0.5
     assert frame.iloc[0]["Radar Minus Prior"] == 0.12
-    assert neutral_fallbacks == 7
+    assert neutral_fallbacks == 6
 
 
 def test_build_team_comparison_dataframe_uses_slope_based_tire_deg_display_value():
@@ -347,7 +346,7 @@ def test_build_team_comparison_dataframe_prefers_raw_top_speed_display_value():
     assert rows.loc["Mercedes", "Top Speed"] == pytest.approx(1.0, abs=1e-4)
 
 
-def test_build_team_comparison_dataframe_prefers_raw_braking_proxy_over_slow_corner_time():
+def test_build_team_comparison_dataframe_scores_sectors_from_raw_times():
     payload = {
         "Team A": {
             "overall_performance": 0.72,
@@ -399,10 +398,9 @@ def test_build_team_comparison_dataframe_prefers_raw_braking_proxy_over_slow_cor
 
     rows = frame.set_index("Team")
     assert neutral_fallbacks == 0
-    assert rows.loc["Team A", "Slow Corners"] == pytest.approx(0.1, abs=1e-4)
-    assert rows.loc["Team B", "Slow Corners"] == pytest.approx(1.0, abs=1e-4)
-    assert rows.loc["Team A", "Braking"] == pytest.approx(1.0, abs=1e-4)
-    assert rows.loc["Team B", "Braking"] == pytest.approx(0.1, abs=1e-4)
+    assert rows.loc["Team A", "Sector 1"] == pytest.approx(0.1, abs=1e-4)
+    assert rows.loc["Team B", "Sector 1"] == pytest.approx(1.0, abs=1e-4)
+    assert "Braking" not in frame.columns
 
 
 def test_build_team_comparison_dataframe_excludes_approximated_team_from_raw_scales():
@@ -484,7 +482,7 @@ def test_build_team_comparison_dataframe_excludes_approximated_team_from_raw_sca
         profile="balanced",
     )
 
-    cols = ["Overall Pace", "Slow Corners", "Medium Corners", "Fast Corners", "Top Speed"]
+    cols = ["Overall Pace", "Sector 1", "Sector 2", "Sector 3", "Top Speed"]
     without_rows = frame_without_fallback.set_index("Team")[cols]
     with_rows = frame_with_fallback.set_index("Team")[cols]
     pd.testing.assert_frame_equal(without_rows, with_rows)
@@ -560,13 +558,13 @@ def test_build_team_comparison_dataframe_prefers_raw_pace_and_corner_values():
     rows = frame.set_index("Team")
     assert neutral_fallbacks == 0
     assert rows.loc["Aston Martin", "Overall Pace"] == pytest.approx(0.4310, abs=1e-3)
-    assert rows.loc["Aston Martin", "Slow Corners"] == pytest.approx(0.3368, abs=1e-3)
-    assert rows.loc["Aston Martin", "Medium Corners"] == pytest.approx(0.3769, abs=1e-3)
-    assert rows.loc["Aston Martin", "Fast Corners"] == pytest.approx(0.1, abs=1e-3)
+    assert rows.loc["Aston Martin", "Sector 1"] == pytest.approx(0.3368, abs=1e-3)
+    assert rows.loc["Aston Martin", "Sector 2"] == pytest.approx(0.3769, abs=1e-3)
+    assert rows.loc["Aston Martin", "Sector 3"] == pytest.approx(0.1, abs=1e-3)
     assert rows.loc["Cadillac F1", "Overall Pace"] == pytest.approx(0.1, abs=1e-3)
-    assert rows.loc["Cadillac F1", "Slow Corners"] == pytest.approx(0.1, abs=1e-3)
-    assert rows.loc["Cadillac F1", "Medium Corners"] == pytest.approx(0.1, abs=1e-3)
-    assert rows.loc["Cadillac F1", "Fast Corners"] == pytest.approx(0.2125, abs=1e-3)
+    assert rows.loc["Cadillac F1", "Sector 1"] == pytest.approx(0.1, abs=1e-3)
+    assert rows.loc["Cadillac F1", "Sector 2"] == pytest.approx(0.1, abs=1e-3)
+    assert rows.loc["Cadillac F1", "Sector 3"] == pytest.approx(0.2125, abs=1e-3)
 
 
 def test_build_latest_snapshot_comparison_payload_prefers_snapshot_profiles():
@@ -1186,10 +1184,9 @@ def test_build_same_event_display_metric_fallbacks_uses_history_display_scores()
         ][
             [
                 "Overall Pace",
-                "Slow Corners",
-                "Medium Corners",
-                "Fast Corners",
-                "Braking",
+                "Sector 1",
+                "Sector 2",
+                "Sector 3",
                 "Top Speed",
                 "Tire Deg",
             ]
@@ -1223,8 +1220,6 @@ def test_apply_display_metric_fallbacks_uses_latest_reliable_history_for_missing
                     "slow_corner_seconds": 30.4,
                     "medium_corner_performance": 0.44,
                     "medium_corner_seconds": 28.3,
-                    "fast_corner_performance": 0.45,
-                    "fast_corner_seconds": 31.2,
                     "top_speed": 0.61,
                     "top_speed_kph": 319.0,
                     "tire_deg_performance": 0.57,
@@ -1328,9 +1323,9 @@ def test_apply_display_metric_fallbacks_uses_latest_reliable_history_for_missing
         selected_teams=selected_teams,
         profile="balanced",
     )
-    expected_braking = history_df[
+    expected_sector_3 = history_df[
         (history_df["Team"] == "Williams") & (history_df["Snapshot Order"] == 0)
-    ]["Braking"].iloc[0]
+    ]["Sector 3"].iloc[0]
     latest_reliable_scores = team_comparison._build_latest_reliable_display_metric_fallbacks(
         snapshot_history=snapshots,
         latest_snapshot=latest_snapshot,
@@ -1344,7 +1339,7 @@ def test_apply_display_metric_fallbacks_uses_latest_reliable_history_for_missing
         profile="balanced",
     )
     initial_rows = comparison_df.set_index("Team")
-    assert initial_rows.loc["Williams", "Braking"] == 0.5
+    assert initial_rows.loc["Williams", "Sector 3"] == 0.5
 
     updated_df, unresolved_missing_count = team_comparison._apply_display_metric_fallbacks(
         comparison_df,
@@ -1357,153 +1352,7 @@ def test_apply_display_metric_fallbacks_uses_latest_reliable_history_for_missing
 
     updated_rows = updated_df.set_index("Team")
     assert unresolved_missing_count == 0
-    assert updated_rows.loc["Williams", "Braking"] == pytest.approx(expected_braking, abs=1e-4)
-
-
-def test_build_latest_reliable_display_metric_fallbacks_skips_placeholder_braking_history():
-    real_snapshot = {
-        "event_name": "Australian Grand Prix",
-        "session_name": "R",
-        "teams": {
-            "Williams": {
-                "profiles": {
-                    "balanced": {
-                        "overall_pace": 0.49,
-                        "overall_pace_seconds": 91.0,
-                        "slow_corner_performance": 0.45,
-                        "slow_corner_seconds": 30.1,
-                        "medium_corner_performance": 0.47,
-                        "medium_corner_seconds": 28.0,
-                        "fast_corner_performance": 0.46,
-                        "fast_corner_seconds": 31.0,
-                        "braking_performance": 0.68,
-                        "braking_pct": 16.0,
-                        "top_speed": 0.60,
-                        "top_speed_kph": 318.0,
-                        "tire_deg_performance": 0.55,
-                        "tire_deg_slope": 0.06,
-                    }
-                }
-            },
-            "Ferrari": {
-                "profiles": {
-                    "balanced": {
-                        "overall_pace": 0.82,
-                        "overall_pace_seconds": 90.0,
-                        "slow_corner_performance": 0.76,
-                        "slow_corner_seconds": 29.6,
-                        "medium_corner_performance": 0.77,
-                        "medium_corner_seconds": 27.5,
-                        "fast_corner_performance": 0.74,
-                        "fast_corner_seconds": 30.6,
-                        "braking_performance": 0.78,
-                        "braking_pct": 13.0,
-                        "top_speed": 0.67,
-                        "top_speed_kph": 322.0,
-                        "tire_deg_performance": 0.62,
-                        "tire_deg_slope": -0.02,
-                    }
-                }
-            },
-        },
-    }
-    placeholder_snapshot = {
-        "event_name": "Chinese Grand Prix",
-        "session_name": "Q",
-        "teams": {
-            "Williams": {
-                "profiles": {
-                    "balanced": {
-                        "overall_pace": 0.47,
-                        "overall_pace_seconds": 90.8,
-                        "slow_corner_performance": 0.61,
-                        "slow_corner_seconds": 29.9,
-                        "medium_corner_performance": 0.48,
-                        "medium_corner_seconds": 27.9,
-                        "fast_corner_performance": 0.49,
-                        "fast_corner_seconds": 30.9,
-                        "braking_performance": 0.61,
-                        "top_speed": 0.61,
-                        "top_speed_kph": 319.0,
-                        "tire_deg_performance": 0.56,
-                        "tire_deg_slope": 0.04,
-                    }
-                }
-            },
-            "Ferrari": {
-                "profiles": {
-                    "balanced": {
-                        "overall_pace": 0.84,
-                        "overall_pace_seconds": 89.9,
-                        "slow_corner_performance": 0.78,
-                        "slow_corner_seconds": 29.5,
-                        "medium_corner_performance": 0.79,
-                        "medium_corner_seconds": 27.4,
-                        "fast_corner_performance": 0.76,
-                        "fast_corner_seconds": 30.5,
-                        "braking_performance": 0.80,
-                        "braking_pct": 12.5,
-                        "top_speed": 0.69,
-                        "top_speed_kph": 323.0,
-                        "tire_deg_performance": 0.63,
-                        "tire_deg_slope": -0.03,
-                    }
-                }
-            },
-        },
-    }
-    latest_snapshot = {
-        "event_name": "Chinese Grand Prix",
-        "session_name": "R",
-        "teams": {
-            "Williams": {
-                "profiles": {
-                    "balanced": {
-                        "overall_pace": 0.46,
-                        "overall_pace_seconds": 91.4,
-                        "slow_corner_performance": 0.42,
-                        "slow_corner_seconds": 30.4,
-                        "medium_corner_performance": 0.44,
-                        "medium_corner_seconds": 28.3,
-                        "fast_corner_performance": 0.45,
-                        "fast_corner_seconds": 31.2,
-                        "top_speed": 0.61,
-                        "top_speed_kph": 319.0,
-                        "tire_deg_performance": 0.57,
-                        "tire_deg_slope": 0.03,
-                    }
-                }
-            }
-        },
-    }
-
-    selected_teams = ["Williams", "Ferrari"]
-    snapshots = [real_snapshot, placeholder_snapshot, latest_snapshot]
-    history_df = team_comparison._build_snapshot_history_dataframe(
-        snapshots=snapshots,
-        selected_teams=selected_teams,
-        profile="balanced",
-    )
-    placeholder_row = history_df[
-        (history_df["Event"] == "Chinese Grand Prix")
-        & (history_df["Session"] == "Q")
-        & (history_df["Team"] == "Williams")
-    ].iloc[0]
-    expected_braking = history_df[
-        (history_df["Team"] == "Williams") & history_df["Braking"].notna()
-    ]["Braking"].iloc[-1]
-
-    latest_reliable_scores = team_comparison._build_latest_reliable_display_metric_fallbacks(
-        snapshot_history=snapshots,
-        latest_snapshot=latest_snapshot,
-        selected_teams=selected_teams,
-        profile="balanced",
-    )
-
-    assert pd.isna(placeholder_row["Braking"])
-    assert latest_reliable_scores["Williams"]["Braking"] == pytest.approx(
-        expected_braking, abs=1e-4
-    )
+    assert updated_rows.loc["Williams", "Sector 3"] == pytest.approx(expected_sector_3, abs=1e-4)
 
 
 def test_run_characteristics_season_sync_backfills_snapshots_only(patcher):
@@ -2059,7 +1908,7 @@ def test_build_snapshot_history_dataframe_and_summary():
 
     assert list(frame["Snapshot"]) == ["Bahrain Grand Prix FP1", "Bahrain Grand Prix FP2"]
     assert frame.iloc[0]["Top Speed"] == pytest.approx(0.1, abs=1e-4)
-    assert round(float(frame.iloc[0]["Radar Average"]), 3) == 0.525
+    assert round(float(frame.iloc[0]["Radar Average"]), 3) == 0.512
 
 
 def test_build_snapshot_history_dataframe_keeps_partial_overall_points():
@@ -2108,10 +1957,10 @@ def test_build_snapshot_history_dataframe_keeps_partial_overall_points():
     )
 
     assert frame["Snapshot"].tolist() == ["Bahrain Grand Prix FP1", "Bahrain Grand Prix FP2"]
-    assert frame["Metric Count"].tolist() == [6, 5]
-    assert frame["Metric Coverage"].tolist() == [1.0, 5 / 6]
-    assert frame["Radar Average"].round(3).tolist() == [0.605, 0.7]
-    assert round(float(frame.iloc[1]["Slow Corners"]), 2) == 0.70
+    assert frame["Metric Count"].tolist() == [5, 4]
+    assert frame["Metric Coverage"].tolist() == [1.0, 4 / 5]
+    assert frame["Radar Average"].round(3).tolist() == [0.608, 0.702]
+    assert round(float(frame.iloc[1]["Sector 1"]), 2) == 0.70
 
 
 def test_build_snapshot_history_dataframe_exposes_qualifying_and_race_pace_columns():
@@ -2289,14 +2138,14 @@ def test_smooth_development_history_dataframe_does_not_cross_weekends():
                 "Team": "McLaren",
                 "Session": session,
                 "Has Data": True,
-                "Slow Corners": value,
+                "Sector 1": value,
             }
         )
     smoothed = team_comparison._smooth_development_history_dataframe(pd.DataFrame(rows))
 
     # Bahrain R must not be pulled toward the next weekend's 0.90.
-    assert smoothed.iloc[1]["Slow Corners"] == pytest.approx(0.20)
-    assert smoothed.iloc[2]["Slow Corners"] == pytest.approx(0.90)
+    assert smoothed.iloc[1]["Sector 1"] == pytest.approx(0.20)
+    assert smoothed.iloc[2]["Sector 1"] == pytest.approx(0.90)
 
 
 def test_rescale_history_dataframe_restores_the_display_range():
@@ -2305,15 +2154,15 @@ def test_rescale_history_dataframe_restores_the_display_range():
             "Snapshot": ["Q", "Q", "Q"],
             "Team": ["McLaren", "Ferrari", "Williams"],
             "Has Data": [True, True, True],
-            "Slow Corners": [0.60, 0.50, 0.40],
+            "Sector 1": [0.60, 0.50, 0.40],
         }
     )
 
     rescaled = team_comparison._rescale_history_dataframe_per_session(history_df)
 
-    assert rescaled["Slow Corners"].max() == pytest.approx(1.00)
-    assert rescaled["Slow Corners"].min() == pytest.approx(0.10)
-    assert rescaled["Slow Corners"].iloc[1] == pytest.approx(0.55)
+    assert rescaled["Sector 1"].max() == pytest.approx(1.00)
+    assert rescaled["Sector 1"].min() == pytest.approx(0.10)
+    assert rescaled["Sector 1"].iloc[1] == pytest.approx(0.55)
 
 
 def test_rescale_history_dataframe_leaves_a_lone_score_alone():
@@ -2663,7 +2512,7 @@ def test_render_team_comparison_section_overall_hover_uses_real_metric_coverage(
     customdata = [list(point) for point in development_trace.customdata]
     # FP2 stores no tire-deg reading, but FP1 of the same weekend does, so the
     # three-session window supplies it and both points cover all six metrics.
-    assert [point[1:] for point in customdata] == [[6.0, 1.0], [6.0, 1.0]]
+    assert [point[1:] for point in customdata] == [[5.0, 1.0], [5.0, 1.0]]
     # The axis is labelled 0-100 over 0-1 data, so the hover reads a pre-scaled copy.
     assert [point[0] for point in customdata] == [
         float(value) * 100.0 for value in development_trace.y
@@ -2982,3 +2831,10 @@ def test_development_history_sync_button_is_admin_only(patcher, is_admin):
     )
 
     assert syncs == ([2026] if is_admin else [])
+
+
+def test_no_radar_label_calls_a_sector_time_a_corner():
+    """The stored corner fields hold sector times until they are measured by corner speed."""
+    labels = [label for _key, label in team_radar._TEAM_RADAR_METRICS]
+
+    assert labels == ["Sector 1", "Sector 2", "Sector 3", "Top Speed", "Tire Deg"]

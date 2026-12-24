@@ -20,7 +20,7 @@ class _St:
 
     def expander(self, *_args, **_kwargs):
         self.rendered = True
-        raise AssertionError("the editor must not render without the token")
+        raise AssertionError("the editor must not render without a sign-in")
 
 
 def test_an_ordinary_visitor_renders_nothing():
@@ -30,7 +30,7 @@ def test_an_ordinary_visitor_renders_nothing():
         race_name="Dutch Grand Prix",
         year=2026,
         st_module=st_module,
-        env={"TL_ADMIN_TOKEN": "secret"},
+        env={"TL_ADMIN_EMAILS": "owner@example.com"},
     )
 
     assert st_module.rendered is False

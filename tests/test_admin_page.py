@@ -1,12 +1,13 @@
-"""The operator panel is token-gated and does no forecasting work of its own."""
+"""The operator panel is sign-in gated and does no forecasting work of its own."""
 
+import time
 from typing import Any
 
 import pytest
 
 from src.dashboard import admin_page, layout
 
-_SECRET = {"TL_ADMIN_TOKEN": "secret"}
+_ADMIN = {"TL_ADMIN_EMAILS": "owner@example.com"}
 
 
 class _St:
@@ -96,7 +97,7 @@ def test_a_visitor_without_the_token_gets_no_panel(monkeypatch: pytest.MonkeyPat
     seen = _stub_body(monkeypatch)
     st_module = _St({"admin": "guess"})
 
-    admin_page.render_admin_page(st_module=st_module, env=_SECRET)
+    admin_page.render_admin_page(st_module=st_module, env=_ADMIN)
 
     assert seen == []
     assert st_module.buttons == []
@@ -105,12 +106,19 @@ def test_a_visitor_without_the_token_gets_no_panel(monkeypatch: pytest.MonkeyPat
 
 def test_the_operator_gets_both_editors_and_the_ops_buttons(monkeypatch: pytest.MonkeyPatch):
     seen = _stub_body(monkeypatch)
-    st_module = _St({"admin": "secret"})
+    st_module = _St()
+    st_module.user = {
+        "is_logged_in": True,
+        "email": "owner@example.com",
+        "email_verified": True,
+        "iat": time.time(),
+    }
 
-    admin_page.render_admin_page(st_module=st_module, env=_SECRET)
+    admin_page.render_admin_page(st_module=st_module, env=_ADMIN)
 
     assert seen == [("penalties", 2026), ("substitutions", 2026)]
     assert st_module.buttons == [
+        "Sign out",
         "Trigger precompute run",
         "Restart web service",
         "Clear dashboard caches",

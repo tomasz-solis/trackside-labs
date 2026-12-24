@@ -1,6 +1,7 @@
 """Tests for dashboard page helpers and routing."""
 
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -320,7 +321,7 @@ def test_prediction_action_state_reports_rewarm_when_artifact_hash_changed():
     )
 
     assert state["disabled"] is True
-    assert "refreshed for the latest model version" in state["pending_message"]
+    assert "changed since it was saved" in state["pending_message"]
 
 
 def test_prediction_action_state_keeps_selected_race_enabled_when_exact_prediction_exists(
@@ -422,7 +423,7 @@ def test_clear_fastf1_race_cache_removes_date_prefixed_race_dirs_only(patcher, t
     assert untouched_other_race.exists()
 
 
-def test_dashboard_refresh_label_prefers_newest_runtime_timestamp(patcher):
+def test_dashboard_refresh_label_is_the_saved_forecast_time(patcher):
     patcher.setattr(
         pages,
         "get_artifact_versions",
@@ -442,26 +443,18 @@ def test_dashboard_refresh_label_prefers_newest_runtime_timestamp(patcher):
             "updated_at": "2026-03-11T09:16:00+00:00",
         },
     )
-    patcher.setattr(
-        pages.Path,
-        "exists",
-        lambda self: False,
-    )
 
     assert pages._dashboard_refresh_label(2026) == "2026-03-11 09:16 UTC"
 
 
-def test_dashboard_refresh_label_falls_back_when_no_runtime_timestamp_exists(patcher):
-    patcher.setattr(pages, "get_artifact_versions", lambda year=2026: {"k": (1, "not-a-date")})
+def test_dashboard_refresh_label_ignores_data_and_file_times_without_a_forecast(patcher):
+    patcher.setattr(
+        pages, "get_artifact_versions", lambda year=2026: {"k": (1, "2026-03-10T08:15:00+00:00")}
+    )
     patcher.setattr(pages, "compute_artifact_hash", lambda versions: "artifact_hash")
     patcher.setattr(pages, "load_precompute_horizon_index", lambda year, artifact_hash: None)
-    patcher.setattr(
-        pages.Path,
-        "exists",
-        lambda self: False,
-    )
 
-    assert pages._dashboard_refresh_label(2026) == "Unavailable"
+    assert pages._dashboard_refresh_label(2026) == "No current forecast"
 
 
 def test_load_completed_races_count_reads_car_characteristics_artifact(patcher):
@@ -1187,7 +1180,7 @@ def test_render_live_prediction_page_shows_calm_pending_state_when_unavailable(p
     # No raw exception leaked, results not rendered, and a calm pending notice shown.
     assert error_messages == []
     assert rendered == []
-    assert "Forecast updating" in notice_labels
+    assert "No forecast yet" in notice_labels
 
 
 def test_build_team_comparison_dataframe_uses_profile_metrics():
@@ -1222,8 +1215,8 @@ def test_build_team_comparison_dataframe_uses_profile_metrics():
     )
 
     assert list(frame["Team"]) == ["Team A", "Team B"]
-    assert frame.loc[frame["Team"] == "Team A", "Slow Corners"].iloc[0] == 0.6
-    assert frame.loc[frame["Team"] == "Team B", "Slow Corners"].iloc[0] == 0.5
+    assert frame.loc[frame["Team"] == "Team A", "Sector 1"].iloc[0] == 0.6
+    assert frame.loc[frame["Team"] == "Team B", "Sector 1"].iloc[0] == 0.5
     assert neutral_fallbacks > 0
 
 
@@ -1280,3 +1273,105 @@ def test_order_races_by_round_unknown_dates_keeps_index_zero():
 
     assert default_index == 0
     assert set(ordered) == set(options)
+
+
+def _pending_page(patcher, *, options, meta, saved):
+    """Render the forecast page with no current forecast; return the race opened and banners."""
+    _stub_page_streamlit(patcher)
+    opened: list[str] = []
+    banners: list[tuple[str, str]] = []
+
+    def _selectbox(label, options, index=0, **_kwargs):
+        if label == "Grand Prix":
+            opened.append(options[index])
+        return options[index]
+
+    def _no_forecast(**_kwargs):
+        raise RuntimeError("no forecast stored")
+
+    class _Logger:
+        def get_predictions_for_race(self, year, race_name):
+            return [row for row in saved if row["metadata"]["race_name"] == race_name]
+
+    patcher.setattr(pages.st, "selectbox", _selectbox)
+    patcher.setattr(pages.st, "empty", lambda: SimpleNamespace(info=print, empty=lambda: None))
+    patcher.setattr(pages, "_get_selected_season", lambda default=pages.DEFAULT_SEASON: 2026)
+    patcher.setattr(pages, "_load_race_options", lambda year=pages.DEFAULT_SEASON: list(options))
+    patcher.setattr(pages, "_load_race_round_meta", lambda year: meta)
+    patcher.setattr(
+        pages,
+        "_filter_race_options_to_precomputed_horizon",
+        lambda year, race_options, **_kwargs: (race_options, {"applied": False}),
+    )
+    patcher.setattr(pages, "execute_live_prediction_pipeline", _no_forecast)
+    patcher.setattr(
+        pages,
+        "render_notice_banner",
+        lambda message, *, label, **_kwargs: banners.append((label, message)),
+    )
+    patcher.setattr("src.utils.prediction_logger.PredictionLogger", _Logger)
+    shown: list[str] = []
+    patcher.setattr(
+        pages, "display_prediction_result", lambda _result, title, _is_race: shown.append(title)
+    )
+    pages.render_live_prediction_page(enable_logging=True)
+    return opened, banners, shown
+
+
+def _saved_forecast(race_name, session_name, **metadata):
+    order = [{"driver": "ANT", "team": "Mercedes", "position": 1}]
+    return {
+        "metadata": {
+            "race_name": race_name,
+            "session_name": session_name,
+            "weekend_format": "normal",
+            "weather": "dry",
+            "top_level_qualifying_target": "main_qualifying",
+            "top_level_race_target": "grand_prix_race",
+            **metadata,
+        },
+        "targets": {
+            "main_qualifying": {"target_session": "Q", "predicted_order": order},
+            "grand_prix_race": {"target_session": "R", "predicted_order": order},
+        },
+    }
+
+
+_FINISHED_META = {
+    "Barcelona Grand Prix": (7, "2026-06-14"),
+    "Abu Dhabi Grand Prix": (23, "2026-12-06"),
+}
+
+
+def test_finished_season_opens_on_the_last_race_with_its_last_real_forecast(patcher):
+    opened, banners, shown = _pending_page(
+        patcher,
+        options=["Abu Dhabi Grand Prix", "Barcelona Grand Prix"],
+        meta=_FINISHED_META,
+        saved=[
+            _saved_forecast("Abu Dhabi Grand Prix", "FP1"),
+            _saved_forecast("Abu Dhabi Grand Prix", "Q", source="checkpoint_reconstruction"),
+        ],
+    )
+
+    assert opened == ["Abu Dhabi Grand Prix"]
+    assert [label for label, _message in banners] == ["Race finished"]
+    assert "after FP1, for dry conditions" in banners[0][1]
+    assert len(shown) == 2
+
+
+def test_no_page_state_promises_a_forecast_shortly(patcher):
+    _opened, banners, shown = _pending_page(
+        patcher, options=["Abu Dhabi Grand Prix"], meta=_FINISHED_META, saved=[]
+    )
+    assert banners[0][1].endswith("is finished and no forecast was saved for it.")
+
+    _opened, upcoming, _shown = _pending_page(
+        patcher,
+        options=["Australian Grand Prix"],
+        meta={"Australian Grand Prix": (1, "2999-03-14")},
+        saved=[],
+    )
+    assert upcoming[0][0] == "No forecast yet"
+    assert "shortly" not in upcoming[0][1]
+    assert shown == []

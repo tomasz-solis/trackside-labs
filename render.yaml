@@ -16,7 +16,7 @@ services:
         sync: false
       - key: SUPABASE_KEY
         sync: false
-      - key: TL_ADMIN_TOKEN
+      - key: TL_ADMIN_EMAILS
         sync: false
       # Let the operator panel trigger a precompute run and restart this service.
       - key: RENDER_API_KEY

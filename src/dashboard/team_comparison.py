@@ -982,7 +982,7 @@ def _render_team_comparison_section(year: int = 2026) -> None:
     ].rename(
         columns={
             "Overall Pace": "Profile Pace (Latest Session)",
-            "Radar Composite": "Radar Composite (6 Metrics)",
+            "Radar Composite": "Radar Composite (5 Metrics)",
             "Overall Performance": "Season Prior Strength",
             "Radar Minus Prior": "Radar - Prior Gap",
         }
@@ -1011,12 +1011,8 @@ def _render_team_comparison_section(year: int = 2026) -> None:
         "10 and the fastest 100."
     )
     st.caption(
-        "Cornering and pace use raw session times when available, so the fastest team "
+        "Sectors and pace use raw session times when available, so the fastest team "
         "reads 100 and the slowest 10."
-    )
-    st.caption(
-        "Braking uses a telemetry-based estimate when available. Otherwise it falls back "
-        "to earlier braking from the same weekend, or the latest stored estimate."
     )
     if unresolved_neutral_fallbacks > 0:
         st.caption(

@@ -1,5 +1,9 @@
 """Focused tests for the target-aware accuracy pipeline."""
 
+from types import SimpleNamespace
+
+import pytest
+
 from src.dashboard import accuracy_view
 from src.dashboard.accuracy import (
     AccuracyPipeline,
@@ -995,3 +999,69 @@ def test_reuse_event_boundary_state_reads_once_inside_the_block_only(patcher):
     accuracy_targets._load_event_boundary_state()
     accuracy_targets._load_event_boundary_state()
     assert len(reads) == 3
+
+
+@pytest.mark.parametrize(
+    ("metadata", "expected"),
+    [
+        ({}, False),
+        ({"source": "warmup"}, False),
+        ({"source": "checkpoint_reconstruction"}, True),
+        ({"generated_by": "checkpoint_reconstruction"}, True),
+        ({"checkpoint_source": "retrospective"}, True),
+        ({"predicted_at": "2026-04-12T10:00:00Z", "information_cutoff_at": "2026-03-08"}, True),
+        ({"predicted_at": "2026-03-07T10:00:00", "information_cutoff_at": "2026-03-08"}, False),
+        ({"predicted_at": "soon", "information_cutoff_at": "2026-03-08"}, False),
+    ],
+)
+def test_reconstruction_rule_matches_the_learning_rule(metadata, expected):
+    from src.dashboard.accuracy import is_reconstruction
+    from src.systems.systematic_learning import SystematicLearningSystem
+
+    learner = SystematicLearningSystem.__new__(SystematicLearningSystem)
+    prediction = {"metadata": metadata}
+
+    assert is_reconstruction(prediction) is expected
+    assert (learner._learning_skip_reason(prediction) is not None) is expected
+
+
+def test_reconstructions_are_listed_but_not_scored(patcher):
+    from src.dashboard.accuracy import AccuracyPipeline
+
+    order = [
+        {"driver": code, "team": "Team", "position": place}
+        for place, code in enumerate(("ANT", "RUS", "NOR"), start=1)
+    ]
+
+    def _row(session_name, **metadata):
+        return {
+            "metadata": {
+                "race_name": "Australian Grand Prix",
+                "session_name": session_name,
+                "weekend_format": "normal",
+                **metadata,
+            },
+            "targets": {"grand_prix_race": {"target_session": "R", "predicted_order": order}},
+            "actuals": {"targets": {"grand_prix_race": order}},
+        }
+
+    pipeline = AccuracyPipeline(year=2026)
+    patcher.setattr(pipeline, "_ensure_deps", lambda: None)
+    patcher.setattr(pipeline, "_load_snapshot_map", dict)
+    patcher.setattr(pipeline, "_schedule_round_map", dict)
+    pipeline._metrics_calculator = SimpleNamespace(
+        calculate_prediction_target_metrics=lambda _prediction, is_sprint: {
+            "grand_prix_race": {"overall_mae": 2.0}
+        }
+    )
+    pipeline._predictions = [_row("FP1"), _row("FP3", source="checkpoint_reconstruction")]
+
+    summary = pipeline.build_summary()
+
+    assert summary.n_predictions == 1
+    assert summary.n_excluded_targets == 1
+    status = {
+        row["checkpoint_session"]: row["status_text"] for row in pipeline.prediction_status_rows
+    }
+    assert status["FP3"] == "1 excluded"
+    assert status["FP1"] == "1 scored"

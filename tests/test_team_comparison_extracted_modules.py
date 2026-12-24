@@ -48,10 +48,9 @@ def test_team_comparison_fallbacks_apply_same_event_scores_to_missing_metric() -
                 "Team": "McLaren",
                 "Overall Pace": 0.74,
                 "Overall Performance": 0.68,
-                "Slow Corners": 0.71,
-                "Medium Corners": 0.72,
-                "Fast Corners": 0.73,
-                "Braking": 0.50,
+                "Sector 1": 0.71,
+                "Sector 2": 0.72,
+                "Sector 3": 0.50,
                 "Top Speed": 0.75,
                 "Tire Deg": 0.76,
                 "Radar Composite": 0.695,
@@ -68,7 +67,6 @@ def test_team_comparison_fallbacks_apply_same_event_scores_to_missing_metric() -
                     "overall_pace": 0.74,
                     "slow_corner_performance": 0.71,
                     "medium_corner_performance": 0.72,
-                    "fast_corner_performance": 0.73,
                     "top_speed": 0.75,
                     "tire_deg_performance": 0.76,
                 }
@@ -82,15 +80,15 @@ def test_team_comparison_fallbacks_apply_same_event_scores_to_missing_metric() -
             teams_payload=teams_payload,
             selected_teams=["McLaren"],
             profile="balanced",
-            same_event_display_scores={"McLaren": {"Braking": 0.82}},
+            same_event_display_scores={"McLaren": {"Sector 3": 0.82}},
             latest_reliable_display_scores={},
         )
     )
 
     row = updated_df.iloc[0]
-    expected_composite = (0.71 + 0.72 + 0.73 + 0.82 + 0.75 + 0.76) / 6.0
+    expected_composite = (0.71 + 0.72 + 0.82 + 0.75 + 0.76) / 5.0
 
     assert unresolved_missing_count == 0
-    assert row["Braking"] == pytest.approx(0.82, abs=1e-6)
+    assert row["Sector 3"] == pytest.approx(0.82, abs=1e-6)
     assert row["Radar Composite"] == pytest.approx(expected_composite, abs=1e-6)
     assert row["Radar Minus Prior"] == pytest.approx(expected_composite - 0.68, abs=1e-6)

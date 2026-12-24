@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from src.dashboard.grid_penalty_admin import admin_access_granted, render_grid_penalty_editor
+from src.dashboard.grid_penalty_admin import render_grid_penalty_editor
 
 
 class _St:
@@ -14,36 +14,7 @@ class _St:
 
     def expander(self, *_args, **_kwargs):
         self.rendered = True
-        raise AssertionError("the editor must not render without the token")
-
-
-def test_no_token_configured_means_no_editor():
-    assert admin_access_granted(env={}, st_module=_St({"admin": "anything"})) is False
-
-
-def test_a_wrong_token_is_refused():
-    assert (
-        admin_access_granted(env={"TL_ADMIN_TOKEN": "secret"}, st_module=_St({"admin": "guess"}))
-        is False
-    )
-
-
-def test_a_missing_query_parameter_is_refused():
-    assert admin_access_granted(env={"TL_ADMIN_TOKEN": "secret"}, st_module=_St()) is False
-
-
-def test_the_matching_token_is_accepted():
-    assert (
-        admin_access_granted(env={"TL_ADMIN_TOKEN": "secret"}, st_module=_St({"admin": "secret"}))
-        is True
-    )
-
-
-def test_a_list_valued_query_parameter_still_matches():
-    assert (
-        admin_access_granted(env={"TL_ADMIN_TOKEN": "secret"}, st_module=_St({"admin": ["secret"]}))
-        is True
-    )
+        raise AssertionError("the editor must not render without a sign-in")
 
 
 def test_an_ordinary_visitor_renders_nothing():
@@ -53,7 +24,7 @@ def test_an_ordinary_visitor_renders_nothing():
         race_name="Italian Grand Prix",
         year=2026,
         st_module=st_module,
-        env={"TL_ADMIN_TOKEN": "secret"},
+        env={"TL_ADMIN_EMAILS": "owner@example.com"},
     )
 
     assert st_module.rendered is False

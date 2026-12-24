@@ -216,8 +216,10 @@ def load_served_prediction_bundle(
             # serve the newest forecast for this race/weather/checkpoint regardless of
             # model version instead of failing to an empty page.
             # Nothing is warmed for this hash, so ask the cron to build it now instead of
-            # waiting for its next scheduled weekend run.
-            if request_precompute_fn is not None:
+            # waiting for its next scheduled weekend run. It never builds a finished race,
+            # so opening an old one must not start it.
+            race_finished = boundary_refresh.get("latest_elapsed_session") == "R"
+            if request_precompute_fn is not None and not race_finished:
                 request_precompute_fn(artifact_hash)
             resilient_prediction = None
             if load_latest_prediction_for_boundary_fn is not None:

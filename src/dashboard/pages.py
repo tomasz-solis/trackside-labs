@@ -15,9 +15,6 @@ from src.pipeline.cache import get_artifact_versions
 from src.pipeline.live_prediction_flow import (
     execute_live_prediction_pipeline_core as _execute_live_prediction_pipeline_core,
 )
-from src.pipeline.live_prediction_flow import (
-    save_prediction_if_enabled_core as _save_prediction_if_enabled_core,
-)
 from src.pipeline.precomputed_predictions import (
     compute_artifact_hash,
     get_prediction_precompute_config,
@@ -31,6 +28,7 @@ from src.utils.weekend import get_fallback_schedule_rows, get_schedule_rows, is_
 from . import prediction_messages as _prediction_messages
 from . import team_comparison
 from .analytics import track_event
+from .grid_penalty_admin import admin_access_granted
 from .layout import BRAND_LAST_UPDATED, BRAND_MODEL_VERSION, ENABLE_PREDICTION_ACCURACY_TAB
 from .page_content import (
     CONTACT_PAGE_HTML,
@@ -590,33 +588,6 @@ def _prediction_action_state(
     )
 
 
-def _save_prediction_if_enabled(
-    enable_logging: bool,
-    prediction_results: dict,
-    is_sprint: bool,
-    race_name: str,
-    weather: str,
-    year: int = DEFAULT_SEASON,
-    checkpoint_session_override: str | None = None,
-) -> None:
-    """Persist prediction artifacts for later accuracy tracking."""
-    from src.utils.prediction_logger import PredictionLogger
-    from src.utils.session_detector import SessionDetector
-
-    _save_prediction_if_enabled_core(
-        enable_logging=enable_logging,
-        prediction_results=prediction_results,
-        is_sprint=is_sprint,
-        race_name=race_name,
-        weather=weather,
-        year=year,
-        detector_factory=SessionDetector,
-        prediction_logger_factory=PredictionLogger,
-        st_module=st,
-        checkpoint_session_override=checkpoint_session_override,
-    )
-
-
 def _render_prediction_results(
     prediction_results: dict,
     is_sprint: bool,
@@ -935,9 +906,8 @@ def render_live_prediction_page(enable_logging: bool) -> None:
 
     _render_collapsible_runtime_messages(runtime_messages)
 
-    # Capture the served forecast for accuracy tracking and log the view once per
-    # selection per browser session, so passive reruns don't re-fire writes,
-    # analytics, or the "already saved" notice on every interaction.
+    # Log the view once per selection per browser session, not on every rerun. The view
+    # never saves the forecast: only the warmup cron writes the record that gets scored.
     view_key = f"{selected_season}|{race_name}|{weather}|{prediction_checkpoint}"
     if _forecast_view_is_new(view_key):
         track_event(
@@ -946,15 +916,6 @@ def render_live_prediction_page(enable_logging: bool) -> None:
             is_sprint=is_sprint,
             weather=str(weather),
             season=int(selected_season),
-        )
-        _save_prediction_if_enabled(
-            enable_logging=enable_logging,
-            prediction_results=prediction_results,
-            is_sprint=is_sprint,
-            race_name=race_name,
-            weather=weather,
-            year=selected_season,
-            checkpoint_session_override=prediction_checkpoint or None,
         )
 
     _render_prediction_results(
@@ -1122,11 +1083,9 @@ def _render_accuracy_page_controls() -> tuple[int, bool]:
     )
     _set_selected_season(selected_season)
 
-    st.caption(
-        "Results refresh automatically after each session. Use repair only if the saved "
-        "data needs a forced rebuild."
-    )
-    refresh_requested = st.button(
+    st.caption("Results refresh automatically after each session.")
+    # Repair rewrites stored results and snapshots, so visitors never get the button.
+    refresh_requested = admin_access_granted() and st.button(
         "Repair Accuracy Data",
         type="secondary",
         width="stretch",

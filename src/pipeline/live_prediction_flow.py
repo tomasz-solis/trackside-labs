@@ -135,35 +135,6 @@ def _cached_prediction_matches_persisted(
     return cached_updated_at == persisted_updated_at
 
 
-def save_prediction_if_enabled_core(
-    *,
-    enable_logging: bool,
-    prediction_results: PredictionResults,
-    is_sprint: bool,
-    race_name: str,
-    weather: str,
-    year: int,
-    detector_factory: Callable[[], Any],
-    prediction_logger_factory: Callable[[], Any],
-    st_module: Any,
-    checkpoint_session_override: str | None = None,
-) -> None:
-    """Save the shown prediction for later accuracy tracking."""
-    _prediction_checkpointing.save_prediction_if_enabled_core(
-        enable_logging=enable_logging,
-        prediction_results=prediction_results,
-        is_sprint=is_sprint,
-        race_name=race_name,
-        weather=weather,
-        year=year,
-        detector_factory=detector_factory,
-        prediction_logger_factory=prediction_logger_factory,
-        st_module=st_module,
-        checkpoint_session_override=checkpoint_session_override,
-        logger=logger,
-    )
-
-
 def prediction_payload_for_session(
     *,
     prediction_results: PredictionResults,

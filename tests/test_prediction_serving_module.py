@@ -137,7 +137,13 @@ def test_load_served_prediction_bundle_fails_closed_when_nothing_is_available():
         )
 
 
-def test_load_served_prediction_bundle_serves_latest_when_artifact_hash_differs():
+@pytest.mark.parametrize(
+    ("latest_session", "expected_requests"),
+    [("FP2", ["local_hash_that_differs"]), ("R", [])],
+)
+def test_load_served_prediction_bundle_serves_latest_when_artifact_hash_differs(
+    latest_session, expected_requests
+):
     notifications: list[str] = []
     seen_calls: list[dict] = []
     requested: list[str] = []
@@ -151,7 +157,10 @@ def test_load_served_prediction_bundle_serves_latest_when_artifact_hash_differs(
         weather="dry",
         year=2026,
         is_sprint=False,
-        boundary_refresh={"boundary_signature": "stable_sig", "latest_elapsed_session": "FP2"},
+        boundary_refresh={
+            "boundary_signature": "stable_sig",
+            "latest_elapsed_session": latest_session,
+        },
         session_detector=object(),
         precompute_settings={"horizon_races": 3},
         get_artifact_versions_fn=lambda year=2026: {"k": (1, "ts")},
@@ -178,5 +187,6 @@ def test_load_served_prediction_bundle_serves_latest_when_artifact_hash_differs(
     # Fallback keeps the checkpoint exact, only relaxes the model version.
     assert seen_calls and seen_calls[0]["boundary_signature"] == "stable_sig"
     assert any("latest available forecast" in note for note in notifications)
-    # Nothing is warmed for this hash, so the cron is asked to build it.
-    assert requested == ["local_hash_that_differs"]
+    # Nothing is warmed for this hash, so the cron is asked to build it, unless the race
+    # is over: the cron never builds a finished race.
+    assert requested == expected_requests

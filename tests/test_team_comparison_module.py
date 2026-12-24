@@ -2950,3 +2950,35 @@ def test_development_race_ticks_labels_one_tick_per_race():
 
 def test_development_race_ticks_empty_frame_is_safe():
     assert team_comparison._development_race_ticks(pd.DataFrame(), []) == ([], [])
+
+
+@pytest.mark.parametrize("is_admin", [True, False])
+def test_development_history_sync_button_is_admin_only(patcher, is_admin):
+    """A visitor never gets the button that writes snapshots, even with every button clicked."""
+    syncs: list[int] = []
+    st_module = team_comparison.st
+    for name in ("subheader", "caption", "info", "success", "rerun"):
+        patcher.setattr(st_module, name, lambda *_args, **_kwargs: None)
+    patcher.setattr(st_module, "button", lambda *_args, **_kwargs: True)
+    patcher.setattr(team_comparison, "admin_access_granted", lambda: is_admin)
+    patcher.setattr(
+        team_comparison,
+        "_run_characteristics_season_sync",
+        lambda year, _payload: syncs.append(year) or {"loaded_sessions": []},
+    )
+
+    class _History:
+        def __call__(self, *_args):
+            return []
+
+        def clear(self):
+            return None
+
+    patcher.setattr(team_comparison, "_load_team_snapshot_history", _History())
+    patcher.setattr(team_comparison, "_snapshot_history_cache_token", lambda _year: "")
+
+    team_comparison._render_development_history_section(
+        2026, ["Ferrari"], "balanced", {}, pd.DataFrame()
+    )
+
+    assert syncs == ([2026] if is_admin else [])

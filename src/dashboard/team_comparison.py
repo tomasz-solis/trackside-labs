@@ -10,6 +10,7 @@ import pandas as pd
 import streamlit as st
 
 from src.dashboard import team_comparison_fallbacks, team_radar, team_snapshot_history
+from src.dashboard.grid_penalty_admin import admin_access_granted
 from src.persistence.artifact_store import ArtifactStore
 from src.persistence.config import should_read_db_first
 from src.utils import config_loader
@@ -405,13 +406,13 @@ def _render_development_history_section(
     st.subheader("Relative Performance Over Time")
 
     st.caption(
-        "Sync rebuilds the session history from cached data. It does not change the live "
-        "forecast. The chart runs through testing, practice, sprint, qualifying and race "
-        "sessions in order."
+        "The chart runs through testing, practice, sprint, qualifying and race sessions in order."
     )
-    if st.button(
+    # Sync writes snapshots to the store, so visitors never get the button.
+    if admin_access_granted() and st.button(
         "Sync Car Stats From Cache",
         key=f"snapshot_season_sync_{year}",
+        help="Rebuilds the session history from cached data. The live forecast does not change.",
     ):
         try:
             summary = _run_characteristics_season_sync(year, characteristics_payload)
@@ -426,7 +427,7 @@ def _render_development_history_section(
 
     snapshots = _load_team_snapshot_history(year, _snapshot_history_cache_token(year))
     if not snapshots:
-        st.info("No session snapshot history yet. Use the sync button to build it from cache.")
+        st.info("No session snapshot history yet.")
         return
 
     history_df = history_df[history_df["Team"].isin(selected_teams)].copy()

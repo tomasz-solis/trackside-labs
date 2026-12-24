@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pandas as pd
+import pytest
 
 from src.dashboard import pages, team_comparison
 
@@ -516,231 +517,8 @@ def test_build_runtime_messages_suppresses_2026_reset_warning_after_three_races(
     assert any("Sprint weekend: sprint qualifying" in text for text in texts)
 
 
-def test_save_prediction_if_enabled_saves_new_session(patcher):
-    saved_payload: dict = {}
-    info_messages: list[str] = []
-
-    class _Detector:
-        def get_latest_completed_session(self, year: int, race_name: str, is_sprint: bool):
-            assert year == 2026
-            assert race_name == "Australian Grand Prix"
-            assert is_sprint is False
-            return "FP3"
-
-    class _Logger:
-        def has_prediction_for_session(self, year: int, race_name: str, session_name: str):
-            assert (year, race_name, session_name) == (2026, "Australian Grand Prix", "FP3")
-            return False
-
-        def save_prediction(self, **kwargs):
-            saved_payload.update(kwargs)
-
-    patcher.setattr("src.utils.session_detector.SessionDetector", _Detector)
-    patcher.setattr("src.utils.prediction_logger.PredictionLogger", _Logger)
-    patcher.setattr(pages.st, "info", lambda message: info_messages.append(str(message)))
-    patcher.setattr(pages.st, "warning", lambda _message: None)
-
-    pages._save_prediction_if_enabled(
-        enable_logging=True,
-        prediction_results={
-            "qualifying": {"grid": [{"driver": "VER", "team": "Red Bull Racing", "position": 1}]},
-            "race": {"finish_order": [{"driver": "VER", "team": "Red Bull Racing", "position": 1}]},
-        },
-        is_sprint=False,
-        race_name="Australian Grand Prix",
-        weather="dry",
-        year=2026,
-    )
-
-    assert saved_payload["year"] == 2026
-    assert saved_payload["race_name"] == "Australian Grand Prix"
-    assert saved_payload["session_name"] == "FP3"
-    assert saved_payload["weather"] == "dry"
-    assert "Prediction saved for accuracy tracking (checkpoint FP3)" in info_messages
-
-
-def test_save_prediction_if_enabled_persists_checkpoint_summary_when_store_available(patcher):
-    info_messages: list[str] = []
-    checkpoint_saves: list[dict] = []
-
-    class _Detector:
-        def get_latest_completed_session(self, year: int, race_name: str, is_sprint: bool):
-            assert (year, race_name, is_sprint) == (2026, "Australian Grand Prix", False)
-            return "FP2"
-
-    class _ArtifactStore:
-        def save_artifact(self, **kwargs):
-            checkpoint_saves.append(kwargs)
-
-    class _Logger:
-        def __init__(self):
-            self.artifact_store = _ArtifactStore()
-
-        def has_prediction_for_session(self, year: int, race_name: str, session_name: str):
-            assert (year, race_name, session_name) == (2026, "Australian Grand Prix", "FP2")
-            return False
-
-        def save_prediction(self, **kwargs):
-            assert kwargs["session_name"] == "FP2"
-
-    patcher.setattr("src.utils.session_detector.SessionDetector", _Detector)
-    patcher.setattr("src.utils.prediction_logger.PredictionLogger", _Logger)
-    patcher.setattr(pages.st, "info", lambda message: info_messages.append(str(message)))
-    patcher.setattr(pages.st, "warning", lambda _message: None)
-
-    pages._save_prediction_if_enabled(
-        enable_logging=True,
-        prediction_results={
-            "qualifying": {
-                "grid_source": "PREDICTED",
-                "data_source": "Short-stint blend",
-                "grid": [
-                    {"driver": "VER", "team": "Red Bull Racing", "position": 1, "confidence": 61.0}
-                ],
-            },
-            "race": {
-                "grid_source": "PREDICTED",
-                "finish_order": [
-                    {"driver": "VER", "team": "Red Bull Racing", "position": 1, "confidence": 58.0}
-                ],
-            },
-        },
-        is_sprint=False,
-        race_name="Australian Grand Prix",
-        weather="dry",
-        year=2026,
-    )
-
-    assert len(checkpoint_saves) == 1
-    assert checkpoint_saves[0]["artifact_type"] == "prediction_checkpoint"
-    assert checkpoint_saves[0]["artifact_key"] == "2026::Australian Grand Prix::FP2"
-    payload = checkpoint_saves[0]["data"]
-    assert payload["metadata"]["session_name"] == "FP2"
-    assert payload["qualifying"]["mean_confidence"] == 61.0
-    assert payload["race"]["mean_confidence"] == 58.0
-    assert "Prediction saved for accuracy tracking (checkpoint FP2)" in info_messages
-
-
-def test_save_prediction_if_enabled_reports_existing_prediction(patcher):
-    info_messages: list[str] = []
-
-    class _Detector:
-        def get_latest_completed_session(self, year: int, race_name: str, is_sprint: bool):
-            return "SQ"
-
-    class _Logger:
-        def has_prediction_for_session(self, year: int, race_name: str, session_name: str):
-            return True
-
-        def save_prediction(self, **_kwargs):
-            raise AssertionError("save should not be called")
-
-    patcher.setattr("src.utils.session_detector.SessionDetector", _Detector)
-    patcher.setattr("src.utils.prediction_logger.PredictionLogger", _Logger)
-    patcher.setattr(pages.st, "info", lambda message: info_messages.append(str(message)))
-
-    pages._save_prediction_if_enabled(
-        enable_logging=True,
-        prediction_results={
-            "main_quali": {"grid": []},
-            "main_race": {"finish_order": []},
-        },
-        is_sprint=True,
-        race_name="Chinese Grand Prix",
-        weather="dry",
-        year=2026,
-    )
-
-    assert "Prediction for SQ already saved (max 1 per session)" in info_messages
-
-
-def test_save_prediction_if_enabled_uses_checkpoint_override(patcher):
-    info_messages: list[str] = []
-    saved_payload: dict = {}
-
-    class _Detector:
-        def get_latest_completed_session(self, year: int, race_name: str, is_sprint: bool):
-            assert (year, race_name, is_sprint) == (2026, "Chinese Grand Prix", True)
-            return "SQ"
-
-    class _Logger:
-        def has_prediction_for_session(self, year: int, race_name: str, session_name: str):
-            assert (year, race_name, session_name) == (2026, "Chinese Grand Prix", "FP1")
-            return False
-
-        def save_prediction(self, **kwargs):
-            saved_payload.update(kwargs)
-
-    patcher.setattr("src.utils.session_detector.SessionDetector", _Detector)
-    patcher.setattr("src.utils.prediction_logger.PredictionLogger", _Logger)
-    patcher.setattr(pages.st, "info", lambda message: info_messages.append(str(message)))
-    patcher.setattr(pages.st, "warning", lambda _message: None)
-
-    pages._save_prediction_if_enabled(
-        enable_logging=True,
-        prediction_results={
-            "sprint_quali": {"grid": [{"position": 1, "driver": "VER", "team": "Red Bull Racing"}]},
-            "sprint_race": {
-                "finish_order": [{"position": 1, "driver": "VER", "team": "Red Bull Racing"}]
-            },
-            "main_quali": {"grid": [{"position": 1, "driver": "VER", "team": "Red Bull Racing"}]},
-            "main_race": {
-                "finish_order": [{"position": 1, "driver": "VER", "team": "Red Bull Racing"}]
-            },
-        },
-        is_sprint=True,
-        race_name="Chinese Grand Prix",
-        weather="dry",
-        year=2026,
-        checkpoint_session_override="FP1",
-    )
-
-    assert saved_payload["session_name"] == "FP1"
-    assert "Prediction saved for accuracy tracking (checkpoint FP1)" in info_messages
-
-
-def test_save_prediction_if_enabled_handles_no_completed_sessions(patcher):
-    info_messages: list[str] = []
-    saved_payload: dict = {}
-
-    class _Detector:
-        def get_latest_completed_session(self, year: int, race_name: str, is_sprint: bool):
-            return None
-
-    class _Logger:
-        def has_prediction_for_session(self, year: int, race_name: str, session_name: str):
-            assert (year, race_name, session_name) == (2026, "Australian Grand Prix", "PRE")
-            return False
-
-        def save_prediction(self, **kwargs):
-            saved_payload.update(kwargs)
-
-    patcher.setattr("src.utils.session_detector.SessionDetector", _Detector)
-    patcher.setattr("src.utils.prediction_logger.PredictionLogger", _Logger)
-    patcher.setattr(pages.st, "info", lambda message: info_messages.append(str(message)))
-    patcher.setattr(pages.st, "warning", lambda _message: None)
-
-    pages._save_prediction_if_enabled(
-        enable_logging=True,
-        prediction_results={
-            "qualifying": {"grid": [{"position": 1, "driver": "VER", "team": "Red Bull"}]},
-            "race": {"finish_order": [{"position": 1, "driver": "VER", "team": "Red Bull"}]},
-        },
-        is_sprint=False,
-        race_name="Australian Grand Prix",
-        weather="dry",
-        year=2026,
-    )
-
-    assert saved_payload["session_name"] == "PRE"
-    assert set(saved_payload["target_predictions"]) == {
-        "main_qualifying",
-        "grand_prix_race",
-    }
-    assert "Prediction saved for accuracy tracking (checkpoint PRE)" in info_messages[0]
-
-
-def test_render_accuracy_page_controls_uses_secondary_repair_button(patcher):
+@pytest.mark.parametrize("is_admin", [True, False])
+def test_render_accuracy_page_controls_shows_repair_button_to_admin_only(patcher, is_admin):
     button_calls: list[dict[str, object]] = []
     captions: list[str] = []
 
@@ -753,28 +531,26 @@ def test_render_accuracy_page_controls_uses_secondary_repair_button(patcher):
         lambda label, options, index=0, **_kwargs: options[index],
     )
     patcher.setattr(pages.st, "caption", lambda message: captions.append(str(message)))
+    # Every button is "clicked": only the missing button keeps a visitor out.
     patcher.setattr(
         pages.st,
         "button",
-        lambda label, **kwargs: (button_calls.append({"label": label, **kwargs}), False)[1],
+        lambda label, **kwargs: (button_calls.append({"label": label, **kwargs}), True)[1],
     )
+    patcher.setattr(pages, "admin_access_granted", lambda: is_admin)
 
     selected_season, refresh_requested = pages._render_accuracy_page_controls()
 
     assert selected_season == 2026
-    assert refresh_requested is False
-    assert button_calls == [
-        {
-            "label": "Repair Accuracy Data",
-            "type": "secondary",
-            "width": "stretch",
-            "help": "Reattach results and rebuild accuracy for all saved forecasts, once.",
-        }
-    ]
-    assert captions == [
-        "Results refresh automatically after each session. Use repair only if the saved "
-        "data needs a forced rebuild."
-    ]
+    assert refresh_requested is is_admin
+    repair_button = {
+        "label": "Repair Accuracy Data",
+        "type": "secondary",
+        "width": "stretch",
+        "help": "Reattach results and rebuild accuracy for all saved forecasts, once.",
+    }
+    assert button_calls == ([repair_button] if is_admin else [])
+    assert captions == ["Results refresh automatically after each session."]
 
 
 def test_render_prediction_results_routes_normal_weekend(patcher):
@@ -1170,6 +946,7 @@ def test_render_prediction_accuracy_page_refreshes_actuals_only_when_requested(p
     patcher.setattr(pages.st, "success", lambda message: success_messages.append(str(message)))
     patcher.setattr(pages.st, "caption", lambda message: captions.append(str(message)))
     patcher.setattr(pages.st, "button", lambda label, **_kwargs: label == "Repair Accuracy Data")
+    patcher.setattr(pages, "admin_access_granted", lambda: True)
 
     class _Pipeline:
         def __init__(self, year: int = 2026, *, reconcile_actuals_on_load: bool = False):
@@ -1207,7 +984,7 @@ def test_render_prediction_accuracy_page_refreshes_actuals_only_when_requested(p
     assert "Reconciled actuals for 2 saved prediction(s)." in captions
 
 
-def test_render_live_prediction_page_passes_selected_season_to_pipeline_and_save(patcher):
+def test_render_live_prediction_page_serves_selected_season_without_saving(patcher):
     _stub_page_streamlit(patcher)
 
     selected_years: dict[str, int] = {}
@@ -1261,25 +1038,31 @@ def test_render_live_prediction_page_passes_selected_season_to_pipeline_and_save
             },
         )[1],
     )
+    # A visitor picks the weather, so a view must never write the record that gets scored.
+    saves: list[str] = []
+
+    class _Logger:
+        def has_prediction_for_session(self, *_args):
+            return False
+
+        def save_prediction(self, **_kwargs):
+            saves.append("prediction")
+
+    patcher.setattr("src.utils.prediction_logger.PredictionLogger", _Logger)
     patcher.setattr(
-        pages,
-        "_save_prediction_if_enabled",
-        lambda **kwargs: (
-            selected_years.__setitem__("save", kwargs["year"]),
-            selected_years.__setitem__(
-                "checkpoint",
-                str(kwargs.get("checkpoint_session_override") or ""),
-            ),
-        ),
+        "src.persistence.artifact_store.ArtifactStore.save_artifact",
+        lambda *_args, **_kwargs: saves.append("artifact"),
     )
+    viewed: list[str] = []
+    patcher.setattr(pages, "track_event", lambda name, **_kwargs: viewed.append(name))
     patcher.setattr(pages, "_render_prediction_results", lambda *_args, **_kwargs: None)
 
-    pages.render_live_prediction_page(enable_logging=False)
+    pages.render_live_prediction_page(enable_logging=True)
 
     assert error_messages == []
     assert selected_years["pipeline"] == 2027
-    assert selected_years["save"] == 2027
-    assert selected_years["checkpoint"] == "FP2"
+    assert "forecast_viewed" in viewed
+    assert saves == []
 
 
 def test_render_live_prediction_page_uses_filtered_precompute_race_options(patcher):
@@ -1341,7 +1124,6 @@ def test_render_live_prediction_page_uses_filtered_precompute_race_options(patch
             },
         )[1],
     )
-    patcher.setattr(pages, "_save_prediction_if_enabled", lambda **kwargs: None)
     patcher.setattr(pages, "_render_prediction_results", lambda *_args, **_kwargs: None)
 
     pages.render_live_prediction_page(enable_logging=False)

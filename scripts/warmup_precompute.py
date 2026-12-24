@@ -144,7 +144,11 @@ def _log_verbose_summary(summary: dict) -> None:
 
 
 def main() -> int:
-    """Program entrypoint for warmup precompute scheduler runs."""
+    """Run one warmup cycle.
+
+    Returns 0 when nothing failed, 1 when any part of the run failed, and 2 for a wrong
+    storage setup or an unverified DB write.
+    """
     args = _build_parser().parse_args()
     storage_mode = get_storage_mode()
     db_backed_mode = _is_db_backed_mode()
@@ -183,6 +187,11 @@ def main() -> int:
                     verification_warnings,
                 )
                 return 2
+        errors = summary_payload.get("errors")
+        if errors:
+            # Everything that worked is saved. The exit code makes Render show the failure.
+            logger.error("Warmup finished with errors: %s", errors)
+            return 1
         return 0
     except Exception as exc:
         logger.exception("Warmup precompute failed unexpectedly: %s", exc)

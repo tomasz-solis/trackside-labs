@@ -410,61 +410,193 @@ def test_run_warmup_precompute_cycle_learns_completed_races_before_hashing(patch
     assert saved_prediction_hashes == ["artifact_hash_v8"]
 
 
-def test_run_warmup_precompute_cycle_waits_when_race_learning_is_pending(patcher):
-    """Warmup should not publish next-race PRE if completed-race learning failed."""
-    fixed_now = datetime(2026, 6, 15, 9, 0, tzinfo=UTC)
+def _stub_cycle(patcher, *, targets, context=None, **settings):
+    """Stub one warmup cycle down to its control flow, with nothing stored yet."""
     patcher.setattr(warmup, "should_write_to_db", lambda: False)
     patcher.setattr(
         warmup,
         "get_prediction_precompute_config",
-        lambda: {
-            "enabled": True,
-            "horizon_races": 1,
-            "weather_scenarios": ["dry"],
-            "max_file_entries": 2048,
-            "learn_completed_races_before_warmup": True,
-        },
+        lambda: {"horizon_races": 3, "weather_scenarios": ["dry"], **settings},
     )
-    patcher.setattr(
-        warmup,
-        "_resolve_warmup_targets",
-        lambda year, now_utc, horizon_races: warmup.WarmupTargets(
-            anchor_race_name="Austrian Grand Prix",
-            anchor_is_sprint=False,
-            target_races=("Austrian Grand Prix",),
-        ),
-    )
+    patcher.setattr(warmup, "_resolve_warmup_targets", lambda year, now_utc, horizon_races: targets)
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="PRE",
-            expected_checkpoint="PRE",
-            latest_ready_checkpoint="PRE",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature="sig_pre",
+        lambda **kwargs: (
+            context or warmup.CheckpointContext("PRE", "PRE", "PRE", True, "ready", "sig_pre")
         ),
     )
+    patcher.setattr(warmup, "is_sprint_weekend", lambda year, race_name: False)
+    patcher.setattr(warmup, "_stage_seed_season", lambda ctx: None)
+    patcher.setattr(warmup, "_refresh_anchor_practice_characteristics", lambda **kwargs: {})
+    patcher.setattr(warmup, "get_artifact_versions", lambda year=2026: {"k": (1, "ts")})
+    patcher.setattr(warmup, "compute_artifact_hash", lambda artifact_versions: "artifact_hash")
+    patcher.setattr(warmup, "_load_predictor", lambda artifact_versions, year: object())
+    patcher.setattr(warmup, "build_checkpoint_overlay_predictor", lambda **kwargs: object())
+    patcher.setattr(warmup, "load_precomputed_base_features", lambda **kwargs: {"timing": {}})
+    patcher.setattr(warmup, "load_precomputed_prediction", lambda **kwargs: None)
+    patcher.setattr(warmup, "compute_weather_predictions", lambda *args, **kwargs: {})
+    patcher.setattr(warmup, "save_precomputed_prediction", lambda **kwargs: None)
+    patcher.setattr(warmup, "save_precompute_horizon_index", lambda **kwargs: None)
+    patcher.setattr(warmup, "_save_warmup_prediction_to_logger", lambda **kwargs: None)
+
+
+_AUSTRIA = warmup.WarmupTargets("Austrian Grand Prix", False, ("Austrian Grand Prix",))
+
+
+def test_a_race_that_cannot_be_learned_does_not_stop_the_forecasts(patcher):
+    """One bad race used to return not_ready for every forecast, on a green run."""
+    _stub_cycle(patcher, targets=_AUSTRIA, learn_completed_races_before_warmup=True)
     patcher.setattr(
         "src.utils.auto_updater.needs_update", lambda year=2026: (True, ["Barcelona Grand Prix"])
     )
+    patcher.setattr("src.utils.auto_updater.auto_update_from_races", lambda **kwargs: 0)
+
+    result = warmup.run_warmup_precompute_cycle(
+        2026, now_utc=datetime(2026, 6, 15, 9, 0, tzinfo=UTC)
+    )
+
+    assert result.ready_races == ["Austrian Grand Prix"]
+    assert result.predictions_generated == 1
+    assert result.race_learning_pending == ["Barcelona Grand Prix"]
+    assert result.status == "partial_success"
+    assert any("Barcelona Grand Prix" in error for error in result.errors)
+
+
+def test_a_later_race_at_an_unknown_circuit_is_skipped_alone(patcher):
+    targets = warmup.WarmupTargets(
+        "Austrian Grand Prix", False, ("Austrian Grand Prix", "Kyalami Grand Prix")
+    )
+    _stub_cycle(patcher, targets=targets)
+
+    result = warmup.run_warmup_precompute_cycle(
+        2026, now_utc=datetime(2026, 6, 15, 9, 0, tzinfo=UTC)
+    )
+
+    assert result.ready_races == ["Austrian Grand Prix"]
+    assert result.status == "partial_success"
+    assert any(error.startswith("Kyalami Grand Prix [circuit]") for error in result.errors)
+
+
+@pytest.mark.parametrize("learned", [1, 0])
+def test_a_late_last_race_is_learned_after_the_season(patcher, learned):
+    """With no race left the run returned before learning, so a late result was never used."""
+    _stub_cycle(patcher, targets=None, learn_completed_races_before_warmup=True)
+    calls: list[str] = []
+    patcher.setattr(
+        "src.utils.auto_updater.needs_update",
+        lambda year=2026: (bool(learned), ["Abu Dhabi Grand Prix"][:learned]),
+    )
     patcher.setattr(
         "src.utils.auto_updater.auto_update_from_races",
-        lambda races_to_update=None, year=2026, progress_callback=None: 0,
+        lambda races_to_update, year: calls.append(races_to_update[0]) or 1,
     )
+    for stage in ("team_race_pace", "team_strength_mapping", "car_track_traits"):
+        patcher.setattr(
+            warmup, f"_stage_refresh_{stage}", lambda ctx, stage=stage: calls.append(stage)
+        )
+
+    result = warmup.run_warmup_precompute_cycle(2026, now_utc=datetime(2026, 12, 8, tzinfo=UTC))
+
+    assert result.reason == "no_upcoming_races"
+    if learned:
+        assert result.status == "success"
+        assert calls == [
+            "Abu Dhabi Grand Prix",
+            "team_race_pace",
+            "team_strength_mapping",
+            "car_track_traits",
+        ]
+    else:
+        assert result.status == "nothing_to_do"
+        assert calls == []
+
+
+def test_an_unreachable_or_empty_calendar_is_not_a_finished_season(patcher):
+    def resolve(schedule):
+        patcher.setattr(warmup.fastf1, "get_event_schedule", schedule)
+        return warmup._resolve_warmup_targets(
+            2026, now_utc=datetime(2026, 12, 20, tzinfo=UTC), horizon_races=1
+        )
+
+    def unreachable(year):
+        raise ValueError("Failed to load any schedule data.")
+
+    past = pd.DataFrame(
+        {
+            "EventName": ["Abu Dhabi Grand Prix"],
+            "EventFormat": ["conventional"],
+            "EventDate": [datetime(2026, 12, 6, tzinfo=UTC)],
+        }
+    )
+    with pytest.raises(ValueError, match="schedule data"):
+        resolve(unreachable)
+    with pytest.raises(RuntimeError, match="no dated races"):
+        resolve(lambda year: past.iloc[:0])
+    assert resolve(lambda year: past) is None
+
+
+@pytest.mark.parametrize(("hours", "reason"), [(3, "FP1_not_ready"), (4, "FP1_overdue")])
+def test_session_data_is_overdue_four_hours_after_the_start(patcher, hours, reason):
+    start = datetime(2026, 6, 26, 11, 30, tzinfo=UTC)
     patcher.setattr(
         warmup,
-        "get_artifact_versions",
-        lambda year=2026: (_ for _ in ()).throw(AssertionError("Should not hash stale artifacts")),
+        "build_event_boundary_snapshot",
+        lambda **kwargs: {
+            "has_schedule_data": True,
+            "session_schedule": {"FP1": start.isoformat()},
+            "session_completion": {"FP1": False},
+        },
+    )
+    patcher.setattr(warmup, "boundary_signature", lambda snapshot: "sig")
+
+    context = warmup._resolve_checkpoint_context(
+        year=2026,
+        race_name="Austrian Grand Prix",
+        is_sprint=False,
+        now_utc=start + timedelta(hours=hours),
+        session_detector=object(),
     )
 
-    result = warmup.run_warmup_precompute_cycle(2026, now_utc=fixed_now)
+    assert (context.checkpoint_ready, context.reason) == (False, reason)
 
-    assert result.status == "not_ready"
-    assert result.reason == "race_learning_pending"
-    assert result.race_learning_updated == 0
-    assert result.race_learning_pending == ["Barcelona Grand Prix"]
+
+@pytest.mark.parametrize(
+    ("reason", "status"),
+    [
+        ("FP1_not_ready", "not_ready"),
+        ("FP1_overdue", "partial_success"),
+        ("schedule_unavailable", "partial_success"),
+    ],
+)
+def test_waiting_for_a_session_is_normal_until_its_data_is_overdue(patcher, reason, status):
+    context = warmup.CheckpointContext("FP1", "FP1", "PRE", False, reason, "sig")
+    _stub_cycle(patcher, targets=_AUSTRIA, context=context)
+    patcher.setattr(warmup, "_record_not_ready_status", lambda **kwargs: None)
+
+    result = warmup.run_warmup_precompute_cycle(2026, now_utc=datetime(2026, 6, 26, tzinfo=UTC))
+
+    assert result.status == status
+    assert bool(result.errors) is (status == "partial_success")
+
+
+def test_a_lost_forecast_save_is_reported(patcher):
+    """No page view saves the forecast any more, so the run must say when its save fails."""
+    _stub_cycle(patcher, targets=_AUSTRIA)
+
+    def save_fails(**kwargs):
+        raise RuntimeError("store down")
+
+    patcher.setattr(warmup, "_save_warmup_prediction_to_logger", save_fails)
+    patcher.setattr(warmup, "record_served_forecast", lambda **kwargs: "table missing")
+
+    result = warmup.run_warmup_precompute_cycle(2026, now_utc=datetime(2026, 6, 15, tzinfo=UTC))
+
+    assert result.ready_races == ["Austrian Grand Prix"]
+    assert result.errors == [
+        "Austrian Grand Prix [dry] forecast record: table missing",
+        "Austrian Grand Prix [dry] accuracy save: store down",
+    ]
 
 
 def test_run_warmup_precompute_cycle_reconciles_accuracy_when_enabled(patcher):
@@ -1700,7 +1832,7 @@ def test_warmup_lock_is_taken_over_only_from_an_earlier_cron_run(
 
     patcher.setattr(warmup, "RuntimeStateStore", _Store)
     patcher.setattr(warmup, "should_write_to_db", lambda: True)
-    patcher.setattr(warmup, "_validate_target_circuits", lambda races, year: None)
+    patcher.setattr(warmup, "_validate_target_circuits", lambda races, year: {})
     patcher.setattr(
         warmup,
         "get_prediction_precompute_config",

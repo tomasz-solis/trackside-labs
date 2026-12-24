@@ -295,6 +295,28 @@ def test_warmup_main_installs_the_fastf1_archive_guard_before_the_cycle(monkeypa
     assert order == ["guard", "cycle"]
 
 
+@pytest.mark.parametrize(
+    ("summary", "exit_code"),
+    [
+        ({"status": "success", "errors": []}, 0),
+        ({"status": "not_ready", "errors": []}, 0),
+        ({"status": "partial_success", "errors": ["race_learning: not learned"]}, 1),
+    ],
+)
+def test_warmup_exits_nonzero_only_when_something_failed(monkeypatch, summary, exit_code):
+    """Render shows a run as failed by its exit code; partial_success used to exit 0."""
+    module = _load_module("warmup_exit_code_script", "scripts/warmup_precompute.py")
+    monkeypatch.setattr(module, "install_archive_guard", lambda: None)
+    monkeypatch.setattr(
+        module,
+        "run_warmup_precompute_cycle",
+        lambda **_kw: SimpleNamespace(to_dict=lambda: summary),
+    )
+    monkeypatch.setattr(sys, "argv", ["warmup_precompute.py", "--year", "2026"])
+
+    assert module.main() == exit_code
+
+
 @pytest.mark.parametrize("use_equals_form", [False, True])
 def test_warmup_preload_env_file_from_argv(tmp_path, monkeypatch, use_equals_form: bool):
     """The pre-import preloader handles both `--env-file X` and `--env-file=X`."""

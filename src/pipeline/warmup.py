@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -68,6 +70,8 @@ _NOT_READY_STATUS_NAMESPACE = "prediction_precompute_not_ready"
 # A race counts as finished this long after its scheduled start.
 _RACE_FINISH_BUFFER = timedelta(hours=4)
 _NOT_READY_MIN_WRITE_INTERVAL = timedelta(minutes=45)
+# Waiting for a session is normal this long after its start; later its data is missing.
+_SESSION_DATA_GRACE = timedelta(hours=4)
 _STATE_NAMESPACE_PRECOMPUTED_PREDICTIONS = "precomputed_predictions"
 _STATE_NAMESPACE_PRECOMPUTED_BASE_FEATURES = "precomputed_prediction_base_features"
 _STATE_NAMESPACE_PRECOMPUTE_HORIZON_INDEX = "prediction_precompute_horizon_index"
@@ -240,12 +244,12 @@ def _normalize_weather_scenarios(raw_weather: Any) -> list[str]:
 def _resolve_warmup_targets(
     year: int, *, now_utc: datetime, horizon_races: int
 ) -> WarmupTargets | None:
-    """Find anchor race and horizon races from the current race-window schedule."""
-    try:
-        schedule = fastf1.get_event_schedule(year)
-    except _WARMUP_ERRORS as exc:
-        logger.warning("Could not load FastF1 schedule for warmup (%s): %s", year, exc)
-        return None
+    """Find anchor race and horizon races from the current race-window schedule.
+
+    Returns ``None`` when every race of the season is over. Raises when the calendar is
+    unreachable or empty: that run knows nothing, so it must not look like a finished season.
+    """
+    schedule = fastf1.get_event_schedule(year)
 
     events: list[tuple[str, str, datetime]] = []
     for _, event in schedule.iterrows():
@@ -259,7 +263,7 @@ def _resolve_warmup_targets(
         events.append((event_name, event_format, event_cutoff))
 
     if not events:
-        return None
+        raise RuntimeError(f"FastF1 has no dated races for {year}")
 
     anchor_index: int | None = None
     for index, (_, _, event_cutoff) in enumerate(events):
@@ -343,12 +347,16 @@ def _resolve_checkpoint_context(
     for checkpoint, session_name in _checkpoint_sessions(is_sprint):
         is_completed = bool(session_completion.get(session_name, False))
         if not is_completed:
+            session_start = _parse_schedule_datetime(
+                snapshot.get("session_schedule", {}).get(session_name, "")
+            )
+            overdue = session_start is not None and now_utc >= session_start + _SESSION_DATA_GRACE
             return CheckpointContext(
                 checkpoint=expected_checkpoint,
                 expected_checkpoint=expected_checkpoint,
                 latest_ready_checkpoint=latest_ready,
                 checkpoint_ready=False,
-                reason=f"{session_name}_not_ready",
+                reason=f"{session_name}_{'overdue' if overdue else 'not_ready'}",
                 boundary_signature=current_boundary_signature,
             )
         latest_ready = checkpoint
@@ -669,6 +677,7 @@ class _WarmupRunState:
     predictor: Any = None
     race_boundaries: dict[str, str] = field(default_factory=dict)
     race_weather_coverage: dict[str, set[str]] = field(default_factory=dict)
+    unmapped_races: dict[str, str] = field(default_factory=dict)
     max_file_entries: int = 2048
 
 
@@ -718,10 +727,11 @@ def _stage_learn_completed_races(ctx: _WarmupRunState) -> None:
     except _WARMUP_ERRORS as exc:
         logger.warning("Could not re-check race-learning state after partial update: %s", exc)
 
+    # The forecasts go on without these races. Learning them later changes the artifact
+    # hash, so every forecast is then rebuilt.
     ctx.summary.race_learning_pending = remaining_races
     ctx.summary.errors.append(
-        "race_learning: "
-        f"updated {int(updated_count)} of {len(normalized_new_races)} completed race(s)"
+        f"race_learning: not learned, reason in the log above: {', '.join(remaining_races)}"
     )
 
 
@@ -778,7 +788,7 @@ def _stage_refresh_car_track_traits(ctx: _WarmupRunState) -> None:
         refresh_car_track_traits(
             ctx.year,
             get_completed_races(year=ctx.year),
-            upcoming_race=getattr(ctx.targets, "anchor_race_name", None),
+            upcoming_race=getattr(ctx.targets, "anchor_race_name", None) or None,
         )
     except _WARMUP_ERRORS as exc:
         logger.warning("Could not refresh car track traits: %s", exc)
@@ -972,6 +982,7 @@ def _process_weather_scenario(
     lazy_predictor: Any,
 ) -> None:
     """Generate or reuse one (race, weather) prediction and log it."""
+    record_error: str | None = None
     persisted = load_precomputed_prediction(
         year=ctx.year,
         race_name=target_race,
@@ -990,7 +1001,7 @@ def _process_weather_scenario(
         if not ctx.dry_run:
             # A record write that failed when this payload was computed gets another try
             # every run until the cutoff; an identical record is skipped by the writer.
-            record_served_forecast(
+            record_error = record_served_forecast(
                 year=ctx.year,
                 race_name=target_race,
                 checkpoint=target_checkpoint,
@@ -1029,7 +1040,7 @@ def _process_weather_scenario(
                 },
                 max_file_entries=ctx.max_file_entries,
             )
-            record_served_forecast(
+            record_error = record_served_forecast(
                 year=ctx.year,
                 race_name=target_race,
                 checkpoint=target_checkpoint,
@@ -1064,6 +1075,11 @@ def _process_weather_scenario(
             _alert_race_failed(target_race, target_checkpoint, error_message)
             return
 
+    if record_error:
+        ctx.summary.errors.append(
+            f"{target_race} [{target_weather}] forecast record: {record_error}"
+        )
+
     try:
         _save_warmup_prediction_to_logger(
             year=ctx.year,
@@ -1076,6 +1092,8 @@ def _process_weather_scenario(
             predictor=ctx.predictor,
         )
     except _WARMUP_ERRORS as exc:
+        # No other process saves this forecast for scoring, so a lost save is a failed run.
+        ctx.summary.errors.append(f"{target_race} [{target_weather}] accuracy save: {exc}")
         logger.warning(
             "Could not save warmup prediction to PredictionLogger for %s %s %s: %s",
             ctx.year,
@@ -1088,6 +1106,8 @@ def _process_weather_scenario(
 def _stage_compute_predictions(ctx: _WarmupRunState) -> None:
     """Stage 3: for each target race, build base features then generate per-weather predictions."""
     for target_race in ctx.summary.target_races:
+        if target_race in ctx.unmapped_races:
+            continue
         try:
             target_is_sprint = bool(is_sprint_weekend(ctx.year, target_race))
         except ValueError as exc:
@@ -1251,8 +1271,11 @@ def _stage_reconcile_completed_accuracy(ctx: _WarmupRunState) -> None:
     )
 
 
-def _validate_target_circuits(target_races: tuple[str, ...], year: int) -> None:
-    """Hard-fail the warmup if any target race cannot be mapped to a known circuit.
+def _validate_target_circuits(target_races: tuple[str, ...], year: int) -> dict[str, str]:
+    """Return the later target races that map to no known circuit, each with its reason.
+
+    The run skips those and goes on. An unmapped first race hard-fails the warmup, because
+    the whole run is anchored on it.
 
     Prevents an unrecognised or migrating GP name from being warmed with another
     circuit's characteristics; the circuit registry must be updated first. A schedule
@@ -1263,24 +1286,87 @@ def _validate_target_circuits(target_races: tuple[str, ...], year: int) -> None:
     from src.data.circuit_registry import is_registered_location
     from src.utils.schedule_location import location_for_race
 
-    unresolved: list[str] = []
+    unresolved: dict[str, str] = {}
     for race_name in target_races:
         name = str(race_name).strip()
         if not name:
             continue
         location = location_for_race(int(year), name)
         if location and not is_registered_location(location):
-            unresolved.append(f"{name}: schedule location {location!r} is not registered")
+            unresolved[name] = f"schedule location {location!r} is not registered"
             continue
         try:
             resolve_circuit(name, year=int(year), location=location)
         except CircuitResolutionError as exc:
-            unresolved.append(f"{name}: {exc}")
-    if unresolved:
+            unresolved[name] = str(exc)
+    if target_races and str(target_races[0]).strip() in unresolved:
         raise CircuitResolutionError(
             "Warmup aborted - unrecognised circuit(s). Register them in "
-            "src/data/circuit_registry.py, then re-run:\n  " + "\n  ".join(unresolved)
+            "src/data/circuit_registry.py, then re-run:\n  "
+            + "\n  ".join(f"{name}: {reason}" for name, reason in unresolved.items())
         )
+    return unresolved
+
+
+@contextmanager
+def _warmup_lock(year: int) -> Iterator[bool]:
+    """Hold the season's warmup lock; yields False when another worker has it."""
+    if not should_write_to_db():
+        yield True
+        return
+    lock_key = f"{_WARMUP_LOCK_KEY_PREFIX}::{int(year)}"
+    # Render runs one instance of a cron job at a time and cancels the old one, so a lock
+    # held by an earlier cron run belongs to a dead process. Other holders are respected.
+    on_render_cron = bool(os.environ.get("RENDER", "").strip())
+    lock_owner = (_RENDER_CRON_LOCK_PREFIX if on_render_cron else "") + uuid4().hex
+    state_store = RuntimeStateStore()
+    if on_render_cron:
+        acquired = state_store.take_over_lock(
+            lock_key,
+            lock_owner,
+            holder_prefix=_RENDER_CRON_LOCK_PREFIX,
+            ttl_seconds=_WARMUP_LOCK_TTL_SECONDS,
+        )
+    else:
+        acquired = state_store.acquire_lock(
+            lock_key, lock_owner, ttl_seconds=_WARMUP_LOCK_TTL_SECONDS
+        )
+    if not acquired:
+        logger.info("Warmup skipped: lock already held for key=%s", lock_key)
+        yield False
+        return
+    try:
+        yield True
+    finally:
+        try:
+            state_store.release_lock(lock_key, lock_owner)
+        except _WARMUP_ERRORS as exc:
+            logger.warning("Could not release warmup lock %s: %s", lock_key, exc)
+
+
+def _run_season_over_cycle(ctx: _WarmupRunState) -> WarmupSummary:
+    """Learn a late result and refresh accuracy once no race is left to forecast."""
+    summary = ctx.summary
+    summary.reason = "no_upcoming_races"
+    with _warmup_lock(ctx.year) as acquired:
+        if not acquired:
+            summary.status = "locked"
+            summary.reason = "another_worker_holds_lock"
+            return summary
+        _stage_learn_completed_races(ctx)
+        if summary.race_learning_updated:
+            _stage_refresh_team_race_pace(ctx)
+            _stage_refresh_team_strength_mapping(ctx)
+            _stage_refresh_car_track_traits(ctx)
+        _stage_reconcile_completed_accuracy(ctx)
+
+    if summary.errors:
+        summary.status = "partial_success"
+    elif not (
+        summary.race_learning_updated or summary.reconciled_actuals or summary.accuracy_snapshots
+    ):
+        summary.status = "nothing_to_do"
+    return summary
 
 
 def run_warmup_precompute_cycle(
@@ -1314,8 +1400,11 @@ def run_warmup_precompute_cycle(
        actuals and rebuild accuracy snapshots for recent races when enabled.
 
     Each stage reads and writes shared state through a ``_WarmupRunState``
-    instance. The lock is acquired before stage 1 and released in the finally
-    block regardless of outcome.
+    instance. ``_warmup_lock`` is held for all of them and released on any outcome.
+
+    Anything in ``summary.errors`` makes the status ``partial_success``, and the script then
+    exits nonzero. Waiting for a running session is not an error. With no race left, only
+    late learning and accuracy run.
     """
     run_now = now_utc or datetime.now(UTC)
     summary = WarmupSummary(year=int(year), status="success", dry_run=bool(dry_run))
@@ -1335,33 +1424,33 @@ def run_warmup_precompute_cycle(
     summary.weather_scenarios = list(weather_scenarios)
 
     targets = _resolve_warmup_targets(int(year), now_utc=run_now, horizon_races=horizon_races)
+    detector = SessionDetector()
     if targets is None:
-        summary.reason = "no_upcoming_races"
-        detector = SessionDetector()
-        _reconcile_completed_accuracy_for_summary(
-            year=int(year),
-            settings=settings,
-            detector=detector,
-            summary=summary,
-            dry_run=bool(dry_run),
+        return _run_season_over_cycle(
+            _WarmupRunState(
+                year=int(year),
+                run_now=run_now,
+                dry_run=bool(dry_run),
+                db_verification_enabled=db_verification_enabled,
+                settings=settings,
+                weather_scenarios=weather_scenarios,
+                targets=WarmupTargets("", False, ()),
+                checkpoint_context=CheckpointContext("PRE", "PRE", "PRE", False, "", ""),
+                detector=detector,
+                summary=summary,
+            )
         )
-        if summary.errors:
-            summary.status = "partial_success"
-        elif summary.reconciled_actuals or summary.accuracy_snapshots:
-            summary.status = "success"
-        else:
-            summary.status = "nothing_to_do"
-        return summary
 
     summary.anchor_race_name = targets.anchor_race_name
     summary.target_races = list(targets.target_races)
 
-    # Hard-fail before producing any prediction if a target race cannot be mapped to a
-    # known physical circuit, so a migrating/unknown GP name (e.g. Spanish GP -> Madrid)
-    # never inherits another circuit's data. Update the registry, then re-run.
-    _validate_target_circuits(targets.target_races, int(year))
+    # A race that maps to no known circuit is never forecast, so a migrating/unknown GP name
+    # (e.g. Spanish GP -> Madrid) never inherits another circuit's data. Update the registry.
+    unmapped_races = _validate_target_circuits(targets.target_races, int(year))
+    for race_name, reason in unmapped_races.items():
+        summary.errors.append(f"{race_name} [circuit]: {reason}")
+        logger.warning("Warmup skips %s: %s", race_name, reason)
 
-    detector = SessionDetector()
     checkpoint_context = _resolve_checkpoint_context(
         year=int(year),
         race_name=targets.anchor_race_name,
@@ -1375,6 +1464,10 @@ def run_warmup_precompute_cycle(
     summary.reason = checkpoint_context.reason
 
     if not checkpoint_context.checkpoint_ready:
+        if checkpoint_context.reason == "schedule_unavailable" or (
+            checkpoint_context.reason.endswith("_overdue")
+        ):
+            summary.errors.append(f"{targets.anchor_race_name}: {checkpoint_context.reason}")
         if not dry_run:
             _record_not_ready_status(
                 year=int(year),
@@ -1399,31 +1492,6 @@ def run_warmup_precompute_cycle(
         )
         return summary
 
-    lock_key = f"{_WARMUP_LOCK_KEY_PREFIX}::{int(year)}"
-    # Render runs one instance of a cron job at a time and cancels the old one, so a lock
-    # held by an earlier cron run belongs to a dead process. Other holders are respected.
-    on_render_cron = bool(os.environ.get("RENDER", "").strip())
-    lock_owner = (_RENDER_CRON_LOCK_PREFIX if on_render_cron else "") + uuid4().hex
-    state_store = RuntimeStateStore()
-    lock_acquired = True
-    if should_write_to_db():
-        if on_render_cron:
-            lock_acquired = state_store.take_over_lock(
-                lock_key,
-                lock_owner,
-                holder_prefix=_RENDER_CRON_LOCK_PREFIX,
-                ttl_seconds=_WARMUP_LOCK_TTL_SECONDS,
-            )
-        else:
-            lock_acquired = state_store.acquire_lock(
-                lock_key, lock_owner, ttl_seconds=_WARMUP_LOCK_TTL_SECONDS
-            )
-        if not lock_acquired:
-            summary.status = "locked"
-            summary.reason = "another_worker_holds_lock"
-            logger.info("Warmup skipped: lock already held for key=%s", lock_key)
-            return summary
-
     ctx = _WarmupRunState(
         year=int(year),
         run_now=run_now,
@@ -1435,19 +1503,16 @@ def run_warmup_precompute_cycle(
         checkpoint_context=checkpoint_context,
         detector=detector,
         summary=summary,
+        unmapped_races=unmapped_races,
     )
 
-    try:
+    with _warmup_lock(int(year)) as acquired:
+        if not acquired:
+            summary.status = "locked"
+            summary.reason = "another_worker_holds_lock"
+            return summary
         _stage_seed_season(ctx)
         _stage_learn_completed_races(ctx)
-        if summary.race_learning_pending:
-            summary.status = "not_ready"
-            summary.reason = "race_learning_pending"
-            logger.info(
-                "Warmup skipped until completed race learning catches up: %s",
-                summary.race_learning_pending,
-            )
-            return summary
         _stage_refresh_team_race_pace(ctx)
         _stage_refresh_team_strength_mapping(ctx)
         _stage_refresh_car_track_traits(ctx)
@@ -1457,15 +1522,8 @@ def run_warmup_precompute_cycle(
         _stage_save_horizon_index(ctx)
         _stage_reconcile_completed_accuracy(ctx)
 
-        if summary.errors:
-            summary.status = "partial_success"
-        elif dry_run:
-            summary.status = "dry_run"
-
-        return summary
-    finally:
-        if should_write_to_db() and lock_acquired:
-            try:
-                state_store.release_lock(lock_key, lock_owner)
-            except _WARMUP_ERRORS as exc:
-                logger.warning("Could not release warmup lock %s: %s", lock_key, exc)
+    if summary.errors:
+        summary.status = "partial_success"
+    elif dry_run:
+        summary.status = "dry_run"
+    return summary

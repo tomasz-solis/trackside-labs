@@ -145,12 +145,15 @@ def record_served_forecast(
     boundary_signature: str,
     artifact_hash: str,
     artifact_versions: Mapping[str, tuple[int, str]],
-) -> None:
-    """Append one served payload to the record; a failure is logged and never stops serving."""
+) -> str | None:
+    """Append one served payload to the record; a failure is logged and never stops serving.
+
+    Returns the failure's text, so the caller can report it, or ``None``.
+    """
     from src.persistence.config import should_write_to_db
 
     if not should_write_to_db():
-        return
+        return None
     labels = {"season": int(year), "event": str(race_name), "checkpoint": str(checkpoint)}
     try:
         from src.persistence.db import get_supabase_client
@@ -177,3 +180,5 @@ def record_served_forecast(
     except Exception as exc:  # noqa: BLE001 - the record sits beside serving and must never break it
         logger.warning("Could not record forecast %s: %s", labels, exc)
         record_counter("forecast_record_write_failed_total", labels=labels)
+        return str(exc)
+    return None

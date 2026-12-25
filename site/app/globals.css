@@ -131,6 +131,11 @@ section {
   font: 700 21px / 1.3 var(--condensed);
 }
 
+.top nav {
+  display: flex;
+  gap: 22px;
+}
+
 .top .brand {
   display: flex;
   gap: 9px;
@@ -143,6 +148,17 @@ section {
 
 .top a:hover {
   text-decoration: underline;
+}
+
+@media (max-width: 360px) {
+  .top {
+    column-gap: 12px;
+    font-size: 19px;
+  }
+
+  .top nav {
+    gap: 16px;
+  }
 }
 
 .opening {

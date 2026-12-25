@@ -29,6 +29,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <Logo />
           </a>
           <nav aria-label="Main">
+            <a href="/teams">Teams</a>
             <a href="/charts">Charts</a>
           </nav>
         </header>

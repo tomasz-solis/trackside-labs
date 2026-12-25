@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { before, test } from "node:test";
-import { signed } from "../lib/chart.ts";
+import { signed, signedPace } from "../lib/chart.ts";
 import { resultTo } from "../lib/compare.ts";
 import { lastRace, race, season } from "../lib/data.ts";
 import type { RacePage } from "../lib/schema.ts";
 import { story } from "../lib/story.ts";
+import { pairFinding, teamStory } from "../lib/team.ts";
+import { slugOf } from "../lib/teams.ts";
 
 /** Visible text only, as a browser without scripts shows it. */
 function text(html: string): string {
@@ -55,6 +57,32 @@ test("a race with unreliable timing says so and draws no gap line", () => {
   assert.ok(charts.includes("<polyline"));
   assert.doesNotMatch(broken!, /<polyline/);
   assert.ok(text(charts).includes("No gap chart for this race: lap times are missing."));
+});
+
+test("every team page shows each race exactly as published", () => {
+  const all = season();
+  for (const team of all.team_pace) {
+    const html = readFileSync(`out/teams/${slugOf(team.team)}.html`, "utf8");
+    const words = text(html);
+    assert.ok(words.includes(teamStory(all, team.team).headline.replaceAll("\u00a0", " ")), team.team);
+    const pair = team.pairs[0]!;
+    assert.ok(words.includes(pairFinding(pair, all.names).replaceAll("\u00a0", " ")), team.team);
+
+    const rows = [...html.split("Every race in numbers")[1]!.matchAll(/<tr><th scope="row">([\s\S]*?)<\/tr>/g)];
+    assert.equal(rows.length, all.races.length);
+    all.races.forEach((race, index) => {
+      const at = (values: Record<string, number>, write: (value: number) => string) => {
+        const value = values[String(race.round)];
+        return value === undefined ? "–" : write(value);
+      };
+      const plain = (value: number) => value.toFixed(2);
+      const expected = [
+        race.place, at(team.qualifying, plain), at(team.by_round, plain),
+        at(pair.qualifying, signedPace), at(pair.race, signedPace), at(team.top_speed, signed),
+      ];
+      assert.equal(text(rows[index]![1]!).trim(), expected.join(" "), `${team.team}, ${race.place}`);
+    });
+  }
 });
 
 test("each page allows only its own scripts and links only to pages that exist", () => {

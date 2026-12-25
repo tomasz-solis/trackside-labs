@@ -7,3 +7,9 @@
   font: 800 27px / 1 var(--condensed);
   white-space: nowrap;
 }
+
+@media (max-width: 360px) {
+  .name {
+    font-size: 23px;
+  }
+}

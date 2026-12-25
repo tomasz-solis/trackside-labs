@@ -13,6 +13,8 @@ from typing import Any
 
 import pandas as pd
 
+from src.extractors.matched_laps import MatchedLapConfig, _prepare_laps, _valid_race_laps
+
 # Safety car, red flag, virtual safety car and its ending. A local yellow (2) is racing.
 _NEUTRALISED = "[4567]"
 _MAX_MISS_S = 0.25
@@ -23,6 +25,10 @@ _PARTS = ("opening", "stops_s", "racing")
 _COMPOUNDS = ("SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET")
 _BAD_RACE = "this race's timing data is unreliable"
 _JUMPY = "one or more racing laps are far off the rest"
+# The sport's own limit for a real qualifying lap, against the fastest of that part.
+_REAL_LAP = 1.07
+_PAIR_LAPS = 8
+_PAIR_TYRE_AGE = 5
 
 
 def _added_time(miss: float) -> float | None:
@@ -216,6 +222,82 @@ def qualifying_pace(results: pd.DataFrame) -> dict[str, float]:
     best = results[["Q1", "Q2", "Q3"]].min(axis=1).dt.total_seconds()
     teams = best.groupby(results["TeamName"]).min().dropna()
     return {str(team): round(float(gap), 3) for team, gap in (teams - teams.min()).items()}
+
+
+def _real_times(results: pd.DataFrame) -> pd.DataFrame:
+    """Return official qualifying times by driver, last part first, without laps never pushed."""
+    times = results.set_index("Abbreviation")[["Q3", "Q2", "Q1"]]
+    return times.where(times <= times.min() * _REAL_LAP)
+
+
+def top_speed(laps: pd.DataFrame, results: pd.DataFrame) -> dict[str, float]:
+    """Return each team's best speed trap reading in qualifying, in km/h above the middle car.
+
+    The mean of its cars. A car without a real qualifying lap is left out.
+    """
+    timed = _real_times(results).dropna(how="all").index
+    cars = laps[laps["Driver"].isin(timed)].groupby("Driver")
+    best = cars.agg(team=("Team", "first"), speed=("SpeedST", "max")).dropna()
+    teams = (best["speed"] - best["speed"].median()).groupby(best["team"]).mean()
+    return {str(team): round(float(speed), 1) for team, speed in teams.items()}
+
+
+def _race_gap(
+    laps: pd.DataFrame, weather: pd.DataFrame, first: str, second: str
+) -> tuple[float | None, int]:
+    """Return the median gap over laps two teammates drove alike, and how many there were."""
+    own = laps[laps["Driver"].isin([first, second])]
+    if own["Driver"].nunique() < 2:
+        return None, 0
+    prepared = _prepare_laps(own, weather_data=weather, session_status=pd.DataFrame())
+    clean = _valid_race_laps(prepared, weather_mode="mixed", config=MatchedLapConfig())
+    both = clean[clean["Driver"] == first].merge(
+        clean[clean["Driver"] == second], on=["LapNumber", "Compound"]
+    )
+    both = both[(both["TyreLife_x"] - both["TyreLife_y"]).abs() <= _PAIR_TYRE_AGE]
+    if len(both) < _PAIR_LAPS:
+        return None, len(both)
+    return round(float((both["lap_time_s_x"] - both["lap_time_s_y"]).median()), 3), len(both)
+
+
+def _qualifying_gap(times: pd.DataFrame, first: str, second: str) -> float | None:
+    if not {first, second} <= set(times.index):
+        return None
+    shared = (times.loc[first] - times.loc[second]).dropna()
+    return None if shared.empty else round(shared.iloc[0].total_seconds(), 3)
+
+
+def teammate_gaps(
+    laps: pd.DataFrame,
+    weather: pd.DataFrame,
+    results: pd.DataFrame,
+    qualifying: pd.DataFrame,
+) -> list[dict[str, Any]]:
+    """Return each pair of teammates with the first driver's gap to the second, in seconds.
+
+    Minus means the first was faster. The race counts laps both drove on the same race lap and
+    compound, on tyres within five laps of age, so fuel and track are equal. Traffic is not
+    removed. Qualifying is the last part in which both set a real lap.
+    """
+    times = _real_times(qualifying)
+    pairs = []
+    for team, cars in results.groupby("TeamName"):
+        drivers = sorted(cars["Abbreviation"])
+        if len(drivers) != 2:
+            continue
+        first, second = drivers
+        race, count = _race_gap(laps, weather, first, second)
+        pairs.append(
+            {
+                "team": str(team),
+                "first": first,
+                "second": second,
+                "race": race,
+                "race_laps": count,
+                "qualifying": _qualifying_gap(times, first, second),
+            }
+        )
+    return pairs
 
 
 def _neutral_laps(own: pd.DataFrame) -> list[int]:

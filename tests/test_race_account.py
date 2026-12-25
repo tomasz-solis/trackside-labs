@@ -14,6 +14,8 @@ from src.analysis.race_account import (
     race_account,
     race_trace,
     team_pace,
+    teammate_gaps,
+    top_speed,
 )
 
 _CAUSAL = re.compile(
@@ -322,3 +324,71 @@ def test_qualifying_pace_is_the_best_lap_of_either_car_in_any_segment():
     )
 
     assert qualifying_pace(times) == {"A": 0.0, "B": 0.9}
+
+
+def _pair(lost_a, lost_b, *, laps=14, age_b=0, stops_b=(), final=None):
+    """Return two teammates' laps, dry weather, and matching race and qualifying results."""
+    cars = []
+    for driver, lost in (("AAA", lost_a), ("BBB", lost_b)):
+        own = _laps(driver, laps=laps, lost=lost, stops=stops_b if driver == "BBB" else ())
+        age = own["LapNumber"] + (age_b if driver == "BBB" else 0)
+        cars.append(own.assign(Team="T", TyreLife=age, Compound="HARD", IsAccurate=True))
+    minutes = pd.to_timedelta(range(0, 40), unit="min")
+    weather = pd.DataFrame({"Time": minutes, "Rainfall": False})
+    results = pd.DataFrame({"TeamName": "T", "Abbreviation": ["BBB", "AAA"]})
+    times = pd.DataFrame(final or {"Q1": [80.0, 80.5], "Q2": [79.0, 79.2], "Q3": [None, 78.0]})
+    times = times.apply(pd.to_timedelta, unit="s").assign(Abbreviation=["AAA", "BBB"])
+    return pd.concat(cars, ignore_index=True), weather, results, times
+
+
+def test_teammates_are_compared_on_the_same_lap_and_in_the_last_shared_part():
+    (gap,) = teammate_gaps(*_pair(0.2, 0.5))
+    (swapped,) = teammate_gaps(
+        *_pair(0.5, 0.2, final={"Q1": [80.5, 80.0], "Q2": [79.2, 79.0], "Q3": [78.0, None]})
+    )
+
+    # Lap 1 and the last lap never count.
+    assert (gap["first"], gap["second"], gap["race_laps"]) == ("AAA", "BBB", 12)
+    assert (gap["race"], gap["qualifying"]) == (-0.3, -0.2)
+    assert (swapped["race"], swapped["qualifying"]) == (0.3, 0.2)
+
+
+@pytest.mark.parametrize("change", [{"laps": 9}, {"age_b": 6}])
+def test_too_few_laps_alike_give_no_race_gap(change):
+    (gap,) = teammate_gaps(*_pair(0.2, 0.5, **change))
+
+    assert gap["race"] is None and gap["race_laps"] < 8
+    assert gap["qualifying"] == -0.2
+
+
+def test_a_driver_missing_from_a_session_leaves_that_gap_empty():
+    laps, weather, results, times = _pair(0.2, 0.5)
+    (no_race,) = teammate_gaps(laps[laps["Driver"] == "AAA"], weather, results, times)
+    (no_time,) = teammate_gaps(laps, weather, results, times.iloc[:1])
+
+    assert (no_race["race"], no_race["race_laps"], no_race["qualifying"]) == (None, 0, -0.2)
+    assert (no_time["race"], no_time["qualifying"]) == (-0.3, None)
+    crawl = {"Q1": [80.0, 91.0], "Q2": [None, None], "Q3": [None, None]}
+    assert teammate_gaps(*_pair(0.2, 0.5, final=crawl))[0]["qualifying"] is None
+    assert teammate_gaps(laps, weather, results.iloc[:1], times) == []
+
+
+def test_top_speed_is_the_best_reading_of_cars_that_set_a_real_lap():
+    laps = pd.DataFrame(
+        {
+            "Driver": ["A", "A", "B", "C", "D", "E"],
+            "Team": ["One", "One", "One", "Two", "Two", "Two"],
+            "SpeedST": [300.0, 330.0, 326.0, 320.0, 250.0, 240.0],
+        }
+    )
+    time, slow = pd.Timedelta(seconds=80), pd.Timedelta(seconds=90)
+    results = pd.DataFrame(
+        {
+            "Abbreviation": ["A", "B", "C", "D", "E"],
+            "Q1": [time, time, time, pd.NaT, slow],
+            "Q2": pd.to_timedelta([None] * 5),
+            "Q3": pd.to_timedelta([None] * 5),
+        }
+    )
+
+    assert top_speed(laps, results) == {"One": 2.0, "Two": -6.0}

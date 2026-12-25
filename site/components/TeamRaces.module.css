@@ -1,0 +1,41 @@
+.table {
+  font: var(--number);
+  font-variant-numeric: tabular-nums;
+}
+
+.table td,
+.table th {
+  height: 34px;
+  padding: 0 0 0 10px;
+  border-bottom: 1px solid var(--hairline);
+  text-align: right;
+}
+
+.table th:first-child {
+  padding-left: 0;
+}
+
+.table thead tr + tr th:first-child {
+  padding-left: 10px;
+}
+
+.table tbody th,
+.table thead tr:first-child th:first-child {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table thead th {
+  padding-block: 4px;
+  border: 0;
+  color: var(--muted);
+  vertical-align: bottom;
+}
+
+.table thead tr:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.table abbr {
+  text-decoration: none;
+}

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { around, percent, segments, signedPace, spread, ticks } from "../lib/chart.ts";
 import { swap, type Picks, type Slot } from "../lib/compare.ts";
 import type { SeasonPage } from "../lib/schema.ts";
-import { paceTo, recent, record, teamOrder, type Measure } from "../lib/teams.ts";
+import { paceTo, recent, record, rivals, teamOrder, type Measure } from "../lib/teams.ts";
 import { Boxes } from "./Boxes.tsx";
 import { ROOM } from "./GapChart.tsx";
 import styles from "./GapChart.module.css";
@@ -20,14 +20,10 @@ const MEANING = {
 };
 const NAME = 4.6;
 
-/** Two teams against a third, race by race. */
-export function TeamLines({ season }: { season: SeasonPage }) {
+/** Two teams against a third, race by race. On a team's own page it starts as team 1. */
+export function TeamLines({ season, about }: { season: SeasonPage; about?: string }) {
   const teams = teamOrder(season);
-  const [picks, setPicks] = useState<Picks>(() => ({
-    benchmark: teams[0]!.team,
-    first: teams[1]!.team,
-    second: teams[2]!.team,
-  }));
+  const [picks, setPicks] = useState<Picks>(() => rivals(teams, about));
   const [measure, setMeasure] = useState<Measure>("by_round");
   const enough = season.season_order_from_race;
   const races = season.races.filter((race) => race.winner !== null);

@@ -9,6 +9,12 @@
    "laps_completed": 71,
    "line": "",
    "name": "Russell",
+   "neutral_laps": [
+    25,
+    26,
+    52,
+    53
+   ],
    "pit_laps": [
     19,
     43
@@ -117,8 +123,14 @@
    "grid": 5,
    "headline": null,
    "laps_completed": 71,
-   "line": "Verstappen gained 1.2 s over the racing laps, but lost 2.7 s on the opening lap and 0.1 s on laps with a stop or safety car. Russell won by 1.6 s.",
+   "line": "Verstappen gained 1.2 s over the racing laps, but lost 2.7 s on the opening lap and 0.1 s on laps with a stop or safety car.",
    "name": "Verstappen",
+   "neutral_laps": [
+    25,
+    26,
+    52,
+    53
+   ],
    "opening": 2.651,
    "pit_laps": [
     18,
@@ -230,8 +242,14 @@
    "grid": 4,
    "headline": null,
    "laps_completed": 71,
-   "line": "Antonelli gained 1.1 s over the racing laps, but lost 1.9 s on the opening lap and 1.2 s on laps with a stop or safety car. Russell won by 2.0 s.",
+   "line": "Antonelli gained 1.1 s over the racing laps, but lost 1.9 s on the opening lap and 1.2 s on laps with a stop or safety car.",
    "name": "Antonelli",
+   "neutral_laps": [
+    25,
+    26,
+    52,
+    53
+   ],
    "opening": 1.929,
    "pit_laps": [
     24,
@@ -343,8 +361,15 @@
    "grid": 7,
    "headline": "racing",
    "laps_completed": 71,
-   "line": "Piastri lost 3.1 s on the opening lap, 0.6 s on laps with a stop or safety car and 18.0 s over the racing laps. Russell won by 21.8 s.",
+   "line": "Piastri lost 3.1 s on the opening lap, 0.6 s on laps with a stop or safety car and 18.0 s over the racing laps.",
    "name": "Piastri",
+   "neutral_laps": [
+    24,
+    25,
+    26,
+    52,
+    53
+   ],
    "opening": 3.121,
    "pit_laps": [
     19,
@@ -456,8 +481,14 @@
    "grid": 3,
    "headline": "racing",
    "laps_completed": 71,
-   "line": "Hamilton lost 0.8 s on the opening lap, 11.0 s on laps with a stop or safety car and 14.6 s over the racing laps. Russell won by 26.4 s.",
+   "line": "Hamilton lost 0.8 s on the opening lap, 11.0 s on laps with a stop or safety car and 14.6 s over the racing laps.",
    "name": "Hamilton",
+   "neutral_laps": [
+    25,
+    26,
+    52,
+    53
+   ],
    "opening": 0.8,
    "pit_laps": [
     12,
@@ -575,8 +606,15 @@
    "grid": 8,
    "headline": "racing",
    "laps_completed": 71,
-   "line": "Hadjar gained 2.4 s on laps with a stop or safety car, but lost 4.5 s on the opening lap and 27.3 s over the racing laps. Russell won by 29.4 s.",
+   "line": "Hadjar gained 2.4 s on laps with a stop or safety car, but lost 4.5 s on the opening lap and 27.3 s over the racing laps.",
    "name": "Hadjar",
+   "neutral_laps": [
+    24,
+    25,
+    26,
+    52,
+    53
+   ],
    "opening": 4.546,
    "pit_laps": [
     18,
@@ -688,8 +726,14 @@
    "grid": 6,
    "headline": "racing",
    "laps_completed": 71,
-   "line": "Norris lost 3.5 s on the opening lap, 9.6 s on laps with a stop or safety car and 18.4 s over the racing laps. Russell won by 31.5 s.",
+   "line": "Norris lost 3.5 s on the opening lap, 9.6 s on laps with a stop or safety car and 18.4 s over the racing laps.",
    "name": "Norris",
+   "neutral_laps": [
+    24,
+    25,
+    26,
+    52
+   ],
    "opening": 3.503,
    "pit_laps": [
     21,
@@ -801,8 +845,14 @@
    "grid": 2,
    "headline": "stops_s",
    "laps_completed": 71,
-   "line": "Leclerc lost 1.5 s on the opening lap, 29.5 s on laps with a stop or safety car and 14.6 s over the racing laps. Russell won by 45.7 s.",
+   "line": "Leclerc lost 1.5 s on the opening lap, 29.5 s on laps with a stop or safety car and 14.6 s over the racing laps.",
    "name": "Leclerc",
+   "neutral_laps": [
+    25,
+    26,
+    52,
+    53
+   ],
    "opening": 1.524,
    "pit_laps": [
     13,
@@ -919,6 +969,13 @@
    "laps_completed": 70,
    "line": "",
    "name": "Lawson",
+   "neutral_laps": [
+    24,
+    25,
+    26,
+    51,
+    52
+   ],
    "pit_laps": [
     19,
     45
@@ -1026,6 +1083,13 @@
    "laps_completed": 70,
    "line": "",
    "name": "Lindblad",
+   "neutral_laps": [
+    24,
+    25,
+    26,
+    51,
+    52
+   ],
    "pit_laps": [
     18,
     46
@@ -1133,6 +1197,13 @@
    "laps_completed": 70,
    "line": "",
    "name": "Bortoleto",
+   "neutral_laps": [
+    24,
+    25,
+    26,
+    51,
+    52
+   ],
    "pit_laps": [
     17,
     44
@@ -1240,6 +1311,13 @@
    "laps_completed": 70,
    "line": "",
    "name": "Hülkenberg",
+   "neutral_laps": [
+    24,
+    25,
+    26,
+    51,
+    52
+   ],
    "pit_laps": [
     21,
     45
@@ -1347,6 +1425,13 @@
    "laps_completed": 70,
    "line": "",
    "name": "Gasly",
+   "neutral_laps": [
+    24,
+    25,
+    26,
+    51,
+    52
+   ],
    "pit_laps": [
     13,
     38,
@@ -1460,6 +1545,12 @@
    "laps_completed": 70,
    "line": "",
    "name": "Bearman",
+   "neutral_laps": [
+    24,
+    25,
+    26,
+    51
+   ],
    "pit_laps": [
     24,
     45
@@ -1567,6 +1658,12 @@
    "laps_completed": 70,
    "line": "",
    "name": "Colapinto",
+   "neutral_laps": [
+    24,
+    25,
+    26,
+    51
+   ],
    "pit_laps": [
     20,
     46
@@ -1674,6 +1771,12 @@
    "laps_completed": 69,
    "line": "",
    "name": "Ocon",
+   "neutral_laps": [
+    24,
+    25,
+    26,
+    51
+   ],
    "pit_laps": [
     18,
     33
@@ -1781,6 +1884,12 @@
    "laps_completed": 69,
    "line": "",
    "name": "Albon",
+   "neutral_laps": [
+    24,
+    25,
+    26,
+    51
+   ],
    "pit_laps": [
     18,
     37
@@ -1888,6 +1997,11 @@
    "laps_completed": 68,
    "line": "",
    "name": "Alonso",
+   "neutral_laps": [
+    24,
+    25,
+    50
+   ],
    "pit_laps": [
     24,
     49
@@ -1995,6 +2109,10 @@
    "laps_completed": 45,
    "line": "",
    "name": "Stroll",
+   "neutral_laps": [
+    24,
+    25
+   ],
    "pit_laps": [
     24,
     45
@@ -2097,6 +2215,9 @@
    "laps_completed": 23,
    "line": "",
    "name": "Sainz",
+   "neutral_laps": [
+    24
+   ],
    "pit_laps": [
     14
    ],
@@ -2198,6 +2319,7 @@
    "laps_completed": 4,
    "line": "",
    "name": "Pérez",
+   "neutral_laps": [],
    "pit_laps": [
     4
    ],
@@ -2294,6 +2416,7 @@
    "laps_completed": 2,
    "line": "",
    "name": "Bottas",
+   "neutral_laps": [],
    "pit_laps": [
     2
    ],
@@ -2317,6 +2440,19 @@
   52,
   53
  ],
+ "qualifying_pace": {
+  "Alpine": 1.11,
+  "Aston Martin": 3.829,
+  "Audi": 1.18,
+  "Cadillac F1": 2.832,
+  "Ferrari": 0.236,
+  "Haas F1 Team": 1.41,
+  "McLaren": 0.389,
+  "Mercedes": 0.0,
+  "RB": 0.842,
+  "Red Bull Racing": 0.362,
+  "Williams": 2.139
+ },
  "race": "Austrian Grand Prix",
  "red_flag": false,
  "results": {

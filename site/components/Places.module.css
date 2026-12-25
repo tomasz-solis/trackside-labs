@@ -1,0 +1,95 @@
+.chart {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(50px, 1.2fr) minmax(110px, 1fr);
+  font: 700 21px / 25px var(--condensed);
+}
+
+.chart h3 {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font: var(--number);
+}
+
+h3.left {
+  grid-column: 1;
+  text-align: right;
+}
+
+h3.right {
+  grid-column: 3;
+}
+
+.chart li {
+  display: flex;
+  gap: 10px;
+  height: 25px;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.left li {
+  justify-content: flex-end;
+}
+
+.right li {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+
+.position {
+  width: 20px;
+  text-align: right;
+}
+
+.chart svg {
+  width: calc(100% - 20px);
+  margin: 0 10px;
+}
+
+/* Everyone else steps back, so the picked drivers stand out. */
+.chart line {
+  stroke: var(--hairline);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart li.benchmark {
+  color: var(--chalk);
+  font-weight: 700;
+}
+
+.chart line.benchmark {
+  stroke: var(--chalk);
+  stroke-width: 3;
+}
+
+.chart li.second {
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+.chart line.second {
+  stroke: var(--cyan);
+  stroke-width: 4;
+}
+
+.chart li.first {
+  color: var(--pink);
+  font-weight: 700;
+}
+
+.chart line.first {
+  stroke: var(--pink);
+  stroke-width: 5;
+}
+
+@media (max-width: 820px) {
+  .chart {
+    grid-template-columns: 1fr 48px 1fr;
+  }
+
+  .chart li {
+    gap: 6px;
+  }
+}

@@ -26,6 +26,10 @@ services:
       - key: RENDER_WEB_SERVICE_ID
         sync: false
     autoDeploy: true
+    # The public site in site/ is built elsewhere; its changes must not restart the app.
+    buildFilter:
+      ignoredPaths:
+        - site/**
   - type: cron
     name: trackside-labs-warmup
     env: python
@@ -49,3 +53,7 @@ services:
       - key: F1_PASSWORD
         sync: false
     autoDeploy: true
+    # The public site in site/ is built elsewhere; its changes must not restart the app.
+    buildFilter:
+      ignoredPaths:
+        - site/**

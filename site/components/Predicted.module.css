@@ -1,0 +1,107 @@
+.axis,
+.rows li {
+  display: grid;
+  grid-template-columns: 104px 1fr 44px;
+  gap: 16px;
+  align-items: center;
+}
+
+.axis {
+  height: 22px;
+  color: var(--muted);
+  font: var(--number);
+}
+
+.axis .track span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.rows li {
+  height: 30px;
+  border-bottom: 1px solid var(--hairline);
+  font: var(--row);
+}
+
+.track {
+  --mark: var(--muted);
+  position: relative;
+  height: 100%;
+}
+
+.better {
+  --mark: var(--better);
+}
+
+.worse {
+  --mark: var(--worse);
+}
+
+.track i {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.track .join {
+  height: 3px;
+  background: var(--mark);
+  transform: translateY(-50%);
+}
+
+.predicted,
+.finished {
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--mark);
+  border-radius: 50%;
+  background: var(--petrol);
+}
+
+.finished {
+  background: var(--mark);
+}
+
+.number {
+  color: var(--muted);
+  font: var(--number);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.number svg {
+  display: inline-block;
+  width: 10px;
+  height: 8px;
+  margin-right: 5px;
+  fill: currentcolor;
+}
+
+.number .down {
+  transform: rotate(180deg);
+}
+
+.first {
+  color: var(--pink);
+}
+
+.second {
+  color: var(--cyan);
+}
+
+.key {
+  --mark: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.key i {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -2px;
+}

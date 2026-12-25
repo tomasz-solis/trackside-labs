@@ -1,0 +1,43 @@
+.sum {
+  display: grid;
+  gap: 4px;
+}
+
+.sum div {
+  display: grid;
+  grid-template-columns: minmax(96px, 170px) 1fr 74px;
+  gap: 14px;
+  align-items: center;
+  height: 56px;
+  line-height: 1.15;
+}
+
+.track {
+  position: relative;
+  height: 100%;
+}
+
+.track i {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  background: var(--chalk);
+}
+
+.number {
+  font: 700 36px / 1 var(--condensed);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.total i {
+  border: 2px solid var(--chalk);
+  background: none;
+}
+
+@media (max-width: 820px) {
+  .sum div {
+    grid-template-columns: 88px 1fr 70px;
+    gap: 8px;
+  }
+}

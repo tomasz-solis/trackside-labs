@@ -103,6 +103,7 @@ class Car(_Published):
     why_not: str | None
     line: str
     gaps: list[float | None] | None
+    neutral_laps: list[int]
     pit_laps: list[int]
     tyres: list[TyreSet]
 
@@ -159,6 +160,7 @@ class RacePage(_Published):
     cars: list[Car]
     results: dict[Session, list[ResultRow]]
     team_pace: dict[str, float]
+    qualifying_pace: dict[str, float]
     forecasts: list[Forecast]
     no_forecast_reason: str | None
 
@@ -183,6 +185,7 @@ class TeamPace(_Published):
 
     team: str
     by_round: dict[str, float]
+    qualifying: dict[str, float]
     median: float | None
     low: float | None
     high: float | None
@@ -354,6 +357,7 @@ def _car(car: Mapping[str, Any]) -> Car:
                 "laps_completed",
                 "line",
                 "gaps",
+                "neutral_laps",
                 "pit_laps",
                 "tyres",
             )
@@ -414,6 +418,7 @@ def build_race_page(
         cars=[_car(car) for car in cars],
         results=official,
         team_pace={_team(team): round(gap, 3) for team, gap in race.get("team_pace", {}).items()},
+        qualifying_pace={_team(team): gap for team, gap in race.get("qualifying_pace", {}).items()},
         forecasts=forecasts,
         no_forecast_reason=None if forecasts else "No forecast was saved before this race.",
     )
@@ -434,7 +439,20 @@ def _team_pace(pages: Sequence[RacePage]) -> list[TeamPace]:
             sampled = np.median(draws.choice(gaps, (_BOOTSTRAP_DRAWS, len(gaps))), axis=1)
             median = round(statistics.median(gaps), 3)
             low, high = (round(float(value), 3) for value in np.percentile(sampled, [2.5, 97.5]))
-        teams.append(TeamPace(team=team, by_round=by_round, median=median, low=low, high=high))
+        teams.append(
+            TeamPace(
+                team=team,
+                by_round=by_round,
+                qualifying={
+                    str(page.round): page.qualifying_pace[team]
+                    for page in pages
+                    if team in page.qualifying_pace
+                },
+                median=median,
+                low=low,
+                high=high,
+            )
+        )
     return sorted(teams, key=lambda team: (team.median is None, team.median or 0.0, team.team))
 
 

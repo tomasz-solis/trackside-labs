@@ -1,0 +1,101 @@
+/* Shared by the charts with one row per team or driver. */
+.axis,
+.rows li {
+  display: grid;
+  grid-template-columns: 118px 1fr 48px;
+  gap: 14px;
+  align-items: center;
+}
+
+.axis {
+  height: 22px;
+  color: var(--muted);
+  font: var(--number);
+}
+
+.axis .track span {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.rows li {
+  height: 36px;
+  border-bottom: 1px solid var(--hairline);
+  font: var(--row);
+}
+
+.track {
+  position: relative;
+  height: 100%;
+}
+
+.number {
+  font: var(--number);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.range,
+.dot,
+.result {
+  position: absolute;
+  top: 50%;
+}
+
+.range {
+  height: 3px;
+  margin-top: -1.5px;
+  background: var(--chalk);
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--rule);
+}
+
+.result {
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border: 3px solid var(--rule);
+  border-radius: 50%;
+  background: var(--petrol);
+}
+
+.track b {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--chalk);
+  box-shadow: 0 0 0 2px var(--petrol);
+}
+
+.first {
+  color: var(--pink);
+}
+
+.first .result {
+  border-color: var(--pink);
+}
+
+.second {
+  color: var(--cyan);
+}
+
+.second .result {
+  border-color: var(--cyan);
+}
+
+@media (max-width: 820px) {
+  .axis,
+  .rows li {
+    grid-template-columns: 100px 1fr 40px;
+    gap: 10px;
+  }
+}

@@ -1,0 +1,9 @@
+.helmet {
+  width: 38px;
+  height: 38px;
+}
+
+.name {
+  font: 800 27px / 1 var(--condensed);
+  white-space: nowrap;
+}

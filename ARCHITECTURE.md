@@ -91,6 +91,8 @@ flowchart TD
 
 **Promotion and diagnostics.** `src/analysis/promotion_gate.py`, `src/analysis/component_diagnostics.py`, `src/models/shadow_challenger.py` and the `scripts/audit_*` and `scripts/generate_evaluation_report.py` scripts. A candidate model must lower MAE without hurting winner or top 3 accuracy or degrading many weekends. The gate writes `production_gate` to `data/evaluation/2026_evaluation_report.json`. See `docs/MODEL_PROMOTION.md`.
 
+The public site is a separate app in `site/` (Next.js, static). It reads only the files `scripts/export_site_data.py` writes. See `site/README.md`.
+
 ## Data
 
 | File | Holds |

@@ -1,0 +1,100 @@
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+  padding: 12px var(--page);
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  background: var(--petrol);
+}
+
+/* The race's own choice stays in view; the folded team choice scrolls with its chart. */
+.picker:not(:has(.measure)) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.picker label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.picker label > span {
+  color: var(--muted);
+  font: var(--number);
+}
+
+/* The bar under each box is the line of that car on the chart. */
+.picker select {
+  width: 190px;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-bottom: 4px solid var(--chalk);
+  border-radius: 0;
+  background: var(--petrol);
+  color: var(--chalk);
+  font: 700 24px / 1 var(--condensed);
+  cursor: pointer;
+}
+
+.picker .first select {
+  border-bottom-color: var(--pink);
+}
+
+.picker .measure select {
+  border-bottom-color: var(--rule);
+}
+
+.picker .second select {
+  border-bottom-color: var(--cyan);
+}
+
+.picker select:hover {
+  background: var(--band);
+}
+
+@media (min-width: 821px) {
+  .picker {
+    padding-block: 8px;
+  }
+
+  .picker label {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .picker select {
+    width: 160px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 820px) {
+  .picker {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding-block: 8px;
+  }
+
+  .picker label > span {
+    font-size: 17px;
+    white-space: nowrap;
+  }
+
+  .picker select {
+    width: 100%;
+    padding: 0 2px 0 6px;
+    font-size: clamp(17px, 5.2vw, 20px);
+  }
+
+  .picker .measure {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,15 +1,17 @@
 ---
 name: Trackside Labs
-description: "The new public site: a petrol timing screen, chalk text, one pink car, tyre colours only on tyres."
+description: "The new public site: a petrol timing screen, chalk text, the reader's driver in pink, tyre colours only on tyres."
 colors:
   petrol: "#0c2b31"
   band: "#143c44"
   hairline: "#2c565d"
   rule: "#5f8f93"
-  line: "#7fb0b3"
+  cyan: "#4fd0ff"
   muted: "#9dbab6"
   chalk: "#e4eeea"
   pink: "#ff7ab0"
+  better: "#5fe0b0"
+  worse: "#ff8a5c"
   tyre-soft: "#ff5a50"
   tyre-medium: "#ffd23c"
   tyre-hard: "#f4f7f6"
@@ -56,7 +58,7 @@ Reference pages are in `design/mocks/`, the ones starting with `g-`. If a mock a
 
 ## Idea
 
-A timing screen that explains the race. One line falls away from the winner, and one car is in colour. The numbers do the talking.
+A timing screen that explains the race. The reader picks two drivers and a benchmark, and every chart follows. The numbers do the talking.
 
 It is not a betting site, a dashboard template or official F1 branding. No carbon fibre, checkered flags, team liveries or speed effects.
 
@@ -67,13 +69,16 @@ It is not a betting site, a dashboard template or official F1 branding. No carbo
 | Petrol | `#0c2b31` | Page background |
 | Band | `#143c44` | Highlighted row, safety car laps |
 | Hairline | `#2c565d` | Borders between rows and sections |
-| Rule | `#5f8f93` | Zero lines, connecting lines, dots |
-| Line | `#7fb0b3` | Other cars on a chart, bars |
+| Rule | `#5f8f93` | Zero lines, connecting lines, dots, bars of cars nobody picked |
+| Cyan | `#4fd0ff` | Driver or team 2 |
 | Muted | `#9dbab6` | Notes, axis labels, table headings |
-| Chalk | `#e4eeea` | Text, the winner's line, medians |
-| Pink | `#ff7ab0` | The one car or fact the page is about |
+| Chalk | `#e4eeea` | Text, the benchmark's line, medians |
+| Pink | `#ff7ab0` | Driver or team 1 |
+| Better | `#5fe0b0` | Finished higher than predicted |
+| Worse | `#ff8a5c` | Finished lower than predicted |
 
-- Pink marks one subject per page. It is never decoration, a button fill or a second series. The focus outline is the only other use.
+- Pink, Cyan and Chalk mark driver 1, driver 2 and the benchmark, and the boxes that pick them carry the same colours. A car is never coloured for a reason the reader has to be told.
+- Pink is never decoration or a button fill. The focus outline, the logo and the data car are its only other uses.
 - One theme at launch. There is no light version.
 
 ### Tyres
@@ -98,34 +103,47 @@ Sofia Sans for sentences. Sofia Sans Extra Condensed for headings, table rows an
 | Headline | 36 px, 700 | Section headings |
 | Row | 21 px, 500; names 700 | Table rows; 22 to 24 px in the gap table |
 | Number | 19 px, 500, tabular figures | Values, axis labels |
-| Body | 17 px, 400; lead 18 px, notes 16 px | Text, at most 62 characters wide |
+| Body | 17 px, 400; lead 18 px, notes 16 px | Text; the lead is at most 46 characters wide, chart notes run the full width |
 
 ## Layout
 
 - Full width, with page padding of 16 to 56 px. Sections sit 64 px apart, 52 px on a phone.
 - Flat: hairlines, no shadows, no cards, no rounded panels.
 - Two columns above 820 px, one below.
-- Every page opens with the finding as a headline, a lead of one to three sentences, then the main chart.
+- Every page opens with the finding as a headline, a lead of one to four short sentences, then the main chart.
+- The finding follows a fixed rule. If our favourite missed the podium, that is the headline, with the odds we gave and who won, and the favourite starts as driver 1. Otherwise it is who won and by how much, then where second place gained and lost, the stops, and what our favourite did.
+- The logo is a driver's helmet from the front, chosen by Tomasz on 2026-12-25 because it has personality. The race line in the visor makes the eyes, three chart bars make the mouth. The tab icon is the same face without the stripe and the bars. The Streamlit app keeps the older diamond.
+- The data car, a race car made of chart bars with the same driver in it, appears from time to time: on the page-not-found page now, later on share images and blog posts. It shows no data, so it never stands beside a chart, and never on more than one place in a page.
 - No sideways scrolling from 320 to 1440 px.
 
 ## Charts and tables
 
-**Gap chart.** The main chart. Seconds to the winner on every lap: winner flat in chalk, the followed car in pink, two rivals in Line. Ahead is up. Safety car laps are bands. Each pit stop is a dot in the colour of the new tyre. Names and final gaps sit at the line ends, with no separate legend for cars.
+**Driver picker.** Three boxes above the gap chart: driver 1, driver 2 and who they are measured against. It starts with the winner as benchmark and second and third as the drivers, unless the headline is about somebody else. Picking a driver who is already shown swaps the two. A retired car cannot be the benchmark. The three boxes share one row and stay in view while the reader scrolls, on a phone too.
 
-**Gap table: "Where every second went".** Sits right under the gap chart on home and on the race page. All cars, with start, position after lap 1, opening lap, stops and safety cars, racing laps, gap and tyres by lap. Each part is a number plus a bar, and all bars in a table share one scale.
+**Gap chart.** The main chart. Seconds to the benchmark on every lap: benchmark flat in chalk, driver 1 in pink, driver 2 in Cyan and thinner. Ahead is up. Safety car laps are bands. Each pit stop is a dot in the colour of the new tyre. Names and final gaps sit at the line ends, with no separate legend for cars.
+
+**Reading a chart.** Pointing at the gap chart, or dragging the handle under it, shows that lap: each car's gap in words, who stops and whether the safety car is out. The arrow keys move the handle and a screen reader reads the same text. Team against team works the same way, race by race.
+
+**Gap table: "Where every second went".** Sits right under the gap chart on home and on the race page. All cars against the benchmark, the three picked ones marked, with start, position after lap 1, opening lap, stops and safety cars, racing laps, gap and tyres by lap. Each part is a number plus a bar, and all bars on screen share one scale. The team stands beside each name in Muted, never in a team colour.
 
 - Lapped cars show "+1 lap", retired cars "Out, lap 23", non-starters "Did not start", as in the official result.
+- The note under it runs the full width.
 - If the official result adds time to a car, a note says so.
-- On a phone each car becomes a small block. Home shows eight, with a button for the rest. The race page shows all.
+- On a phone each car becomes a small block. Eight cars and any picked one show first, with a button for the rest.
 
-**Forecast against result.** Two ordered lists joined by lines, the followed car in pink. Misses are as visible as hits.
+**Qualifying to race.** Two ordered lists joined by lines. The picked drivers and the benchmark are in their colours, everyone else steps back to Hairline. Before a race it shows predicted qualifying and predicted race.
 
-**Team pace.** One dot per race. From race 5, a bar for the median and a line for its 95% range.
+**Predicted and finished.** One row per driver: an empty circle where we predicted them, a filled one where they finished, joined by a line. Green is higher than predicted, orange lower, grey the same place or out of the race. It replaced the forecast range chart, which was too busy.
+
+**Team pace.** Stays: Tomasz calls it "VERY clear". One dot per race. From race 5, a bar for the median and a line for its 95% range.
+
+**Team against team.** Two teams against a third, race or qualifying pace. One dot per race, and from race 5 a line for the median of the last five.
 
 **Adding up a gap.** Bars that each start where the last one ended, finishing on the total.
 
 Every chart and table keeps to these:
 
+- One chart answers one question and opens with its finding in one sentence, written for an average fan. Detail sits folded below it.
 - Say what the unit is and which direction is good.
 - Order, position and labels carry the meaning. Colour only helps.
 - Show missing data as missing, with the reason.
@@ -136,8 +154,8 @@ Every chart and table keeps to these:
 | Stage | Under the gap chart and gap table |
 |---|---|
 | Races 1 to 4 | Pace in that race only, called one race; a link to last season |
-| From race 5 | Forecast against result, team pace so far, the three races before |
-| Off-season | Forecast against result, three numbers from the season, the next race |
+| From race 5 | Predicted and finished, team pace so far, the three races before |
+| Off-season | Predicted and finished, three numbers from the season, the next race |
 
 Full season tables live on the season review page, never on home. Five races is the switch because in 2026 the average miss against the season gap fell from 0.45 s a lap after one race to 0.27 s after five, and only to 0.23 s after ten.
 
@@ -151,7 +169,7 @@ The set of charts is a starting point. Tomasz will judge it on the live site and
 
 ## Motion
 
-The followed car's line draws in once, over 1.4 s. Nothing else moves. With reduced motion switched on, nothing moves.
+Driver 1's line draws in once, over 1.4 s. Nothing else moves. With reduced motion switched on, nothing moves.
 
 ## Accessibility
 
@@ -162,7 +180,9 @@ WCAG 2.1 AA is the floor: 4.5:1 for text, 3:1 for chart marks.
 | Chalk | 12.6 | 10.1 |
 | Muted | 7.2 | 5.8 |
 | Pink | 6.2 | 4.9 |
-| Line | 6.2 | 5.0 |
+| Cyan | 8.4 | 6.7 |
+| Better | 9.1 | 7.3 |
+| Worse | 6.4 | 5.1 |
 | Rule | 4.2 | 3.3 |
 | Soft, the lowest tyre | 4.9 | 3.9 |
 

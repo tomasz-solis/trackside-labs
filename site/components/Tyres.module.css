@@ -1,0 +1,61 @@
+.strip {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  height: 16px;
+}
+
+.strip i,
+.dot,
+.sample {
+  overflow: hidden;
+  color: var(--petrol);
+  font: 700 14px / 16px var(--condensed);
+  text-align: center;
+}
+
+.strip i {
+  flex-basis: 0;
+  min-width: 0;
+}
+
+.dot {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--petrol);
+  line-height: 18px;
+}
+
+.sample {
+  display: inline-block;
+  width: 16px;
+  margin-right: 7px;
+  border-radius: 50%;
+}
+
+.SOFT {
+  background: var(--tyre-soft);
+}
+
+.MEDIUM {
+  background: var(--tyre-medium);
+}
+
+.HARD {
+  background: var(--tyre-hard);
+}
+
+.INTERMEDIATE {
+  background: var(--tyre-intermediate);
+}
+
+.WET {
+  background: var(--tyre-wet);
+}
+
+.unknown {
+  background: var(--muted);
+}

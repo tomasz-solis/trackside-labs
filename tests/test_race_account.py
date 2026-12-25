@@ -8,7 +8,13 @@ import pandas as pd
 import pytest
 from scripts import build_race_accounts
 
-from src.analysis.race_account import account_line, race_account, race_trace, team_pace
+from src.analysis.race_account import (
+    account_line,
+    qualifying_pace,
+    race_account,
+    race_trace,
+    team_pace,
+)
 
 _CAUSAL = re.compile(
     r"\b(because|due to|thanks to|caused?|reason|pace|deserved|would have|strategy|mistake)\b", re.I
@@ -63,9 +69,9 @@ def test_the_gap_splits_into_opening_lap_stops_and_racing_laps():
     assert (car["status"], car["stops"], car["added"]) == ("split", 1, 0.0)
     assert (car["opening"], car["stops_s"], car["racing"]) == (4.0, 5.0, -4.5)
     assert car["gap"] == pytest.approx(4.5)
-    assert account_line(car, "Rus") == (
+    assert account_line(car) == (
         "Ant gained 4.5 s over the racing laps, but lost 4.0 s on the opening lap and "
-        "5.0 s on laps with a stop or safety car. Rus won by 4.5 s."
+        "5.0 s on laps with a stop or safety car."
     )
 
 
@@ -87,7 +93,7 @@ def test_a_red_flag_is_named():
     account = _race({"RUS": {}, "ANT": {"each": 0.5, 10: -6.0}}, status={10: "5"})
 
     assert account["red_flag"] is True
-    line = account_line(_car(account), "Rus", red_flag=True)
+    line = account_line(_car(account), red_flag=True)
     assert "stop, safety car or red flag" in line
 
 
@@ -106,7 +112,7 @@ def test_lapped_and_retired_cars_get_places_only():
         car = _car(account, driver)
         assert car["status"] == "places"
         assert "racing" not in car
-        assert account_line(car, "Rus") == ""
+        assert account_line(car) == ""
         assert car["after_lap_1"] is not None
 
 
@@ -115,7 +121,7 @@ def test_time_added_by_the_official_result_is_shown_apart():
     car = _car(account, "NOR")
 
     assert (car["added"], car["racing"]) == (10.0, 3.8)
-    assert "The official result adds 10 s." in account_line(car, "Rus")
+    assert "The official result adds 10 s." in account_line(car)
 
 
 def test_laps_that_miss_the_official_gap_are_withheld():
@@ -193,7 +199,7 @@ def test_no_sentence_names_a_cause():
         official={"NOR": 11.0},
     )
 
-    lines = [account_line(car, "Rus") for car in account["cars"]]
+    lines = [account_line(car) for car in account["cars"]]
     assert sum(bool(line) for line in lines) == 4
     assert [line for line in lines if _CAUSAL.search(line)] == []
 
@@ -285,6 +291,14 @@ def test_a_gap_line_is_drawn_only_when_it_can_be_trusted():
     assert race_trace(no_lead, account)["cars"]["VER"]["gaps"] is None
 
 
+def test_a_safety_car_is_saved_on_each_cars_own_lap():
+    laps = pd.concat([_laps("RUS", status={5: "4"}), _laps("ANT", status={4: "14", 5: "4"})])
+    trace = race_trace(laps, _account(ANT={"status": "split"}))
+
+    assert trace["neutral_laps"] == trace["cars"]["RUS"]["neutral_laps"] == [5]
+    assert trace["cars"]["ANT"]["neutral_laps"] == [4, 5]
+
+
 def test_team_pace_ignores_a_car_that_ran_under_half_the_laps():
     laps = pd.concat(
         [
@@ -295,3 +309,16 @@ def test_team_pace_ignores_a_car_that_ran_under_half_the_laps():
     )
 
     assert team_pace(laps) == {"RB": 1.0, "RUS": 0.0}
+
+
+def test_qualifying_pace_is_the_best_lap_of_either_car_in_any_segment():
+    times = pd.DataFrame(
+        {
+            "TeamName": ["A", "A", "B", "C"],
+            "Q1": pd.to_timedelta([70.0, 70.5, 70.2, None], unit="s"),
+            "Q2": pd.to_timedelta([69.5, 69.0, 69.9, None], unit="s"),
+            "Q3": pd.to_timedelta([69.2, None, None, None], unit="s"),
+        }
+    )
+
+    assert qualifying_pace(times) == {"A": 0.0, "B": 0.9}

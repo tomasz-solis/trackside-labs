@@ -207,6 +207,23 @@ def team_pace(laps: pd.DataFrame) -> dict[str, float]:
     return {str(team): round(float(gap), 3) for team, gap in (teams - teams.min()).items()}
 
 
+def qualifying_pace(results: pd.DataFrame) -> dict[str, float]:
+    """Return each team's best official qualifying lap, in seconds behind the fastest team.
+
+    Uses the classified times, so deleted laps never count. A team knocked out early set its
+    best lap on a slower track than the front teams, which makes its gap look a little larger.
+    """
+    best = results[["Q1", "Q2", "Q3"]].min(axis=1).dt.total_seconds()
+    teams = best.groupby(results["TeamName"]).min().dropna()
+    return {str(team): round(float(gap), 3) for team, gap in (teams - teams.min()).items()}
+
+
+def _neutral_laps(own: pd.DataFrame) -> list[int]:
+    """Return a car's laps under a safety car or red flag. A slower car meets it on another lap."""
+    flagged = own["TrackStatus"].astype(str).str.contains(_NEUTRALISED)
+    return [int(lap) for lap in own.index[flagged]]
+
+
 def race_trace(laps: pd.DataFrame, account: Mapping[str, Any]) -> dict[str, Any]:
     """Return what the gap chart draws: gap per lap, stops and tyres for every car.
 
@@ -226,7 +243,12 @@ def race_trace(laps: pd.DataFrame, account: Mapping[str, Any]) -> dict[str, Any]
     for car in cars:
         own = frames.get(car["driver"])
         if own is None:
-            traces[car["driver"]] = {"gaps": None, "pit_laps": [], "tyres": []}
+            traces[car["driver"]] = {
+                "gaps": None,
+                "neutral_laps": [],
+                "pit_laps": [],
+                "tyres": [],
+            }
             continue
         pit_laps = [int(lap) for lap in own.index[own["PitInTime"].notna()]]
         drawn = car["status"] in ("split", "places") or car.get("reason") == _JUMPY
@@ -237,18 +259,11 @@ def race_trace(laps: pd.DataFrame, account: Mapping[str, Any]) -> dict[str, Any]
                 gaps = [None if pd.isna(value) else round(float(value), 2) for value in seconds]
         traces[car["driver"]] = {
             "gaps": gaps,
+            "neutral_laps": _neutral_laps(own),
             "pit_laps": pit_laps,
             "tyres": _tyres(own, pit_laps),
         }
-    neutral = (
-        []
-        if lead is None
-        else [
-            int(lap)
-            for lap in lead.index[lead["TrackStatus"].astype(str).str.contains(_NEUTRALISED)]
-        ]
-    )
-    return {"neutral_laps": neutral, "cars": traces}
+    return {"neutral_laps": [] if lead is None else _neutral_laps(lead), "cars": traces}
 
 
 _PIT_COLUMNS = ("PitInTime", "PitOutTime")
@@ -267,8 +282,8 @@ def _listed(parts: list[tuple[str, float]], red_flag: bool) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def account_line(car: Mapping[str, Any], winner_name: str, *, red_flag: bool = False) -> str:
-    """Return the one fixed sentence shown under a car's chart. Measured facts only."""
+def account_line(car: Mapping[str, Any], *, red_flag: bool = False) -> str:
+    """Return one fixed sentence: where a car gained and lost to the winner. Measured facts only."""
     name = car["name"]
     if car["status"] == "withheld":
         return f"No split for {name}: {car['reason']}."
@@ -286,4 +301,4 @@ def account_line(car: Mapping[str, Any], winner_name: str, *, red_flag: bool = F
     if car["added"]:
         verb = "adds" if car["added"] > 0 else "takes off"
         text += f". The official result {verb} {abs(car['added']):.0f} s"
-    return f"{text}. {winner_name} won by {car['gap']:.1f} s."
+    return f"{text}."

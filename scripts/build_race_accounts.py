@@ -23,6 +23,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.analysis.race_account import (  # noqa: E402
     account_line,
+    qualifying_pace,
     race_account,
     race_trace,
     team_pace,
@@ -111,11 +112,8 @@ def build_race(year: int, round_number: int) -> dict:
         raise RuntimeError(account["reason"])
     trace = race_trace(session.laps, account)
     official = results.set_index("Abbreviation")
-    names = {car["driver"]: car["name"] for car in account["cars"]}
     for car in account["cars"]:
-        car["line"] = account_line(
-            car, names.get(account["winner"], ""), red_flag=account.get("red_flag", False)
-        )
+        car["line"] = account_line(car, red_flag=account.get("red_flag", False))
         result = official.loc[car["driver"]]
         car["team"] = _team(result["TeamName"])
         car["laps_completed"] = int(result["Laps"])
@@ -129,6 +127,10 @@ def build_race(year: int, round_number: int) -> dict:
         "results": _other_results(year, race, sessions),
         "neutral_laps": trace["neutral_laps"],
         "team_pace": {_team(team): gap for team, gap in team_pace(session.laps).items()},
+        "qualifying_pace": {
+            _team(team): gap
+            for team, gap in qualifying_pace(get_session(year, race, "Q").results).items()
+        },
         **account,
     }
 

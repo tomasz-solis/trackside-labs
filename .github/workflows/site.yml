@@ -1,0 +1,39 @@
+name: Site
+
+on:
+  push:
+    branches: [ master, main, develop ]
+    paths: [ "site/**", "DESIGN.md", ".github/workflows/site.yml" ]
+  pull_request:
+    branches: [ master, main, develop ]
+    paths: [ "site/**", "DESIGN.md", ".github/workflows/site.yml" ]
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - run: npm ci --ignore-scripts
+
+      - name: Types match schema.json
+        run: npm run types && git diff --exit-code lib/schema.ts
+
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test

@@ -1,0 +1,846 @@
+{
+ "race": {
+  "$defs": {
+   "Car": {
+    "additionalProperties": false,
+    "description": "One car's race. ``split`` is missing when the parts cannot be trusted; ``why_not`` says why.",
+    "properties": {
+     "after_lap_1": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "After Lap 1"
+     },
+     "biggest_loss": {
+      "anyOf": [
+       {
+        "enum": [
+         "opening",
+         "stops",
+         "racing"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Biggest Loss"
+     },
+     "driver": {
+      "title": "Driver",
+      "type": "string"
+     },
+     "finish": {
+      "enum": [
+       "finished",
+       "lapped",
+       "retired",
+       "not_started",
+       "disqualified"
+      ],
+      "title": "Finish",
+      "type": "string"
+     },
+     "gap": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gap"
+     },
+     "gaps": {
+      "anyOf": [
+       {
+        "items": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gaps"
+     },
+     "grid": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grid"
+     },
+     "laps_completed": {
+      "title": "Laps Completed",
+      "type": "integer"
+     },
+     "line": {
+      "title": "Line",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "neutral_laps": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Neutral Laps",
+      "type": "array"
+     },
+     "pit_laps": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Pit Laps",
+      "type": "array"
+     },
+     "position": {
+      "title": "Position",
+      "type": "integer"
+     },
+     "split": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Split"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     },
+     "tyres": {
+      "items": {
+       "$ref": "#/$defs/TyreSet"
+      },
+      "title": "Tyres",
+      "type": "array"
+     },
+     "why_not": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why Not"
+     }
+    },
+    "required": [
+     "driver",
+     "name",
+     "team",
+     "position",
+     "grid",
+     "after_lap_1",
+     "finish",
+     "laps_completed",
+     "gap",
+     "split",
+     "biggest_loss",
+     "why_not",
+     "line",
+     "gaps",
+     "neutral_laps",
+     "pit_laps",
+     "tyres"
+    ],
+    "title": "Car",
+    "type": "object"
+   },
+   "Forecast": {
+    "additionalProperties": false,
+    "description": "One saved forecast, with its average miss in places once the result is in.",
+    "properties": {
+     "after": {
+      "enum": [
+       "PRE",
+       "FP1",
+       "FP2",
+       "FP3",
+       "SQ",
+       "SPRINT",
+       "Q"
+      ],
+      "title": "After",
+      "type": "string"
+     },
+     "model_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model Version"
+     },
+     "places_missed": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Places Missed"
+     },
+     "range": {
+      "anyOf": [
+       {
+        "enum": [
+         "half_of_past_results",
+         "ninety_percent_of_simulations"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Range"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/$defs/ForecastRow"
+      },
+      "title": "Rows",
+      "type": "array"
+     },
+     "saved_at": {
+      "title": "Saved At",
+      "type": "string"
+     },
+     "session": {
+      "enum": [
+       "SQ",
+       "SPRINT",
+       "Q",
+       "R"
+      ],
+      "title": "Session",
+      "type": "string"
+     },
+     "weather": {
+      "title": "Weather",
+      "type": "string"
+     }
+    },
+    "required": [
+     "session",
+     "after",
+     "saved_at",
+     "model_version",
+     "weather",
+     "range",
+     "rows",
+     "places_missed"
+    ],
+    "title": "Forecast",
+    "type": "object"
+   },
+   "ForecastRow": {
+    "additionalProperties": false,
+    "description": "One driver as forecast. Odds are whole percent, as saved.",
+    "properties": {
+     "driver": {
+      "title": "Driver",
+      "type": "string"
+     },
+     "high": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low"
+     },
+     "podium": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Podium"
+     },
+     "position": {
+      "title": "Position",
+      "type": "integer"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     },
+     "win": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Win"
+     }
+    },
+    "required": [
+     "position",
+     "driver",
+     "team",
+     "low",
+     "high",
+     "win",
+     "podium"
+    ],
+    "title": "ForecastRow",
+    "type": "object"
+   },
+   "ResultRow": {
+    "additionalProperties": false,
+    "description": "One place in an official session result.",
+    "properties": {
+     "driver": {
+      "title": "Driver",
+      "type": "string"
+     },
+     "position": {
+      "title": "Position",
+      "type": "integer"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     }
+    },
+    "required": [
+     "position",
+     "driver",
+     "team"
+    ],
+    "title": "ResultRow",
+    "type": "object"
+   },
+   "Split": {
+    "additionalProperties": false,
+    "description": "Seconds lost to the winner; negative is time gained. ``added`` is from the stewards.",
+    "properties": {
+     "added": {
+      "title": "Added",
+      "type": "number"
+     },
+     "opening": {
+      "title": "Opening",
+      "type": "number"
+     },
+     "racing": {
+      "title": "Racing",
+      "type": "number"
+     },
+     "stops": {
+      "title": "Stops",
+      "type": "number"
+     }
+    },
+    "required": [
+     "opening",
+     "stops",
+     "racing",
+     "added"
+    ],
+    "title": "Split",
+    "type": "object"
+   },
+   "TyreSet": {
+    "additionalProperties": false,
+    "description": "One set of tyres, first and last lap included.",
+    "properties": {
+     "compound": {
+      "anyOf": [
+       {
+        "enum": [
+         "SOFT",
+         "MEDIUM",
+         "HARD",
+         "INTERMEDIATE",
+         "WET"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Compound"
+     },
+     "from_lap": {
+      "title": "From Lap",
+      "type": "integer"
+     },
+     "to_lap": {
+      "title": "To Lap",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "compound",
+     "from_lap",
+     "to_lap"
+    ],
+    "title": "TyreSet",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Everything one race page shows.",
+  "properties": {
+   "cars": {
+    "items": {
+     "$ref": "#/$defs/Car"
+    },
+    "title": "Cars",
+    "type": "array"
+   },
+   "forecasts": {
+    "items": {
+     "$ref": "#/$defs/Forecast"
+    },
+    "title": "Forecasts",
+    "type": "array"
+   },
+   "laps": {
+    "anyOf": [
+     {
+      "type": "integer"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Laps"
+   },
+   "neutral_laps": {
+    "items": {
+     "type": "integer"
+    },
+    "title": "Neutral Laps",
+    "type": "array"
+   },
+   "no_forecast_reason": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "No Forecast Reason"
+   },
+   "place": {
+    "title": "Place",
+    "type": "string"
+   },
+   "qualifying_pace": {
+    "additionalProperties": {
+     "type": "number"
+    },
+    "title": "Qualifying Pace",
+    "type": "object"
+   },
+   "race": {
+    "title": "Race",
+    "type": "string"
+   },
+   "red_flag": {
+    "title": "Red Flag",
+    "type": "boolean"
+   },
+   "results": {
+    "additionalProperties": {
+     "items": {
+      "$ref": "#/$defs/ResultRow"
+     },
+     "type": "array"
+    },
+    "propertyNames": {
+     "enum": [
+      "SQ",
+      "SPRINT",
+      "Q",
+      "R"
+     ]
+    },
+    "title": "Results",
+    "type": "object"
+   },
+   "round": {
+    "title": "Round",
+    "type": "integer"
+   },
+   "schema_version": {
+    "title": "Schema Version",
+    "type": "integer"
+   },
+   "sessions": {
+    "additionalProperties": {
+     "type": "string"
+    },
+    "title": "Sessions",
+    "type": "object"
+   },
+   "slug": {
+    "title": "Slug",
+    "type": "string"
+   },
+   "state": {
+    "enum": [
+     "final",
+     "fresh",
+     "waiting",
+     "stale",
+     "withheld"
+    ],
+    "title": "State",
+    "type": "string"
+   },
+   "state_reason": {
+    "title": "State Reason",
+    "type": "string"
+   },
+   "team_pace": {
+    "additionalProperties": {
+     "type": "number"
+    },
+    "title": "Team Pace",
+    "type": "object"
+   },
+   "winner": {
+    "anyOf": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "title": "Winner"
+   },
+   "year": {
+    "title": "Year",
+    "type": "integer"
+   }
+  },
+  "required": [
+   "schema_version",
+   "year",
+   "round",
+   "race",
+   "place",
+   "slug",
+   "state",
+   "state_reason",
+   "sessions",
+   "laps",
+   "red_flag",
+   "neutral_laps",
+   "winner",
+   "cars",
+   "results",
+   "team_pace",
+   "qualifying_pace",
+   "forecasts",
+   "no_forecast_reason"
+  ],
+  "title": "RacePage",
+  "type": "object"
+ },
+ "season": {
+  "$defs": {
+   "SeasonRace": {
+    "additionalProperties": false,
+    "description": "One line in the list of races.",
+    "properties": {
+     "biggest_loss": {
+      "anyOf": [
+       {
+        "enum": [
+         "opening",
+         "stops",
+         "racing"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Biggest Loss"
+     },
+     "date": {
+      "title": "Date",
+      "type": "string"
+     },
+     "favourite": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Favourite"
+     },
+     "favourite_won": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Favourite Won"
+     },
+     "margin": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Margin"
+     },
+     "place": {
+      "title": "Place",
+      "type": "string"
+     },
+     "round": {
+      "title": "Round",
+      "type": "integer"
+     },
+     "second": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Second"
+     },
+     "slug": {
+      "title": "Slug",
+      "type": "string"
+     },
+     "winner": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Winner"
+     }
+    },
+    "required": [
+     "round",
+     "place",
+     "slug",
+     "date",
+     "winner",
+     "second",
+     "margin",
+     "biggest_loss",
+     "favourite",
+     "favourite_won"
+    ],
+    "title": "SeasonRace",
+    "type": "object"
+   },
+   "TeamPace": {
+    "additionalProperties": false,
+    "description": "A team's gap to the fastest car, seconds a lap, by round; the season part from race 5.",
+    "properties": {
+     "by_round": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "By Round",
+      "type": "object"
+     },
+     "high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low"
+     },
+     "median": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Median"
+     },
+     "qualifying": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Qualifying",
+      "type": "object"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     }
+    },
+    "required": [
+     "team",
+     "by_round",
+     "qualifying",
+     "median",
+     "low",
+     "high"
+    ],
+    "title": "TeamPace",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "Everything the home page and the season review show.",
+  "properties": {
+   "favourites_named": {
+    "title": "Favourites Named",
+    "type": "integer"
+   },
+   "favourites_won": {
+    "title": "Favourites Won",
+    "type": "integer"
+   },
+   "names": {
+    "additionalProperties": {
+     "type": "string"
+    },
+    "title": "Names",
+    "type": "object"
+   },
+   "races": {
+    "items": {
+     "$ref": "#/$defs/SeasonRace"
+    },
+    "title": "Races",
+    "type": "array"
+   },
+   "schema_version": {
+    "title": "Schema Version",
+    "type": "integer"
+   },
+   "season_order_from_race": {
+    "title": "Season Order From Race",
+    "type": "integer"
+   },
+   "team_pace": {
+    "items": {
+     "$ref": "#/$defs/TeamPace"
+    },
+    "title": "Team Pace",
+    "type": "array"
+   },
+   "wins": {
+    "additionalProperties": {
+     "type": "integer"
+    },
+    "title": "Wins",
+    "type": "object"
+   },
+   "year": {
+    "title": "Year",
+    "type": "integer"
+   }
+  },
+  "required": [
+   "schema_version",
+   "year",
+   "races",
+   "names",
+   "wins",
+   "favourites_won",
+   "favourites_named",
+   "season_order_from_race",
+   "team_pace"
+  ],
+  "title": "SeasonPage",
+  "type": "object"
+ }
+}

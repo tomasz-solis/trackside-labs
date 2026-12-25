@@ -9,6 +9,10 @@
    "laps_completed": 70,
    "line": "",
    "name": "Norris",
+   "neutral_laps": [
+    56,
+    57
+   ],
    "pit_laps": [
     17,
     39,
@@ -122,8 +126,12 @@
    "grid": 4,
    "headline": "racing",
    "laps_completed": 70,
-   "line": "Verstappen gained 5.6 s on laps with a stop or safety car, but lost 0.8 s on the opening lap and 19.8 s over the racing laps. Norris won by 15.1 s.",
+   "line": "Verstappen gained 5.6 s on laps with a stop or safety car, but lost 0.8 s on the opening lap and 19.8 s over the racing laps.",
    "name": "Verstappen",
+   "neutral_laps": [
+    56,
+    57
+   ],
    "opening": 0.819,
    "pit_laps": [
     14,
@@ -234,8 +242,12 @@
    "grid": 7,
    "headline": "racing",
    "laps_completed": 70,
-   "line": "Antonelli gained 11.2 s on laps with a stop or safety car, but lost 2.7 s on the opening lap and 27.2 s over the racing laps. Norris won by 18.7 s.",
+   "line": "Antonelli gained 11.2 s on laps with a stop or safety car, but lost 2.7 s on the opening lap and 27.2 s over the racing laps.",
    "name": "Antonelli",
+   "neutral_laps": [
+    56,
+    57
+   ],
    "opening": 2.682,
    "pit_laps": [
     22,
@@ -346,8 +358,12 @@
    "grid": 2,
    "headline": "racing",
    "laps_completed": 70,
-   "line": "Leclerc gained 0.7 s on laps with a stop or safety car, but lost 1.9 s on the opening lap and 22.6 s over the racing laps. Norris won by 23.8 s.",
+   "line": "Leclerc gained 0.7 s on laps with a stop or safety car, but lost 1.9 s on the opening lap and 22.6 s over the racing laps.",
    "name": "Leclerc",
+   "neutral_laps": [
+    56,
+    57
+   ],
    "opening": 1.852,
    "pit_laps": [
     16,
@@ -464,8 +480,12 @@
    "grid": 5,
    "headline": "racing",
    "laps_completed": 70,
-   "line": "Hamilton gained 0.6 s on laps with a stop or safety car, but lost 1.2 s on the opening lap and 18.9 s over the racing laps. The official result adds 5 s. Norris won by 24.5 s.",
+   "line": "Hamilton gained 0.6 s on laps with a stop or safety car, but lost 1.2 s on the opening lap and 18.9 s over the racing laps. The official result adds 5 s.",
    "name": "Hamilton",
+   "neutral_laps": [
+    56,
+    57
+   ],
    "opening": 1.209,
    "pit_laps": [
     13,
@@ -582,8 +602,11 @@
    "grid": 8,
    "headline": "racing",
    "laps_completed": 70,
-   "line": "Hadjar lost 3.1 s on the opening lap, 6.9 s on laps with a stop or safety car and 45.5 s over the racing laps. Norris won by 55.5 s.",
+   "line": "Hadjar lost 3.1 s on the opening lap, 6.9 s on laps with a stop or safety car and 45.5 s over the racing laps.",
    "name": "Hadjar",
+   "neutral_laps": [
+    56
+   ],
    "opening": 3.136,
    "pit_laps": [
     19,
@@ -694,8 +717,12 @@
    "grid": 6,
    "headline": "racing",
    "laps_completed": 70,
-   "line": "Russell gained 5.3 s on laps with a stop or safety car, but lost 9.0 s on the opening lap and 53.8 s over the racing laps. Norris won by 57.5 s.",
+   "line": "Russell gained 5.3 s on laps with a stop or safety car, but lost 9.0 s on the opening lap and 53.8 s over the racing laps.",
    "name": "Russell",
+   "neutral_laps": [
+    55,
+    56
+   ],
    "opening": 9.007,
    "pit_laps": [
     27,
@@ -805,6 +832,10 @@
    "laps_completed": 69,
    "line": "",
    "name": "Lawson",
+   "neutral_laps": [
+    55,
+    56
+   ],
    "pit_laps": [
     21,
     42
@@ -911,6 +942,10 @@
    "laps_completed": 69,
    "line": "",
    "name": "Hülkenberg",
+   "neutral_laps": [
+    55,
+    56
+   ],
    "pit_laps": [
     19,
     39
@@ -1017,6 +1052,10 @@
    "laps_completed": 69,
    "line": "",
    "name": "Lindblad",
+   "neutral_laps": [
+    55,
+    56
+   ],
    "pit_laps": [
     20
    ],
@@ -1117,6 +1156,10 @@
    "laps_completed": 69,
    "line": "",
    "name": "Bortoleto",
+   "neutral_laps": [
+    55,
+    56
+   ],
    "pit_laps": [
     29
    ],
@@ -1217,6 +1260,10 @@
    "laps_completed": 69,
    "line": "",
    "name": "Gasly",
+   "neutral_laps": [
+    55,
+    56
+   ],
    "pit_laps": [
     16,
     39,
@@ -1329,6 +1376,10 @@
    "laps_completed": 69,
    "line": "",
    "name": "Stroll",
+   "neutral_laps": [
+    55,
+    56
+   ],
    "pit_laps": [
     8,
     37
@@ -1435,6 +1486,10 @@
    "laps_completed": 69,
    "line": "",
    "name": "Alonso",
+   "neutral_laps": [
+    55,
+    56
+   ],
    "pit_laps": [
     34,
     55
@@ -1541,6 +1596,9 @@
    "laps_completed": 68,
    "line": "",
    "name": "Colapinto",
+   "neutral_laps": [
+    55
+   ],
    "pit_laps": [
     15,
     37
@@ -1647,6 +1705,10 @@
    "laps_completed": 68,
    "line": "",
    "name": "Ocon",
+   "neutral_laps": [
+    54,
+    55
+   ],
    "pit_laps": [
     17,
     35
@@ -1753,6 +1815,10 @@
    "laps_completed": 68,
    "line": "",
    "name": "Albon",
+   "neutral_laps": [
+    54,
+    55
+   ],
    "pit_laps": [
     26,
     54
@@ -1859,6 +1925,10 @@
    "laps_completed": 68,
    "line": "",
    "name": "Sainz",
+   "neutral_laps": [
+    54,
+    55
+   ],
    "pit_laps": [
     18,
     43,
@@ -1971,6 +2041,10 @@
    "laps_completed": 68,
    "line": "",
    "name": "Bearman",
+   "neutral_laps": [
+    54,
+    55
+   ],
    "pit_laps": [
     22,
     42
@@ -2077,6 +2151,9 @@
    "laps_completed": 55,
    "line": "",
    "name": "Piastri",
+   "neutral_laps": [
+    56
+   ],
    "pit_laps": [
     16,
     33
@@ -2183,6 +2260,7 @@
    "laps_completed": 48,
    "line": "",
    "name": "Pérez",
+   "neutral_laps": [],
    "pit_laps": [
     21,
     46,
@@ -2290,6 +2368,7 @@
    "laps_completed": 13,
    "line": "",
    "name": "Bottas",
+   "neutral_laps": [],
    "pit_laps": [
     14
    ],
@@ -2311,6 +2390,19 @@
   56,
   57
  ],
+ "qualifying_pace": {
+  "Alpine": 1.637,
+  "Aston Martin": 2.601,
+  "Audi": 1.432,
+  "Cadillac F1": 3.679,
+  "Ferrari": 0.012,
+  "Haas F1 Team": 2.527,
+  "McLaren": 0.0,
+  "Mercedes": 0.272,
+  "RB": 1.074,
+  "Red Bull Racing": 0.518,
+  "Williams": 3.414
+ },
  "race": "Hungarian Grand Prix",
  "red_flag": false,
  "results": {

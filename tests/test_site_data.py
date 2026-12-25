@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 from jsonschema import Draft202012Validator
@@ -38,6 +39,7 @@ def _measured(driver, position, **extra):
         "laps_completed": 3,
         "line": "",
         "gaps": [0.0, 0.0, 0.0],
+        "neutral_laps": [2],
         "pit_laps": [2],
         "tyres": [
             {"compound": "SOFT", "from_lap": 1, "to_lap": 2},
@@ -61,6 +63,7 @@ def _race(number=8, name="Austrian Grand Prix", **extra):
         },
         "neutral_laps": [2],
         "team_pace": {"Mercedes": 0.0, "Red Bull Racing": 0.25 + number / 100},
+        "qualifying_pace": {"Mercedes": 0.1, "Red Bull Racing": 0.0},
         "winner": "RUS",
         "laps": 3,
         "red_flag": False,
@@ -187,6 +190,7 @@ def test_team_order_waits_for_race_five():
 
     assert {team.median for team in season(range(1, 5)).team_pace} == {None}
     five = season(range(1, 6)).team_pace
+    assert {len(team.qualifying) for team in five} == {5}
     assert [team.team for team in five] == ["Mercedes", "Red Bull"]
     assert five[1].low <= five[1].median <= five[1].high
 
@@ -254,3 +258,16 @@ def test_a_killed_run_leaves_the_previous_site_whole(tmp_path, monkeypatch, dies
         write_site(build_site([_race()], [IN_TIME], NOW), tmp_path)
 
     assert _check_manifest(tmp_path) == before
+
+
+def test_the_site_folder_has_the_current_schema_and_sample_races():
+    site = Path(__file__).resolve().parents[1] / "site"
+    schema = json.loads((site / "schema.json").read_text(encoding="utf-8"))
+    assert schema == json.loads(json.dumps(json_schema()))
+
+    manifest = _check_manifest(site / "fixtures")
+    assert manifest["schema_version"] == site_data.SCHEMA_VERSION
+    for name, entry in manifest["files"].items():
+        page = json.loads((site / "fixtures" / entry["path"]).read_text(encoding="utf-8"))
+        kind = "race" if name.startswith("races/") else "season"
+        Draft202012Validator(schema[kind]).validate(page)

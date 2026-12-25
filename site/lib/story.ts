@@ -6,7 +6,7 @@ import type { Car, RacePage } from "./schema.ts";
 export type Story = { headline: string; lead: string; about?: string };
 
 const ORDINALS = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
-const ordinal = (place: number) => {
+export const ordinal = (place: number) => {
   const suffix = place % 100 > 10 && place % 100 < 14 ? "th" : (["th", "st", "nd", "rd"][place % 10] ?? "th");
   return ORDINALS[place] ?? `${place}${suffix}`;
 };

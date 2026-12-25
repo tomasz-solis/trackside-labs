@@ -1,4 +1,4 @@
-"""Measure each finished race once: account, gap trace, tyres and official results.
+"""Measure each finished race once: account, gap trace, tyres, results, team and driver pace.
 
 Runs on its own, after the forecasts, so a failure here never touches a forecast.
 ``scripts/export_site_data.py`` turns these files into the public pages.
@@ -27,6 +27,8 @@ from src.analysis.race_account import (  # noqa: E402
     race_account,
     race_trace,
     team_pace,
+    teammate_gaps,
+    top_speed,
 )
 from src.data.actual_results_fetcher import fetch_actual_session_results  # noqa: E402
 from src.data.openf1_session import get_session  # noqa: E402
@@ -101,7 +103,8 @@ def build_race(year: int, round_number: int) -> dict:
     event = fastf1.get_event(year, round_number)
     race = str(event["EventName"])
     sessions = _sessions(event)
-    session = get_session(year, race, "R")
+    session = get_session(year, race, "R", weather=True, messages=True)
+    qualifying = get_session(year, race, "Q")
     results = session.results.copy()
     results["LastName"] = [
         _NAMES.get(code, name)
@@ -128,9 +131,18 @@ def build_race(year: int, round_number: int) -> dict:
         "neutral_laps": trace["neutral_laps"],
         "team_pace": {_team(team): gap for team, gap in team_pace(session.laps).items()},
         "qualifying_pace": {
-            _team(team): gap
-            for team, gap in qualifying_pace(get_session(year, race, "Q").results).items()
+            _team(team): gap for team, gap in qualifying_pace(qualifying.results).items()
         },
+        "top_speed": {
+            _team(team): speed
+            for team, speed in top_speed(qualifying.laps, qualifying.results).items()
+        },
+        "teammates": [
+            {**pair, "team": _team(pair["team"])}
+            for pair in teammate_gaps(
+                session.laps, session.weather_data, session.results, qualifying.results
+            )
+        ],
         **account,
     }
 

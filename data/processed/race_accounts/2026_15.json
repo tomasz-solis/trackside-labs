@@ -2258,6 +2258,109 @@
   "Red Bull Racing": 0.094,
   "Williams": 1.624
  },
+ "teammates": [
+  {
+   "first": "COL",
+   "qualifying": 0.916,
+   "race": 0.388,
+   "race_laps": 23,
+   "second": "GAS",
+   "team": "Alpine"
+  },
+  {
+   "first": "ALO",
+   "qualifying": -0.744,
+   "race": null,
+   "race_laps": 6,
+   "second": "STR",
+   "team": "Aston Martin"
+  },
+  {
+   "first": "BOR",
+   "qualifying": -0.121,
+   "race": -0.249,
+   "race_laps": 29,
+   "second": "HUL",
+   "team": "Audi"
+  },
+  {
+   "first": "BOT",
+   "qualifying": 1.632,
+   "race": 1.756,
+   "race_laps": 26,
+   "second": "PER",
+   "team": "Cadillac F1"
+  },
+  {
+   "first": "HAM",
+   "qualifying": 0.495,
+   "race": 0.289,
+   "race_laps": 33,
+   "second": "LEC",
+   "team": "Ferrari"
+  },
+  {
+   "first": "BEA",
+   "qualifying": -0.241,
+   "race": -0.104,
+   "race_laps": 28,
+   "second": "OCO",
+   "team": "Haas F1 Team"
+  },
+  {
+   "first": "NOR",
+   "qualifying": 0.308,
+   "race": null,
+   "race_laps": 0,
+   "second": "PIA",
+   "team": "McLaren"
+  },
+  {
+   "first": "ANT",
+   "qualifying": 1.889,
+   "race": 0.5,
+   "race_laps": 31,
+   "second": "RUS",
+   "team": "Mercedes"
+  },
+  {
+   "first": "LAW",
+   "qualifying": -0.246,
+   "race": null,
+   "race_laps": 0,
+   "second": "LIN",
+   "team": "RB"
+  },
+  {
+   "first": "HAD",
+   "qualifying": -0.581,
+   "race": null,
+   "race_laps": 0,
+   "second": "VER",
+   "team": "Red Bull Racing"
+  },
+  {
+   "first": "ALB",
+   "qualifying": 0.372,
+   "race": null,
+   "race_laps": 0,
+   "second": "SAI",
+   "team": "Williams"
+  }
+ ],
+ "top_speed": {
+  "Alpine": -1.0,
+  "Aston Martin": -15.0,
+  "Audi": -7.5,
+  "Cadillac F1": 2.5,
+  "Ferrari": 4.0,
+  "Haas F1 Team": 2.5,
+  "McLaren": -5.0,
+  "Mercedes": 1.5,
+  "RB": 1.5,
+  "Red Bull Racing": -1.5,
+  "Williams": 1.0
+ },
  "winner": "RUS",
  "year": 2026
 }

@@ -25,11 +25,12 @@ The finished site is in `out/`.
 
 | Path | Holds |
 |---|---|
-| `app/` | Pages. `/charts` shows every chart on one page, for judging and testing them |
+| `app/` | Pages. `/teams` and one page per team; `/charts` shows every race chart on one page, for judging and testing them |
 | `components/` | One file per chart, each with its own styles, so a chart can be added or dropped alone |
 | `lib/data.ts` | Reads the data files, checks their version and hash |
 | `lib/compare.ts` | Who is compared, and the gap and split against any benchmark |
 | `lib/story.ts` | The fixed rule for the headline and lead of a race page |
+| `lib/team.ts` | The fixed rules for the words of a team page |
 | `lib/teams.ts`, `lib/findings.ts` | Team against team, and the one-sentence finding above a chart |
 | `lib/chart.ts` | Chart geometry and wording, no markup |
 | `lib/schema.ts` | Types, generated from `schema.json` by `npm run types` |
@@ -47,7 +48,7 @@ npm run build
 npm test
 ```
 
-The tests read the built pages and compare every row of the gap table with the data file. They also work out every split again from the lap gaps and compare it with the published one.
+The tests read the built pages and compare every row of the gap table, and every race on every team page, with the data file. They also work out every split again from the lap gaps and compare it with the published one.
 
 ## When the data format changes
 

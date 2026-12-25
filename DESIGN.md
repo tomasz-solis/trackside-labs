@@ -135,7 +135,11 @@ Sofia Sans for sentences. Sofia Sans Extra Condensed for headings, table rows an
 
 **Predicted and finished.** One row per driver: an empty circle where we predicted them, a filled one where they finished, joined by a line. Green is higher than predicted, orange lower, grey the same place or out of the race. It replaced the forecast range chart, which was too busy.
 
-**Team pace.** Stays: Tomasz calls it "VERY clear". One dot per race. From race 5, a bar for the median and a line for its 95% range.
+**Team pace.** Stays: Tomasz calls it "VERY clear". One dot per race. From race 5, a bar for the median and a line for its 95% range. Each name links to the team's page, where its own row has the Band background.
+
+**Top speed.** The same rows as team pace, in km/h against the middle car, further right is faster. Say what a car reaches, never that it has more power. A range that crosses zero is "level with the middle car".
+
+**Teammates.** Two plots, qualifying and race, one dot per weekend in the colour of the faster driver, who sits on that side of zero. Drivers go by the order of their codes, so pink never means better. The scale is the same for every team; a gap beyond 1.5 s sits on the edge with its value. From race 6, a line for the median and a band for its range. A range that touches zero reads "too close to call" and names nobody. A stand-in is a separate pair, named under the plots.
 
 **Team against team.** Two teams against a third, race or qualifying pace. One dot per race, and from race 5 a line for the median of the last five.
 
@@ -148,6 +152,10 @@ Every chart and table keeps to these:
 - Order, position and labels carry the meaning. Colour only helps.
 - Show missing data as missing, with the reason.
 - Say where time went, not why, unless a source proves the cause.
+
+## Team pages
+
+`/teams` ranks the cars and leads to one page per team. A team page opens with the gap to the fastest car, then race pace and top speed side by side, the two drivers, and two folded parts: that team against others race by race, and every race in numbers. Teams whose ranges overlap the fastest one's share the headline. Before race 5 it speaks of the last race only and says so.
 
 ## What home shows through the season
 

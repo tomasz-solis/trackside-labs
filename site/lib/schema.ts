@@ -33,6 +33,10 @@ export interface RacePage {
   team_pace: {
     [k: string]: number;
   };
+  teammates: TeammateGap[];
+  top_speed: {
+    [k: string]: number;
+  };
   winner: string | null;
   year: number;
 }
@@ -109,6 +113,17 @@ export interface ResultRow {
   team: string;
 }
 /**
+ * One pair in one race: the first driver's gap to the second, seconds a lap, minus is faster.
+ */
+export interface TeammateGap {
+  first: string;
+  qualifying: number | null;
+  race: number | null;
+  race_laps: number;
+  second: string;
+  team: string;
+}
+/**
  * Everything the home page and the season review show.
  */
 export interface SeasonPage {
@@ -143,6 +158,8 @@ export interface SeasonRace {
 }
 /**
  * A team's gap to the fastest car, seconds a lap, by round; the season part from race 5.
+ *
+ * Top speed is km/h above the middle car. The pair with the most races together comes first.
  */
 export interface TeamPace {
   by_round: {
@@ -151,8 +168,39 @@ export interface TeamPace {
   high: number | null;
   low: number | null;
   median: number | null;
+  pairs: Pair[];
   qualifying: {
     [k: string]: number;
   };
+  qualifying_middle: Middle | null;
   team: string;
+  top_speed: {
+    [k: string]: number;
+  };
+  top_speed_middle: Middle | null;
+}
+/**
+ * Two teammates over a season: the first driver's gap to the second, by round.
+ */
+export interface Pair {
+  first: string;
+  qualifying: {
+    [k: string]: number;
+  };
+  qualifying_middle: Middle | null;
+  race: {
+    [k: string]: number;
+  };
+  race_middle: Middle | null;
+  rounds: number[];
+  second: string;
+}
+/**
+ * The median over races, with the range that holds it at least 95% of the time.
+ */
+export interface Middle {
+  high: number;
+  low: number;
+  median: number;
+  races: number;
 }

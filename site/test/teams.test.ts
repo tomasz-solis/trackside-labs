@@ -5,6 +5,7 @@ import { paceTo, recent, record, teamOrder } from "../lib/teams.ts";
 
 const team = (name: string, by_round: Record<string, number>, median: number | null = null): TeamPace => ({
   team: name, by_round, qualifying: { "1": 0.5 }, median, low: null, high: null,
+  top_speed: {}, qualifying_middle: null, top_speed_middle: null, pairs: [],
 });
 
 test("a race either team missed has no gap", () => {

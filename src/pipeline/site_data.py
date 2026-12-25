@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import statistics
 import unicodedata
@@ -35,6 +36,8 @@ from src.utils.forecast_timing import is_reconstruction
 SCHEMA_VERSION = 1
 # After five races the season gap is off by 0.27 s a lap on average, after one by 0.45 s (2026).
 SEASON_ORDER_FROM_RACE = 5
+# Fewer races than this cannot give a 95% range for their median.
+_MIDDLE_FROM_RACE = 6
 _ON_TIME = timedelta(hours=4)
 _BOOTSTRAP_DRAWS = 4000
 
@@ -141,6 +144,17 @@ class Forecast(_Published):
     places_missed: float | None
 
 
+class TeammateGap(_Published):
+    """One pair in one race: the first driver's gap to the second, seconds a lap, minus is faster."""
+
+    team: str
+    first: str
+    second: str
+    race: float | None
+    race_laps: int
+    qualifying: float | None
+
+
 class RacePage(_Published):
     """Everything one race page shows."""
 
@@ -161,6 +175,8 @@ class RacePage(_Published):
     results: dict[Session, list[ResultRow]]
     team_pace: dict[str, float]
     qualifying_pace: dict[str, float]
+    top_speed: dict[str, float]
+    teammates: list[TeammateGap]
     forecasts: list[Forecast]
     no_forecast_reason: str | None
 
@@ -180,15 +196,43 @@ class SeasonRace(_Published):
     favourite_won: bool | None
 
 
+class Middle(_Published):
+    """The median over races, with the range that holds it at least 95% of the time."""
+
+    median: float
+    low: float
+    high: float
+    races: int
+
+
+class Pair(_Published):
+    """Two teammates over a season: the first driver's gap to the second, by round."""
+
+    first: str
+    second: str
+    rounds: list[int]
+    race: dict[str, float]
+    qualifying: dict[str, float]
+    race_middle: Middle | None
+    qualifying_middle: Middle | None
+
+
 class TeamPace(_Published):
-    """A team's gap to the fastest car, seconds a lap, by round; the season part from race 5."""
+    """A team's gap to the fastest car, seconds a lap, by round; the season part from race 5.
+
+    Top speed is km/h above the middle car. The pair with the most races together comes first.
+    """
 
     team: str
     by_round: dict[str, float]
     qualifying: dict[str, float]
+    top_speed: dict[str, float]
     median: float | None
     low: float | None
     high: float | None
+    qualifying_middle: Middle | None
+    top_speed_middle: Middle | None
+    pairs: list[Pair]
 
 
 class SeasonPage(_Published):
@@ -419,9 +463,69 @@ def build_race_page(
         results=official,
         team_pace={_team(team): round(gap, 3) for team, gap in race.get("team_pace", {}).items()},
         qualifying_pace={_team(team): gap for team, gap in race.get("qualifying_pace", {}).items()},
+        top_speed={_team(team): speed for team, speed in race.get("top_speed", {}).items()},
+        teammates=[
+            TeammateGap(**{**pair, "team": _team(pair["team"])})
+            for pair in race.get("teammates", [])
+        ],
         forecasts=forecasts,
         no_forecast_reason=None if forecasts else "No forecast was saved before this race.",
     )
+
+
+def _middle(values: Mapping[str, float]) -> Middle | None:
+    """Return the median and its exact 95% range, from the order of the values alone.
+
+    No random draws, so a close pair cannot change sides between two runs on the same races.
+    """
+    ordered = sorted(values.values())
+    races = len(ordered)
+    if races < _MIDDLE_FROM_RACE:
+        return None
+    outside, below = 0, 0.0
+    while (below := below + math.comb(races, outside) / 2**races) <= 0.025:
+        outside += 1
+    return Middle(
+        median=round(statistics.median(ordered), 3),
+        low=ordered[outside - 1],
+        high=ordered[races - outside],
+        races=races,
+    )
+
+
+def _pairs(pages: Sequence[RacePage], team: str) -> list[Pair]:
+    """Return a team's driver pairs, the one with the most races together first."""
+    together: dict[tuple[str, str], list[tuple[int, TeammateGap]]] = {}
+    for page in pages:
+        for gap in page.teammates:
+            if gap.team == team:
+                together.setdefault((gap.first, gap.second), []).append((page.round, gap))
+    pairs = []
+    for (first, second), gaps in together.items():
+        race = {str(number): gap.race for number, gap in gaps if gap.race is not None}
+        qualifying = {
+            str(number): gap.qualifying for number, gap in gaps if gap.qualifying is not None
+        }
+        pairs.append(
+            Pair(
+                first=first,
+                second=second,
+                rounds=[number for number, _ in gaps],
+                race=race,
+                qualifying=qualifying,
+                race_middle=_middle(race),
+                qualifying_middle=_middle(qualifying),
+            )
+        )
+    return sorted(pairs, key=lambda pair: (-len(pair.rounds), pair.rounds))
+
+
+def _by_round(pages: Sequence[RacePage], measure: str, team: str) -> dict[str, float]:
+    return {
+        str(page.round): getattr(page, measure)[team]
+        for page in pages
+        if team in getattr(page, measure)
+    }
 
 
 def _team_pace(pages: Sequence[RacePage]) -> list[TeamPace]:
@@ -439,18 +543,20 @@ def _team_pace(pages: Sequence[RacePage]) -> list[TeamPace]:
             sampled = np.median(draws.choice(gaps, (_BOOTSTRAP_DRAWS, len(gaps))), axis=1)
             median = round(statistics.median(gaps), 3)
             low, high = (round(float(value), 3) for value in np.percentile(sampled, [2.5, 97.5]))
+        qualifying = _by_round(pages, "qualifying_pace", team)
+        speed = _by_round(pages, "top_speed", team)
         teams.append(
             TeamPace(
                 team=team,
                 by_round=by_round,
-                qualifying={
-                    str(page.round): page.qualifying_pace[team]
-                    for page in pages
-                    if team in page.qualifying_pace
-                },
+                qualifying=qualifying,
+                top_speed=speed,
                 median=median,
                 low=low,
                 high=high,
+                qualifying_middle=_middle(qualifying),
+                top_speed_middle=_middle(speed),
+                pairs=_pairs(pages, team),
             )
         )
     return sorted(teams, key=lambda team: (team.median is None, team.median or 0.0, team.team))

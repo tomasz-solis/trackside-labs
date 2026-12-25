@@ -396,6 +396,60 @@
     "title": "Split",
     "type": "object"
    },
+   "TeammateGap": {
+    "additionalProperties": false,
+    "description": "One pair in one race: the first driver's gap to the second, seconds a lap, minus is faster.",
+    "properties": {
+     "first": {
+      "title": "First",
+      "type": "string"
+     },
+     "qualifying": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Qualifying"
+     },
+     "race": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Race"
+     },
+     "race_laps": {
+      "title": "Race Laps",
+      "type": "integer"
+     },
+     "second": {
+      "title": "Second",
+      "type": "string"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     }
+    },
+    "required": [
+     "team",
+     "first",
+     "second",
+     "race",
+     "race_laps",
+     "qualifying"
+    ],
+    "title": "TeammateGap",
+    "type": "object"
+   },
    "TyreSet": {
     "additionalProperties": false,
     "description": "One set of tyres, first and last lap included.",
@@ -560,6 +614,20 @@
     "title": "Team Pace",
     "type": "object"
    },
+   "teammates": {
+    "items": {
+     "$ref": "#/$defs/TeammateGap"
+    },
+    "title": "Teammates",
+    "type": "array"
+   },
+   "top_speed": {
+    "additionalProperties": {
+     "type": "number"
+    },
+    "title": "Top Speed",
+    "type": "object"
+   },
    "winner": {
     "anyOf": [
      {
@@ -594,6 +662,8 @@
    "results",
    "team_pace",
    "qualifying_pace",
+   "top_speed",
+   "teammates",
    "forecasts",
    "no_forecast_reason"
   ],
@@ -602,6 +672,102 @@
  },
  "season": {
   "$defs": {
+   "Middle": {
+    "additionalProperties": false,
+    "description": "The median over races, with the range that holds it at least 95% of the time.",
+    "properties": {
+     "high": {
+      "title": "High",
+      "type": "number"
+     },
+     "low": {
+      "title": "Low",
+      "type": "number"
+     },
+     "median": {
+      "title": "Median",
+      "type": "number"
+     },
+     "races": {
+      "title": "Races",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "median",
+     "low",
+     "high",
+     "races"
+    ],
+    "title": "Middle",
+    "type": "object"
+   },
+   "Pair": {
+    "additionalProperties": false,
+    "description": "Two teammates over a season: the first driver's gap to the second, by round.",
+    "properties": {
+     "first": {
+      "title": "First",
+      "type": "string"
+     },
+     "qualifying": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Qualifying",
+      "type": "object"
+     },
+     "qualifying_middle": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Middle"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "race": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Race",
+      "type": "object"
+     },
+     "race_middle": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Middle"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rounds": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Rounds",
+      "type": "array"
+     },
+     "second": {
+      "title": "Second",
+      "type": "string"
+     }
+    },
+    "required": [
+     "first",
+     "second",
+     "rounds",
+     "race",
+     "qualifying",
+     "race_middle",
+     "qualifying_middle"
+    ],
+    "title": "Pair",
+    "type": "object"
+   },
    "SeasonRace": {
     "additionalProperties": false,
     "description": "One line in the list of races.",
@@ -711,7 +877,7 @@
    },
    "TeamPace": {
     "additionalProperties": false,
-    "description": "A team's gap to the fastest car, seconds a lap, by round; the season part from race 5.",
+    "description": "A team's gap to the fastest car, seconds a lap, by round; the season part from race 5.\n\nTop speed is km/h above the middle car. The pair with the most races together comes first.",
     "properties": {
      "by_round": {
       "additionalProperties": {
@@ -753,6 +919,13 @@
       ],
       "title": "Median"
      },
+     "pairs": {
+      "items": {
+       "$ref": "#/$defs/Pair"
+      },
+      "title": "Pairs",
+      "type": "array"
+     },
      "qualifying": {
       "additionalProperties": {
        "type": "number"
@@ -760,18 +933,49 @@
       "title": "Qualifying",
       "type": "object"
      },
+     "qualifying_middle": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Middle"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "team": {
       "title": "Team",
       "type": "string"
+     },
+     "top_speed": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Top Speed",
+      "type": "object"
+     },
+     "top_speed_middle": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Middle"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
      "team",
      "by_round",
      "qualifying",
+     "top_speed",
      "median",
      "low",
-     "high"
+     "high",
+     "qualifying_middle",
+     "top_speed_middle",
+     "pairs"
     ],
     "title": "TeamPace",
     "type": "object"

@@ -64,6 +64,17 @@ def _race(number=8, name="Austrian Grand Prix", **extra):
         "neutral_laps": [2],
         "team_pace": {"Mercedes": 0.0, "Red Bull Racing": 0.25 + number / 100},
         "qualifying_pace": {"Mercedes": 0.1, "Red Bull Racing": 0.0},
+        "top_speed": {"Mercedes": 2.0, "Red Bull Racing": number - 4.0},
+        "teammates": [
+            {
+                "team": "Red Bull Racing",
+                "first": "HAD",
+                "second": "VER",
+                "race": number / 10,
+                "race_laps": 20,
+                "qualifying": None if number == 1 else 0.2,
+            }
+        ],
         "winner": "RUS",
         "laps": 3,
         "red_flag": False,
@@ -193,6 +204,34 @@ def test_team_order_waits_for_race_five():
     assert {len(team.qualifying) for team in five} == {5}
     assert [team.team for team in five] == ["Mercedes", "Red Bull"]
     assert five[1].low <= five[1].median <= five[1].high
+
+
+def test_teammates_and_speed_wait_for_race_six_and_a_stand_in_is_another_pair():
+    def red_bull(count):
+        races = [_race(number, f"R{number} Grand Prix") for number in range(1, count + 1)]
+        races[-1]["teammates"][0]["first"] = "LAW"
+        return build_site(races, [], NOW)["seasons/2026"].team_pace[1]
+
+    team = red_bull(6)
+    assert team.top_speed_middle.model_dump() == {"median": -0.5, "low": -3, "high": 2, "races": 6}
+    main, stand_in = team.pairs
+    assert (main.first, main.rounds, main.race_middle) == ("HAD", [1, 2, 3, 4, 5], None)
+    assert (stand_in.first, stand_in.rounds) == ("LAW", [6])
+    # The first race has no qualifying gap, so qualifying has a middle one race later.
+    main = red_bull(7).pairs[0]
+    assert (main.race_middle.median, main.race_middle.low, main.race_middle.high) == (
+        0.35,
+        0.1,
+        0.6,
+    )
+    assert main.qualifying_middle is None
+
+
+@pytest.mark.parametrize(("races", "outside"), [(6, 1), (8, 1), (9, 2), (12, 3), (23, 7)])
+def test_the_range_holds_the_median_at_least_95_percent_of_the_time(races, outside):
+    middle = site_data._middle({str(number): float(number) for number in range(1, races + 1)})
+
+    assert (middle.low, middle.high) == (outside, races + 1 - outside)
 
 
 def test_the_season_counts_only_favourites_named_in_time():

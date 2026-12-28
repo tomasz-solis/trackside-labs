@@ -90,9 +90,9 @@ def test_load_race_options_uses_requested_year(patcher):
     patcher.setattr(pages.fastf1, "get_event_schedule", _get_schedule)
     patcher.setattr(pages.st, "error", lambda _msg: (_ for _ in ()).throw(AssertionError))
 
-    options = pages._load_race_options(2027)
+    options = pages._load_race_options(2028)
 
-    assert years_seen == [2027]
+    assert years_seen == [2028]
     assert options == ["Australian Grand Prix"]
 
 

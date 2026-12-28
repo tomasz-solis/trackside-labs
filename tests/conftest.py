@@ -175,6 +175,14 @@ def live_fastf1_network(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def forget_missing_calendars():
+    """Stop one test's failed FastF1 calendar from deciding which calendar the next one gets."""
+    from src.utils import season_calendar
+
+    season_calendar._missing_since.clear()
+
+
+@pytest.fixture(autouse=True)
 def clear_openf1_cache():
     """Stop OpenF1 responses cached by one test from leaking into the next."""
     from src.data import openf1

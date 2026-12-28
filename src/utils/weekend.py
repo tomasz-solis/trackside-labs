@@ -6,6 +6,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
+from src.utils.season_calendar import season_schedule
+
 logger = logging.getLogger(__name__)
 _EXCLUDED_SCHEDULE_EVENT_NAMES: dict[int, frozenset[str]] = {
     # Bahrain returned on 2026-10-04 as a round at Sepang; only Saudi Arabia stays cancelled.
@@ -155,7 +157,7 @@ def _get_schedule_rows(year: int) -> tuple[tuple[str, str], ...]:
     rows: list[tuple[str, str]] = []
 
     try:
-        schedule = _fastf1_module().get_event_schedule(year)
+        schedule = season_schedule(year, _fastf1_module().get_event_schedule)
         if "EventName" in schedule.columns and "EventFormat" in schedule.columns:
             for _, event in schedule.iterrows():
                 event_name = str(event.get("EventName", "")).strip()

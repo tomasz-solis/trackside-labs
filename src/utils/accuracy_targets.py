@@ -11,6 +11,7 @@ from functools import lru_cache
 from typing import Any, cast
 
 from src.utils.data_paths import resolve_repo_data_path
+from src.utils.season_calendar import season_event
 
 TARGET_MAIN_QUALIFYING = "main_qualifying"
 TARGET_GRAND_PRIX_RACE = "grand_prix_race"
@@ -234,7 +235,7 @@ def _fastf1_event(year: int, race_name: str) -> Any:
 
     return call_with_resilience(
         "fastf1_get_event",
-        lambda: fastf1.get_event(year, race_name),
+        lambda: season_event(year, race_name, fastf1.get_event),
         labels={"year": year, "race_name": race_name},
     )
 

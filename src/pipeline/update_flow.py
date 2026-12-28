@@ -11,6 +11,7 @@ from src.persistence.config import should_read_db_first, should_write_to_db, sho
 from src.persistence.runtime_state_store import RuntimeStateStore
 from src.utils.data_paths import resolve_repo_data_path
 from src.utils.operational_observability import record_alert, record_counter
+from src.utils.season_calendar import season_event, season_schedule
 
 _PRACTICE_UPDATE_STATE_FILE = resolve_repo_data_path(
     "data/systems/practice_characteristics_state.json"
@@ -157,7 +158,7 @@ def build_event_boundary_snapshot(
     detector = session_detector or SessionDetector()
 
     try:
-        event = _fastf1_module().get_event(year, race_name)
+        event = season_event(year, race_name, _fastf1_module().get_event)
     except _UPDATE_ERRORS as exc:
         logger.debug("Could not load FastF1 event for boundary refresh check: %s", exc)
         return {
@@ -508,7 +509,7 @@ def _iter_candidate_practice_events(
     now_utc = datetime.now(UTC)
 
     try:
-        schedule = _fastf1_module().get_event_schedule(year)
+        schedule = season_schedule(year, _fastf1_module().get_event_schedule)
     except _UPDATE_ERRORS as exc:
         logger.debug("Could not load schedule for backlog practice updates: %s", exc)
         return [(focus_race_name, focus_is_sprint)]

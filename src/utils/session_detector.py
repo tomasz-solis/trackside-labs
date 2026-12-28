@@ -10,6 +10,7 @@ from fastf1.exceptions import DataNotLoadedError
 
 from src.utils.fastf1_resilience import call_with_resilience
 from src.utils.operational_observability import record_alert, record_counter
+from src.utils.season_calendar import season_event
 
 logger = logging.getLogger(__name__)
 
@@ -189,7 +190,7 @@ class SessionDetector:
             return cached_event
         event = call_with_resilience(
             "fastf1_get_event",
-            lambda: fastf1.get_event(year, race_name),
+            lambda: season_event(year, race_name, fastf1.get_event),
             labels={"year": year, "race_name": race_name},
         )
         self._event_cache[cache_key] = event

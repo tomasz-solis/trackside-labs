@@ -22,6 +22,7 @@ from src.utils.prediction_context import (
     get_config_value,
     get_prediction_reference_now,
 )
+from src.utils.season_calendar import season_event
 from src.utils.track_overtaking import get_track_overtaking_baseline
 
 logger = logging.getLogger(__name__)
@@ -1073,7 +1074,7 @@ def resolve_track_temperature_profile(
         )
 
     try:
-        event = fastf1.get_event(year, race_name)
+        event = season_event(year, race_name, fastf1.get_event)
     except _TRACK_ERRORS as exc:
         logger.info(
             "Could not load FastF1 event while resolving track temperature for %s %s: %s. "
@@ -1221,7 +1222,7 @@ def resolve_non_competitive_weather_features(
         return fallback
 
     try:
-        event = fastf1.get_event(year, race_name)
+        event = season_event(year, race_name, fastf1.get_event)
     except _TRACK_ERRORS as exc:
         logger.info(
             "Could not load FastF1 event while resolving non-competitive weather features "

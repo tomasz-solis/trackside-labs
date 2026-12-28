@@ -11,6 +11,8 @@ from __future__ import annotations
 import logging
 from functools import lru_cache
 
+from src.utils.season_calendar import season_schedule
+
 logger = logging.getLogger(__name__)
 
 
@@ -20,7 +22,7 @@ def _location_map(year: int) -> dict[str, str]:
     try:
         import fastf1
 
-        schedule = fastf1.get_event_schedule(int(year), include_testing=False)
+        schedule = season_schedule(int(year), fastf1.get_event_schedule, include_testing=False)
     except Exception as exc:  # noqa: BLE001 - best-effort; any failure means "no hint"
         logger.debug("Could not load FastF1 schedule for %s to resolve location: %s", year, exc)
         return {}

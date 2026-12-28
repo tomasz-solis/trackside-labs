@@ -1,0 +1,238 @@
+{
+ "about": "Official dates and local start times, FP1 to race; a sprint weekend has sprint qualifying and the sprint second and third. When a race moves, change it here too: this stands in whenever FastF1 cannot be reached. Testing start times are not announced: 10:00 is what 2026 used.",
+ "checked": "2026-12-27",
+ "sources": [
+  "https://www.formula1.com/en/latest/article/official-grand-prix-start-times-for-2027-f1-season-confirmed.1rQfmyNMmlfKoSXqRXuP6G",
+  "https://www.formula1.com/en/racing/2027 and the page of each race",
+  "https://www.autosport.com/f1/news/f1-2027-pre-season-testing-all-dates-details-and-key-information/10883782/"
+ ],
+ "testing": [
+  {
+   "race": "Pre-Season Testing",
+   "country": "Bahrain",
+   "location": "Sakhir",
+   "timezone": "Asia/Bahrain",
+   "first_day": "2027-02-24",
+   "days": 4,
+   "start": "10:00"
+  }
+ ],
+ "races": [
+  {
+   "race": "Bahrain Grand Prix",
+   "country": "Bahrain",
+   "location": "Sakhir",
+   "timezone": "Asia/Bahrain",
+   "sprint": true,
+   "day": "2027-03-14",
+   "times": ["14:30", "18:30", "15:00", "19:00", "18:00"]
+  },
+  {
+   "race": "Saudi Arabian Grand Prix",
+   "country": "Saudi Arabia",
+   "location": "Jeddah",
+   "timezone": "Asia/Riyadh",
+   "sprint": false,
+   "day": "2027-03-21",
+   "times": ["16:30", "20:00", "16:30", "20:00", "21:00"]
+  },
+  {
+   "race": "Australian Grand Prix",
+   "country": "Australia",
+   "location": "Melbourne",
+   "timezone": "Australia/Melbourne",
+   "sprint": true,
+   "day": "2027-04-04",
+   "times": ["12:30", "16:30", "12:00", "16:00", "15:00"]
+  },
+  {
+   "race": "Japanese Grand Prix",
+   "country": "Japan",
+   "location": "Suzuka",
+   "timezone": "Asia/Tokyo",
+   "sprint": true,
+   "day": "2027-04-11",
+   "times": ["11:30", "15:30", "11:00", "15:00", "15:00"]
+  },
+  {
+   "race": "Chinese Grand Prix",
+   "country": "China",
+   "location": "Shanghai",
+   "timezone": "Asia/Shanghai",
+   "sprint": false,
+   "day": "2027-04-18",
+   "times": ["13:30", "17:00", "12:30", "16:00", "15:00"]
+  },
+  {
+   "race": "Miami Grand Prix",
+   "country": "United States",
+   "location": "Miami Gardens",
+   "timezone": "America/New_York",
+   "sprint": false,
+   "day": "2027-05-02",
+   "times": ["13:30", "17:00", "12:30", "16:00", "16:00"]
+  },
+  {
+   "race": "Canadian Grand Prix",
+   "country": "Canada",
+   "location": "Montréal",
+   "timezone": "America/Toronto",
+   "sprint": true,
+   "day": "2027-05-23",
+   "times": ["12:30", "16:30", "12:00", "16:00", "15:00"]
+  },
+  {
+   "race": "Monaco Grand Prix",
+   "country": "Monaco",
+   "location": "Monte Carlo",
+   "timezone": "Europe/Monaco",
+   "sprint": true,
+   "day": "2027-06-06",
+   "times": ["12:30", "16:30", "12:00", "16:00", "15:00"]
+  },
+  {
+   "race": "Portuguese Grand Prix",
+   "country": "Portugal",
+   "location": "Portimão",
+   "timezone": "Europe/Lisbon",
+   "sprint": false,
+   "day": "2027-06-20",
+   "times": ["13:30", "17:00", "12:30", "16:00", "15:00"]
+  },
+  {
+   "race": "British Grand Prix",
+   "country": "United Kingdom",
+   "location": "Silverstone",
+   "timezone": "Europe/London",
+   "sprint": true,
+   "day": "2027-07-04",
+   "times": ["12:30", "16:30", "12:00", "16:00", "15:00"]
+  },
+  {
+   "race": "Austrian Grand Prix",
+   "country": "Austria",
+   "location": "Spielberg",
+   "timezone": "Europe/Vienna",
+   "sprint": false,
+   "day": "2027-07-11",
+   "times": ["13:30", "17:00", "12:30", "16:00", "15:00"]
+  },
+  {
+   "race": "Belgian Grand Prix",
+   "country": "Belgium",
+   "location": "Spa-Francorchamps",
+   "timezone": "Europe/Brussels",
+   "sprint": false,
+   "day": "2027-07-25",
+   "times": ["13:30", "17:00", "12:30", "16:00", "15:00"]
+  },
+  {
+   "race": "Hungarian Grand Prix",
+   "country": "Hungary",
+   "location": "Budapest",
+   "timezone": "Europe/Budapest",
+   "sprint": false,
+   "day": "2027-08-01",
+   "times": ["13:30", "17:00", "12:30", "16:00", "15:00"]
+  },
+  {
+   "race": "Italian Grand Prix",
+   "country": "Italy",
+   "location": "Monza",
+   "timezone": "Europe/Rome",
+   "sprint": true,
+   "day": "2027-09-05",
+   "times": ["12:30", "16:30", "12:00", "16:00", "15:00"]
+  },
+  {
+   "race": "Spanish Grand Prix",
+   "country": "Spain",
+   "location": "Madrid",
+   "timezone": "Europe/Madrid",
+   "sprint": false,
+   "day": "2027-09-12",
+   "times": ["13:30", "17:00", "12:30", "16:00", "15:00"]
+  },
+  {
+   "race": "Azerbaijan Grand Prix",
+   "country": "Azerbaijan",
+   "location": "Baku",
+   "timezone": "Asia/Baku",
+   "sprint": false,
+   "day": "2027-09-26",
+   "times": ["12:30", "16:00", "12:30", "16:00", "15:00"]
+  },
+  {
+   "race": "Turkish Grand Prix",
+   "country": "Turkey",
+   "location": "Istanbul",
+   "timezone": "Europe/Istanbul",
+   "sprint": false,
+   "day": "2027-10-03",
+   "times": ["13:30", "17:00", "12:30", "16:00", "15:00"]
+  },
+  {
+   "race": "Singapore Grand Prix",
+   "country": "Singapore",
+   "location": "Marina Bay",
+   "timezone": "Asia/Singapore",
+   "sprint": false,
+   "day": "2027-10-10",
+   "times": ["17:30", "21:00", "17:30", "21:00", "20:00"]
+  },
+  {
+   "race": "United States Grand Prix",
+   "country": "United States",
+   "location": "Austin",
+   "timezone": "America/Chicago",
+   "sprint": false,
+   "day": "2027-10-24",
+   "times": ["12:30", "16:00", "12:30", "16:00", "15:00"]
+  },
+  {
+   "race": "Mexico City Grand Prix",
+   "country": "Mexico",
+   "location": "Mexico City",
+   "timezone": "America/Mexico_City",
+   "sprint": false,
+   "day": "2027-10-31",
+   "times": ["11:30", "15:00", "11:30", "15:00", "14:00"]
+  },
+  {
+   "race": "São Paulo Grand Prix",
+   "country": "Brazil",
+   "location": "São Paulo",
+   "timezone": "America/Sao_Paulo",
+   "sprint": true,
+   "day": "2027-11-07",
+   "times": ["11:30", "15:30", "11:00", "15:00", "14:00"]
+  },
+  {
+   "race": "Las Vegas Grand Prix",
+   "country": "United States",
+   "location": "Las Vegas",
+   "timezone": "America/Los_Angeles",
+   "sprint": false,
+   "day": "2027-11-20",
+   "times": ["16:30", "20:00", "16:30", "20:00", "20:00"]
+  },
+  {
+   "race": "Qatar Grand Prix",
+   "country": "Qatar",
+   "location": "Lusail",
+   "timezone": "Asia/Qatar",
+   "sprint": true,
+   "day": "2027-12-05",
+   "times": ["16:30", "20:30", "17:00", "21:00", "19:00"]
+  },
+  {
+   "race": "Abu Dhabi Grand Prix",
+   "country": "United Arab Emirates",
+   "location": "Yas Marina",
+   "timezone": "Asia/Dubai",
+   "sprint": true,
+   "day": "2027-12-12",
+   "times": ["13:30", "17:30", "14:00", "18:00", "17:00"]
+  }
+ ]
+}

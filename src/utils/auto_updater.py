@@ -16,6 +16,7 @@ import pandas as pd
 from src.data.actual_results_fetcher import is_competitive_session_completed
 from src.persistence.config import should_read_db_first, should_write_to_db, should_write_to_file
 from src.persistence.runtime_state_store import RuntimeStateStore
+from src.utils.season_calendar import season_schedule
 from src.utils.weekend import is_sprint_weekend, should_skip_schedule_event
 
 logger = logging.getLogger(__name__)
@@ -132,7 +133,7 @@ def get_completed_races(year: int = 2026) -> list[str]:
         cache_dir.mkdir(parents=True, exist_ok=True)
 
         fastf1.Cache.configure(cache_dir=str(cache_dir))
-        schedule = fastf1.get_event_schedule(year)
+        schedule = season_schedule(year, fastf1.get_event_schedule)
 
         completed = []
         now = datetime.now(UTC)

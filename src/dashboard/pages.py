@@ -23,6 +23,7 @@ from src.pipeline.precomputed_predictions import (
     load_precomputed_prediction,
 )
 from src.utils.data_paths import resolve_repo_data_path
+from src.utils.season_calendar import season_schedule
 from src.utils.weekend import get_schedule_rows, is_sprint_weekend
 
 from . import prediction_messages as _prediction_messages
@@ -275,7 +276,7 @@ def _load_race_options_cached(year: int) -> tuple[list[str], str | None]:
         return options
 
     try:
-        schedule = _fastf1_module().get_event_schedule(year)
+        schedule = season_schedule(year, _fastf1_module().get_event_schedule)
         race_rows: list[tuple[str, str]] = []
         if "EventName" in schedule.columns and "EventFormat" in schedule.columns:
             for _, event in schedule.iterrows():
@@ -335,7 +336,7 @@ def _load_race_round_meta(year: int) -> dict[str, tuple[int, str]]:
     """
     meta: dict[str, tuple[int, str]] = {}
     try:
-        schedule = _fastf1_module().get_event_schedule(year)
+        schedule = season_schedule(year, _fastf1_module().get_event_schedule)
     except Exception as exc:
         logger.info("Race round metadata unavailable for %s: %s", year, exc)
         return meta
@@ -450,7 +451,9 @@ def _load_schedule_event_rows_cached(year: int) -> tuple[tuple[str, str, str], .
     """Load cached schedule rows with serialized event dates for horizon filtering."""
     return _prediction_horizon.load_schedule_event_rows(
         year,
-        get_event_schedule_fn=_fastf1_module().get_event_schedule,
+        get_event_schedule_fn=lambda season: season_schedule(
+            season, _fastf1_module().get_event_schedule
+        ),
         fallback_schedule_rows_fn=get_schedule_rows,
         logger=logger,
     )

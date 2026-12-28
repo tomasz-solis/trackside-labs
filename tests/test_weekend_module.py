@@ -15,7 +15,7 @@ def test_get_schedule_rows_uses_track_fallback_when_fastf1_empty(patcher, tmp_pa
     patcher.chdir(tmp_path)
     weekend.refresh_schedule_cache()
 
-    fallback_file = Path("data/processed/track_characteristics/2027_track_characteristics.json")
+    fallback_file = Path("data/processed/track_characteristics/2028_track_characteristics.json")
     fallback_file.parent.mkdir(parents=True, exist_ok=True)
     fallback_file.write_text(
         json.dumps(
@@ -34,7 +34,7 @@ def test_get_schedule_rows_uses_track_fallback_when_fastf1_empty(patcher, tmp_pa
         lambda year: pd.DataFrame(columns=["EventName", "EventFormat"]),
     )
 
-    rows = weekend._get_schedule_rows(2027)
+    rows = weekend._get_schedule_rows(2028)
 
     assert ("Chinese Grand Prix", "sprint") in rows
     assert ("Bahrain Grand Prix", "conventional") in rows
@@ -44,7 +44,7 @@ def test_get_schedule_rows_supplements_missing_fastf1_races_from_fallback(patche
     patcher.chdir(tmp_path)
     weekend.refresh_schedule_cache()
 
-    fallback_file = Path("data/processed/track_characteristics/2027_track_characteristics.json")
+    fallback_file = Path("data/processed/track_characteristics/2028_track_characteristics.json")
     fallback_file.parent.mkdir(parents=True, exist_ok=True)
     fallback_file.write_text(
         json.dumps(
@@ -67,7 +67,7 @@ def test_get_schedule_rows_supplements_missing_fastf1_races_from_fallback(patche
         ),
     )
 
-    rows = weekend._get_schedule_rows(2027)
+    rows = weekend._get_schedule_rows(2028)
 
     assert rows.count(("Chinese Grand Prix", "sprint")) == 1
     assert ("Bahrain Grand Prix", "conventional") in rows

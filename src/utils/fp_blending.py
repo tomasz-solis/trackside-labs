@@ -27,6 +27,7 @@ from src.utils.prediction_context import (
     get_prediction_reference_now,
     get_session_freshness_age,
 )
+from src.utils.season_calendar import season_event
 from src.utils.team_mapping import map_team_to_characteristics
 
 logging.getLogger("fastf1").setLevel(logging.CRITICAL)
@@ -164,7 +165,7 @@ def _get_event_with_cache_fallback(year: int, race_name: str) -> Any:
 
     def load_event_metadata() -> Any:
         """Fetch one FastF1 event object for the requested race."""
-        return ff1.get_event(year, race_name)
+        return season_event(year, race_name, ff1.get_event)
 
     for cache_dir in _iter_fastf1_cache_dirs():
         try:

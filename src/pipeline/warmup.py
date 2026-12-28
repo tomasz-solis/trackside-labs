@@ -58,6 +58,7 @@ from src.utils.model_version import get_model_version
 from src.utils.operational_observability import record_alert
 from src.utils.prediction_logger import PredictionLogger
 from src.utils.race_input_confidence import cap_predicted_main_race_input_confidence
+from src.utils.season_calendar import season_schedule
 from src.utils.session_detector import SessionDetector
 from src.utils.weekend import is_sprint_weekend
 
@@ -249,7 +250,7 @@ def _resolve_warmup_targets(
     Returns ``None`` when every race of the season is over. Raises when the calendar is
     unreachable or empty: that run knows nothing, so it must not look like a finished season.
     """
-    schedule = fastf1.get_event_schedule(year)
+    schedule = season_schedule(year, fastf1.get_event_schedule)
 
     events: list[tuple[str, str, datetime]] = []
     for _, event in schedule.iterrows():
@@ -529,7 +530,7 @@ def _logged_pre_is_stale(
         return False
     try:
         existing = logger_inst.load_prediction(year, race_name, "PRE")
-        schedule = fastf1.get_event_schedule(year)
+        schedule = season_schedule(year, fastf1.get_event_schedule)
     except _WARMUP_ERRORS as exc:
         logger.debug("Could not check the logged PRE forecast for %s: %s", race_name, exc)
         return False

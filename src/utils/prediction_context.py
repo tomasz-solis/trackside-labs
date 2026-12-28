@@ -11,6 +11,8 @@ from typing import Any, Literal, Protocol, runtime_checkable
 
 import fastf1
 
+from src.utils.season_calendar import season_event
+
 logger = logging.getLogger(__name__)
 
 _MAX_HISTORICAL_REFERENCE = datetime.max.replace(tzinfo=UTC)
@@ -200,7 +202,7 @@ def build_historical_prediction_context(
         str(target_session_name).strip(),
     )
     try:
-        event = fastf1.get_event(year, race_name)
+        event = season_event(year, race_name, fastf1.get_event)
         raw_session_datetime = event.get_session_date(session_name)
     except Exception as exc:
         logger.warning(

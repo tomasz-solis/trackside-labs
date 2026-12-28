@@ -45,6 +45,7 @@ from src.utils.accuracy_targets import (
 from src.utils.auto_updater import auto_update_from_races, needs_update
 from src.utils.prediction_logger import PredictionLogger
 from src.utils.prediction_metrics import PredictionMetrics
+from src.utils.season_calendar import season_schedule
 from src.utils.session_detector import SessionDetector
 from src.utils.weekend import is_sprint_weekend
 
@@ -246,7 +247,7 @@ def _iter_candidate_events(
     seen: set[str] = set()
 
     try:
-        schedule = fastf1.get_event_schedule(year)
+        schedule = season_schedule(year, fastf1.get_event_schedule)
     except (
         AttributeError,
         ConnectionError,

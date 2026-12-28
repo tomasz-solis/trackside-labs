@@ -266,6 +266,9 @@ _CIRCUITS: tuple[Circuit, ...] = (
         ("Sepang", "Kuala Lumpur"),
         ("Malaysian Grand Prix",),
     ),
+    # Back in 2027 after 2021, before the track data starts, so with neutral defaults.
+    _c("portimao", "Algarve", "Portugal", None, ("Portimão",), ("Portuguese Grand Prix",)),
+    _c("istanbul_park", "Istanbul Park", "Turkey", None, ("Istanbul",), ("Turkish Grand Prix",)),
     # Recently-dropped circuit kept for historical (2022) generation; no current data.
     _c(
         "le_castellet",

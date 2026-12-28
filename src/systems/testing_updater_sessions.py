@@ -31,9 +31,9 @@ def is_testing_event(event_name: str) -> bool:
 
 
 def extract_testing_day(session_name: str) -> int | None:
-    """Map session label to a testing day number (1..3) if possible."""
+    """Map session label to a testing day number (1..4) if possible."""
     normalized = normalize_name(session_name)
-    for day in (1, 2, 3):
+    for day in (1, 2, 3, 4):
         if str(day) in normalized:
             return day
     return None
@@ -162,10 +162,10 @@ def normalize_testing_event_sessions(event: fastf1.events.Event) -> None:
     """
     Normalize testing session labels to FastF1-compatible names.
 
-    Some schedules expose "Day 1/2/3". FastF1 Session initialization expects
+    Some schedules expose "Day 1/2/3", and "Day 4" in 2027. FastF1 Session initialization expects
     canonical names like "Practice 1/2/3".
     """
-    for day_number in (1, 2, 3):
+    for day_number in (1, 2, 3, 4):
         key = f"Session{day_number}"
         value = event.get(key)
         if not isinstance(value, str):

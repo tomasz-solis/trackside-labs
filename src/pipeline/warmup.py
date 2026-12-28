@@ -832,6 +832,34 @@ def _stage_refresh_practice(ctx: _WarmupRunState) -> None:
         ]
 
 
+def _stage_measure_testing(ctx: _WarmupRunState) -> None:
+    """Stage 1b: from testing to the season's first race, measure each testing day that has ended.
+
+    No forecast reads the result. A live session closes OpenF1 to free users; the next run asks
+    again.
+    """
+    if ctx.dry_run:
+        return
+    try:
+        from src.data.openf1 import OpenF1LiveSession
+        from src.extractors.testing_traits import refresh_testing_traits
+
+        schedule = season_schedule(ctx.year, fastf1.get_event_schedule)
+        testing = schedule["EventFormat"].eq("testing")
+        now = ctx.run_now.astimezone(UTC).replace(tzinfo=None)
+        first_day = schedule.loc[testing, "Session1DateUtc"].min()
+        first_race = schedule.loc[~testing, "Session5DateUtc"].min()
+        if not first_day <= now < first_race:
+            return
+        try:
+            refresh_testing_traits(ctx.year, now=ctx.run_now)
+        except OpenF1LiveSession as exc:
+            logger.info("Testing is measured once the live session ends: %s", exc)
+    except _WARMUP_ERRORS as exc:
+        logger.warning("Could not measure testing: %s", exc)
+        ctx.summary.errors.append(f"testing_traits: {exc}")
+
+
 def _stage_load_predictor(ctx: _WarmupRunState) -> None:
     """Stage 2: resolve artifact hash and load the baseline predictor."""
     artifact_versions = get_artifact_versions(year=ctx.year)
@@ -1391,6 +1419,8 @@ def run_warmup_precompute_cycle(
        and the upcoming track's profile.
     1. ``_stage_refresh_practice`` - pull completed FP sessions and update
        car characteristics for the anchor race.
+    1b. ``_stage_measure_testing`` - from testing to the first race, measure finished
+       testing days.
     2. ``_stage_load_predictor`` - resolve artifact hash and load the baseline
        predictor.
     3. ``_stage_compute_predictions`` - for each target race, ensure base
@@ -1518,6 +1548,7 @@ def run_warmup_precompute_cycle(
         _stage_refresh_team_strength_mapping(ctx)
         _stage_refresh_car_track_traits(ctx)
         _stage_refresh_practice(ctx)
+        _stage_measure_testing(ctx)
         _stage_load_predictor(ctx)
         _stage_compute_predictions(ctx)
         _stage_save_horizon_index(ctx)

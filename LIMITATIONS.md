@@ -18,7 +18,7 @@ Fix: a prior on how much each team gets disrupted, built from past rule changes.
 
 Teams hide pace in testing with fuel, engine modes and setup. The model cannot tell slow from sandbagging. Track suitability from testing lost out of sample and was removed, so the testing weight (20% at race 1, 10% at race 2, 5% at race 3, 0% after) now carries the baseline. Testing still feeds the qualifying forecast when a weekend has no practice yet.
 
-Fix: correct testing laps for fuel load using telemetry. Real engineering work.
+Tried 2026-12-27: cornering speed instead of lap time, with the least fuel a car can carry taken out. Over the tests of 2023 to 2026 it matched the first four races at 0.64 (rank correlation; 0.56 without 2026, which was read before the measure was chosen), about the same as best laps (0.62) and below last season's standings (0.72). It is measured and stored as `testing_traits` and feeds no forecast. See `docs/MODEL_LEDGER.md`, 2026-12-27.
 
 ## 4. Compound effects need data first
 

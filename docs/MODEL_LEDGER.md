@@ -117,7 +117,7 @@ Older floors (2026-09-12, 13 rounds; 2026-09-21, 14 rounds) were measured on a r
 | 2026-11-01 | Model 3.7: from round 5 the Grand Prix grid anchor weight is fitted on earlier races (`grid_anchor.learned: true`). | Race corr -0.0012 / +0.0034, both `unresolvable`; adopted under the removal rule. See the 2026-11-01 entries | `e47f213c` |
 | 2026-11-11 | Model 3.8: the `qualifying_ridge` order serves predicted main qualifying, and the race starts from it. | Qualifying corr +0.0111 / +0.0092, MAE -0.151 / -0.133, `better` on both seeds; race `noise`. See the 2026-11-11 entry | `4e59af23` |
 | 2026-11-28 | Model 3.10: the qualifying ridge is fitted only on features the checkpoint sees (`ridge_drop_unseen_features: true`). | PRE qualifying corr -0.0015 / +0.0004, PRE Grand Prix corr +0.0064 / +0.0007, all `unresolvable`; adopted on correctness. See the 2026-11-28 entry | `fc882f3c` |
-| 2026-12-26 | Model 3.11: before the ridge has its 4 races, main qualifying at FP1 to FP3 is half the champion's order and half the last practice order (`practice_order_share` 0.5). | Adopted by decision on a `candidate`: qualifying MAE 3.52 to 3.05 and 3.64 to 3.08, race MAE 4.65 to 4.19 and 4.72 to 4.23, race order confidence `worse`; 8 checkpoints, mostly Australia. See the 2026-12-26 entry | not committed |
+| 2026-12-26 | Model 3.11: before the ridge has its 4 races, main qualifying at FP1 to FP3 is half the champion's order and half the last practice order (`practice_order_share` 0.5). | Adopted by decision on a `candidate`: qualifying MAE 3.52 to 3.05 and 3.64 to 3.08, race MAE 4.65 to 4.19 and 4.72 to 4.23, race order confidence `worse`; 8 checkpoints, mostly Australia. See the 2026-12-26 entry | `21811393` |
 
 Residual after that, same measurement: SAI -5.67, LAW +6.44, BOR +4.44, ALO -4.11, VER -4.11. Team-strength errors (Williams over-rated, RB under-rated), which the centring fix does not touch.
 
@@ -2992,6 +2992,82 @@ The other rows of that entry (correlation, misses, coverage, the shown against h
 - Step 2 still fails: qualifying moved, because the arm ran on newer code than its baseline. By step 5 the arm stays rejected and the switch stays off.
 
 Verdict: `better` on podium odds, not adopted. Next: the pair again on one commit, same rule.
+
+## 2026-12-27: research, the order of the pack from pre-season testing
+
+Question: does the way cars are driven in testing show the order, when lap times may be hidden? No model change, no replay.
+
+The sign is speed carried through medium corners, with tyre, tyre age, laps still to run (least fuel) and time of day taken out. It was chosen on 39 practice sessions of 2026, where it matched that race's pace order at 0.81 (rank correlation, worst session 0.52). Speed in all corners gave 0.80, slow corners 0.59, throttle signs about 0.2, coasting and lap-to-lap spread about 0. The quickest tenth of lap times gave 0.87, so lap time was the better sign in practice; corners were taken because the question was about driving, not lap times.
+
+The 2026 tests had been read before that choice, with all-corner speed as the sign named beforehand (0.83 there). So 2026 is not a clean check; 2023 to 2025 are. Then the job's own code ran on all 15 testing days of 2023 to 2026. Truth: team race pace over the first four races.
+
+| Rank correlation | 2023 | 2024 | 2025 | 2026 | Mean | Mean 2023 to 2025 | Mean places off |
+|---|---|---|---|---|---|---|---|
+| Medium corners, testing | 0.33 | 0.63 | 0.72 | 0.87 | 0.64 | 0.56 | 1.9 |
+| Best lap, testing | 0.38 | 0.43 | 0.73 | 0.96 | 0.62 | 0.51 | 1.7 |
+| Median lap, testing | 0.56 | 0.19 | 0.56 | 0.89 | 0.55 | 0.44 | 2.0 |
+| Last season's standings | 0.72 | 0.77 | 0.72 | 0.69 | 0.72 | 0.74 | 1.6 |
+
+- Corners name the quickest team in 2023, 2024 and 2025; in 2026 they put Ferrari first and Mercedes second, and all four front teams in front.
+- Beside last season's standings, corners get a weight of 0.26 [0.00, 0.56] and the best lap 0.36 [0.11, 0.58]. On a season left out, no mix beats last season alone (0.71 against 0.73).
+- Top speed barely repeats from day to day (0.07, 0.19, 0.25, 0.55 for 2023 to 2026), so it is not stored. Medium corners repeat at 0.55 to 0.82.
+- Ranges built from day-to-day spread held 29 of 41 places. Doubled, 37 of 41; that factor was set on the same four seasons.
+
+Limits: 41 team seasons. The first four races are not all of a season. Last season is the final constructors standings, with Cadillac, new in 2026, placed last.
+
+Verdict: `noise` as an addition to last season's order. Built as its own record, `testing_traits`; no forecast reads it. Look again after 2027 round 4.
+
+## 2026-12-27: research, does a track suit a car
+
+Asked for the site: may a page say that a track suits a team? Tested on the qualifying of 2026, 22 races. Round 14 has no split of the lap.
+
+Each team's time in slow, medium and fast corners and on straights in the other races was multiplied by how much of each the track has. That was compared with the team's gap in Q1.
+
+| Guess for a team's gap at a track | Mean miss |
+|---|---:|
+| Its usual gap | 0.294 s |
+| Its usual gap, scaled by the length of the lap | 0.282 s |
+| Its strengths, times what the track has | 0.285 s |
+
+- Track fit goes with a better than usual weekend at 0.28 [0.13, 0.40]. Lap length alone gives 0.27. Beyond lap length 0.18 [0.04, 0.28] is left.
+- Where a team lost time on one weekend is real: its two cars agree on what differed from usual at 0.71 in medium corners, 0.61 in fast, 0.40 in slow and 0.38 on straights.
+- Tyre wear by track: the mean of 2023 to 2025 against 2026 gives 0.44, and 7 races of 2026 have no value.
+
+Limits: one season, 11 teams. Q1 only. Qualifying in round 20 was wet; without it the three misses are 0.289, 0.279 and 0.281 s, so the verdict stands.
+
+Verdict: `noise` against lap length. The site shows the track beside the cars and says where time went, never that a track suits a car. Tyre wear stays off the page. No forecast reads any of it.
+
+## 2026-12-27: research, braking and full throttle of a team
+
+Asked for the site: may a page show a team's braking and full throttle? Best Q1 lap of every driver in 20 dry sessions of 2026, from FastF1's files on disk. Laps with a stuck speed signal are left out, which leaves 381, and for the first three measures also laps that lost over 1% of their samples, which leaves 369. "Repeats" is one random half of the races against the other, by team. "Two cars" is how alike two cars of one team are in one session, once the team's own average is taken out.
+
+| Measure | Repeats | Two cars |
+|---|---:|---:|
+| Full throttle, percent of the lap | 0.90 | 0.09 |
+| Brake pedal, percent of the lap | 0.81 | 0.08 |
+| Slowing by over 15 km/h a second, percent of the lap | 0.42 | 0.10 |
+| Seconds over the last 100 m into the corners a car brakes hard for | 0.94 | 0.04 |
+| The same, without what the whole corner already says | 0.37 | -0.03 |
+
+- In one session the brake share of two cars of one team differs by 1.1 points, and that of cars of two teams by 1.4. Measured from the speed it is 1.0 against 1.2. For full throttle it is 1.4 against 2.2.
+- The brake pedal repeats partly because teams record it differently: Ferrari shows brake and throttle together for 4.0% of a lap, McLaren for 0.3%.
+- The seconds into a corner repeat because slow teams are slow everywhere. What is left for braking is 0.03 s and does not repeat.
+
+Verdict: full throttle is shown for a team, as an average over the season and as what happened in one session. Braking is `noise` for a team and stays a value of the track. No forecast reads either.
+
+Then for two drivers, on the same laps: the middle weekend of their difference, one half of the races against the other. "Clear" is the number of pairs whose 95% range leaves zero out.
+
+| Difference between two drivers | Any two: repeats | Clear, of 231 | Teammates: repeats | Clear, of 11 |
+|---|---:|---:|---:|---:|
+| Full throttle | 0.85 | 115 | 0.70 | 6 |
+| Brake pedal | 0.71 | 77 | 0.57 | 1 |
+| Slowing by over 15 km/h a second | 0.30 | 18 | 0.39 | 0 |
+
+The site shows the first two between drivers. More is not faster: over Q1, Q2 and Q3 the quicker of two teammates had more full throttle in 185 of 362 cases and braked more in 155. Between two teams part of a brake gap can be how each car records the pedal.
+
+Without data the feed sends a throttle of 104 with the brake on. Until this was fixed the same day, such samples counted as both pedals at once: in 55 of 898 laps with a moving speed signal, up to 3.4% of the lap. They are left out now, and a lap that lost over 1% has no pedals. No verdict changed. OpenF1 and FastF1 lose the same laps, so neither fills the other's holes: China keeps the pedals of 12 of 48 laps, Japan 14, Italy 35. One more lap has none because its brake signal stuck: Hülkenberg, Austria Q1, braking for 34% of the lap, 17% of it on the throttle. No other lap in 21 sessions passes 6%. The forecast's track values still count these samples; of the 21 sessions on disk only China's reference lap has any, 1.5% of it.
+
+Limits: one season. Corner entry and exit are split at the slowest point, which is off by some metres on each lap.
 
 ## 2026-12-27: fix, the start line of Madrid counted as a corner
 

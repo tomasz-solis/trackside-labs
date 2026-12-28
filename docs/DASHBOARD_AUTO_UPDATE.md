@@ -37,7 +37,7 @@ Update from testing or practice (dry run unless `--apply`):
 uv run python scripts/update_from_testing.py "Testing 1" --year 2026 --sessions "Day 1" --apply
 ```
 
-Pre-season testing always needs this manual run. Add `--force-renew-cache` if the testing cache looks corrupt. In database modes, `--apply` writes through `ArtifactStore`.
+Pre-season testing always needs this manual run to reach the car characteristics. The order of the pack by cornering speed is separate and runs by itself; `uv run python scripts/measure_testing.py --year 2027` prints it. Add `--force-renew-cache` if the testing cache looks corrupt. In database modes, `--apply` writes through `ArtifactStore`.
 
 ## Caches
 

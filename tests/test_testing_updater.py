@@ -859,6 +859,7 @@ def test_normalize_testing_event_sessions_day_labels():
         "Session1": "Day 1",
         "Session2": "Day 2",
         "Session3": "Practice 3",
+        "Session4": "Day 4",
     }
 
     _normalize_testing_event_sessions(event)
@@ -866,6 +867,8 @@ def test_normalize_testing_event_sessions_day_labels():
     assert event["Session1"] == "Practice 1"
     assert event["Session2"] == "Practice 2"
     assert event["Session3"] == "Practice 3"
+    assert event["Session4"] == "Practice 4"
+    assert _extract_testing_day("Day 4") == 4
 
 
 def test_update_from_testing_sessions_handles_null_testing_characteristics(tmp_path, patcher):

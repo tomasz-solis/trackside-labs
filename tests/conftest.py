@@ -104,6 +104,7 @@ def no_team_race_pace_refresh(request, monkeypatch):
     monkeypatch.setattr(
         "src.pipeline.warmup._stage_refresh_car_track_traits", lambda ctx: None, raising=False
     )
+    monkeypatch.setattr("src.pipeline.warmup._stage_measure_testing", lambda ctx: None)
 
 
 _LOCAL_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})

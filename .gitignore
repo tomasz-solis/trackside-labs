@@ -98,6 +98,7 @@ data/systems/
 # with a warning. The three that were tracked are published to Supabase; archived
 # to ~/Documents/trackside-labs-archive/predictions_local_20260806.tar.gz.
 data/predictions/
+data/testing_traits/
 .impeccable/
 # `*.backup` above does NOT match `<name>.json.rebuild_backup`, hence this line.
 *.rebuild_backup

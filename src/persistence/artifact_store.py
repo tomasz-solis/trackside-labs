@@ -144,8 +144,13 @@ class ArtifactStore:
         artifact_key: str,
         version: str | int = "latest",
         run_id: str | None = None,
+        strict: bool = False,
     ) -> dict[str, Any] | None:
-        """Load artifact from configured storage backend(s). Returns data or None if not found."""
+        """Load artifact from configured storage backend(s). Returns data or None if not found.
+
+        ``strict`` raises when the database fails instead of reading the local file. Use it for
+        state that is changed and saved again: the file may be months older than the database.
+        """
         start_time = time.time()
 
         # Try DB first if configured
@@ -162,6 +167,8 @@ class ArtifactStore:
                     )
                     return result
             except (APIError, AttributeError, RuntimeError, TypeError, ValueError) as e:
+                if strict:
+                    raise RuntimeError(f"Could not read {artifact_type} {artifact_key}") from e
                 logger.warning("DB read failed, trying file fallback: %s", e)
 
         # Try file (either as primary or fallback)

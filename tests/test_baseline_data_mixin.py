@@ -25,7 +25,7 @@ class StubStore:
         self.storage_mode = storage_mode
         self.saved = []
 
-    def load_artifact(self, artifact_type: str, artifact_key: str):
+    def load_artifact(self, artifact_type: str, artifact_key: str, strict: bool = False):
         return self.payloads.get((artifact_type, artifact_key))
 
     def save_artifact(self, artifact_type: str, artifact_key: str, data):

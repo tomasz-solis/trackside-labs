@@ -210,8 +210,11 @@ def test_update_team_characteristics_position_fallback_and_file_save(patcher, tm
         def __init__(self, data_root):
             self.data_root = data_root
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             return None
+
+        def get_latest_version(self, artifact_type, artifact_key):
+            return 0
 
         def save_artifact(self, artifact_type, artifact_key, data, version):
             raise RuntimeError("db save failed")
@@ -248,8 +251,11 @@ def test_update_team_characteristics_applies_one_race_once_across_retries(patche
         def __init__(self, data_root):
             self.data_root = data_root
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             return None
+
+        def get_latest_version(self, artifact_type, artifact_key):
+            return 0
 
         def save_artifact(self, artifact_type, artifact_key, data, version):
             raise RuntimeError("db save failed")
@@ -328,8 +334,11 @@ def test_update_team_characteristics_uses_full_position_fallback_for_partial_tel
         def __init__(self, data_root):
             self.data_root = data_root
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             return None
+
+        def get_latest_version(self, artifact_type, artifact_key):
+            return 0
 
         def save_artifact(self, artifact_type, artifact_key, data, version):
             raise RuntimeError("db save failed")
@@ -372,8 +381,11 @@ def test_update_team_characteristics_handles_compound_extraction_failure(patcher
         def __init__(self, data_root):
             self.saved = False
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             return payload
+
+        def get_latest_version(self, artifact_type, artifact_key):
+            return 0
 
         def save_artifact(self, artifact_type, artifact_key, data, version):
             self.saved = True
@@ -451,7 +463,7 @@ def test_update_bayesian_driver_ratings_prefers_teammate_relative_updates(patche
             self.data_root = data_root
             self.saved = []
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             if artifact_type == "driver_characteristics":
                 return {
                     "version": 1,
@@ -521,7 +533,7 @@ def test_update_bayesian_driver_ratings_persists_driver_characteristics_updates(
             self.data_root = data_root
             self.saved = []
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             if artifact_type == "driver_characteristics":
                 return {
                     "version": 1,
@@ -625,7 +637,7 @@ def test_update_bayesian_driver_ratings_reuses_saved_posteriors_and_cleans_stale
             self.data_root = data_root
             self.saved = []
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             if artifact_type == "driver_characteristics":
                 return {
                     "version": 1,
@@ -724,7 +736,7 @@ def test_update_bayesian_driver_ratings_also_writes_year_scoped_fallback_on_stor
             self.data_root = data_root
             self.saved = []
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             if artifact_type == "driver_characteristics":
                 return {
                     "version": 1,
@@ -801,7 +813,7 @@ def test_update_bayesian_driver_ratings_refreshes_quali_pace_from_qualifying_res
             self.data_root = data_root
             self.saved = []
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             if artifact_type == "driver_characteristics":
                 return {
                     "version": 1,
@@ -893,7 +905,7 @@ def test_update_bayesian_driver_ratings_persists_post_qualifying_session_state(p
             self.data_root = data_root
             self.saved = []
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             if artifact_type == "driver_characteristics":
                 return {
                     "version": 1,
@@ -985,7 +997,7 @@ def test_update_bayesian_driver_ratings_updates_dnf_rate_from_statuses(patcher, 
             self.data_root = data_root
             self.saved = []
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             if artifact_type == "driver_characteristics":
                 return {
                     "version": 1,
@@ -1094,7 +1106,7 @@ def test_load_driver_characteristics_payload_prefers_year_scoped_fallback(tmp_pa
     class _Store:
         data_root = Path("data")
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             return None
 
     payload = updater._load_driver_characteristics_payload(_Store(), year=2027)
@@ -1179,7 +1191,7 @@ def test_update_bayesian_driver_ratings_writes_year_scoped_fallback_on_store_sav
         def __init__(self, data_root):
             self.data_root = data_root
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             if artifact_type == "driver_characteristics":
                 return {
                     "version": 1,
@@ -1304,7 +1316,7 @@ def test_sprint_race_updates_race_pace_ema(patcher, tmp_path):
             self.data_root = data_root
             self.saved = []
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             if artifact_type == "driver_characteristics":
                 return {
                     "version": 1,
@@ -1470,7 +1482,7 @@ def test_sprint_update_moves_race_and_qualifying_seconds_with_half_evidence(patc
         def __init__(self, data_root):
             self.data_root = data_root
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             return driver_payload if artifact_type == "driver_characteristics" else None
 
         def get_latest_version(self, artifact_type, artifact_key):
@@ -1542,3 +1554,39 @@ def test_sprint_qualifying_learns_from_the_openf1_classification_first(
     results, _ = updater.load_competitive_session(2026, "Miami Grand Prix", "SQ")
 
     assert results["Abbreviation"].tolist() == expected
+
+
+def test_update_team_characteristics_refuses_to_learn_from_an_old_version(patcher, tmp_path):
+    """Spain 2026 was learned from version 23 with 162 saved, and no reader ever saw it."""
+    characteristics_file = (
+        tmp_path / "processed" / "car_characteristics" / "2026_car_characteristics.json"
+    )
+    _write_characteristics_file(characteristics_file)
+    before = characteristics_file.read_text()
+
+    class NewerStore:
+        def __init__(self, data_root):
+            self.data_root = data_root
+
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
+            assert strict, "learning must not fall back to an old file"
+            return json.loads(before)
+
+        def get_latest_version(self, artifact_type, artifact_key):
+            return 162
+
+        def save_artifact(self, *_args, **_kwargs):
+            raise AssertionError("an old version was saved")
+
+    patcher.setattr(updater, "ArtifactStore", NewerStore)
+    patcher.setattr(
+        updater, "extract_team_performance_from_telemetry", lambda session, team_names: {}
+    )
+    patcher.setattr(updater, "map_team_to_characteristics", lambda raw, known_teams: str(raw))
+    race_results = pd.DataFrame({"TeamName": ["Ferrari"], "Position": [2]})
+    session = SimpleNamespace(event=None, name="Race Session", laps=pd.DataFrame())
+
+    with pytest.raises(RuntimeError, match="version 162 is saved"):
+        updater.update_team_characteristics(race_results, session, characteristics_file)
+
+    assert characteristics_file.read_text() == before

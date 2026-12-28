@@ -83,11 +83,12 @@ def _load_driver_characteristics_payload(
     store: ArtifactStore,
     year: int,
 ) -> dict | None:
-    """Load driver characteristics from the store or JSON file."""
+    """Load driver state to learn from. Raises when the database cannot be read."""
     artifact_key = f"{year}::driver_characteristics"
     payload = store.load_artifact(
         artifact_type="driver_characteristics",
         artifact_key=artifact_key,
+        strict=True,
     )
     if payload:
         return payload

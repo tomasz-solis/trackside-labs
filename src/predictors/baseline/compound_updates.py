@@ -96,7 +96,7 @@ def update_compound_characteristics_from_session(
         try:
             season_year = int(getattr(context, "season_year", getattr(context, "year", 2026)))
             artifact_key = f"{season_year}::car_characteristics"
-            car_data = store.load_artifact("car_characteristics", artifact_key)
+            car_data = store.load_artifact("car_characteristics", artifact_key, strict=True)
             if car_data:
                 for team_name in normalized_compound_metrics:
                     if team_name in car_data.get("teams", {}):

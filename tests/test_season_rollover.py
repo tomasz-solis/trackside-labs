@@ -14,7 +14,7 @@ class _Store:
         self.artifacts = artifacts
         self.saves: list[str] = []
 
-    def load_artifact(self, artifact_type, artifact_key):
+    def load_artifact(self, artifact_type, artifact_key, strict=False):
         return self.artifacts.get(artifact_key)
 
     def save_artifact(self, artifact_type, artifact_key, data, version=None):

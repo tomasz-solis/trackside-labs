@@ -57,6 +57,7 @@ def load_characteristics_payload(data_dir: str, target_year: int) -> tuple[Path,
     characteristics = store.load_artifact(
         artifact_type="car_characteristics",
         artifact_key=f"{target_year}::car_characteristics",
+        strict=True,
     )
     if not characteristics:
         raise FileNotFoundError(

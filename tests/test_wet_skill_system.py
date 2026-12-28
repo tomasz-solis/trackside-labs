@@ -489,7 +489,7 @@ def _run_sprint_wet_skill_update(
         def __init__(self, data_root):
             self.data_root = data_root
 
-        def load_artifact(self, artifact_type, artifact_key):
+        def load_artifact(self, artifact_type, artifact_key, strict=False):
             if artifact_type == "driver_characteristics":
                 return driver_payload
             return None

@@ -34,16 +34,17 @@ def _load_characteristics_payload(
     artifact_store_factory: ArtifactStoreFactory,
     logger: logging.Logger,
 ) -> tuple[Any, str, CharacteristicPayload]:
-    """Load characteristics payload from artifact store with file fallback."""
+    """Load the season's team state to learn from. Raises when the database cannot be read."""
     store = artifact_store_factory(data_root=characteristics_file.parent.parent.parent)
     year = characteristics_file.stem.split("_")[0]
     char_data = store.load_artifact(
         artifact_type="car_characteristics",
         artifact_key=f"{year}::car_characteristics",
+        strict=True,
     )
 
     if not char_data:
-        logger.warning("DB load failed, falling back to file")
+        logger.warning("No stored team characteristics for %s, reading the file", year)
         with open(characteristics_file) as f:
             char_data = json.load(f)
 
@@ -359,8 +360,18 @@ def _save_characteristics_payload(
     characteristics_file: Path,
     logger: logging.Logger,
 ) -> None:
-    """Persist characteristics via artifact store with file fallback."""
+    """Persist characteristics via artifact store with file fallback.
+
+    Raises when the store holds a newer version than the one learned from: readers take the
+    highest, so the race would be lost (Spain 2026 was).
+    """
     current_version = char_data.get("version", 0)
+    newest = store.get_latest_version("car_characteristics", f"{year}::car_characteristics")
+    if newest > current_version:
+        raise RuntimeError(
+            f"Learned from version {current_version} of the {year} team characteristics, "
+            f"but version {newest} is saved"
+        )
     new_version = current_version + 1
     char_data["version"] = new_version
 

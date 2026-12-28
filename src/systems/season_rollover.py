@@ -32,7 +32,7 @@ def seed_season_from_previous(year: int, store: Any = None) -> list[str]:
     """Seed ``year``'s car and driver state from ``year - 1`` when ``year`` has none.
 
     Idempotent: a season that already has state is left alone. Returns the artifact
-    types it seeded.
+    types it seeded. Raises when the database cannot be read, so an old file never becomes a season.
     """
     if store is None:
         from src.persistence.artifact_store import ArtifactStore
@@ -41,9 +41,9 @@ def seed_season_from_previous(year: int, store: Any = None) -> list[str]:
 
     seeded: list[str] = []
     for artifact_type, to_preseason, validate in _SEASON_ARTIFACTS:
-        if store.load_artifact(artifact_type, f"{year}::{artifact_type}"):
+        if store.load_artifact(artifact_type, f"{year}::{artifact_type}", strict=True):
             continue
-        previous = store.load_artifact(artifact_type, f"{year - 1}::{artifact_type}")
+        previous = store.load_artifact(artifact_type, f"{year - 1}::{artifact_type}", strict=True)
         if not previous:
             continue
         payload = to_preseason(previous, source_year=year - 1, target_year=year)

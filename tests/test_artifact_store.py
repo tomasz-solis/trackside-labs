@@ -330,3 +330,14 @@ def test_list_db_reads_only_the_asked_data_fields(patcher, tmp_path):
         "captured_at:data->>captured_at, started:data->>started"
     )
     assert listed == [{"artifact_key": "alpha", "version": 2, "data": {"captured_at": "t1"}}]
+
+
+def test_load_artifact_strict_never_falls_back_to_the_file(patcher, tmp_path):
+    store = ArtifactStore(data_root=tmp_path)
+    patcher.setattr(artifact_store_module, "should_read_db_first", lambda: True)
+    patcher.setattr(store, "_read_db", MagicMock(side_effect=RuntimeError("db down")))
+    patcher.setattr(store, "_read_file", lambda *_args: {"version": 23})
+
+    assert store.load_artifact("custom", "alpha") == {"version": 23}
+    with pytest.raises(RuntimeError, match="Could not read custom alpha"):
+        store.load_artifact("custom", "alpha", strict=True)

@@ -26,17 +26,26 @@
   color: var(--cyan);
 }
 
+.box,
+.below {
+  display: grid;
+  gap: 5px;
+  font: 700 21px / 1 var(--condensed);
+}
+
 .box {
   position: absolute;
   top: 36px;
   left: 14px;
-  display: grid;
-  gap: 5px;
   padding: 10px 14px 11px;
   border: 1px solid var(--rule);
   background: var(--petrol);
-  font: 700 21px / 1 var(--condensed);
   white-space: nowrap;
+}
+
+.below {
+  display: none;
+  padding: 4px var(--page) 18px;
 }
 
 .box.before {
@@ -49,14 +58,32 @@
   bottom: 36px;
 }
 
-.box em {
+.box em,
+.below em {
   font-style: normal;
   font-weight: 500;
 }
 
 .box small {
+  max-width: 340px;
+  white-space: normal;
+}
+
+.box small,
+.below small {
   color: var(--muted);
   font: var(--number);
+  line-height: 1.2;
+}
+
+@media (max-width: 820px) {
+  .box.wide {
+    display: none;
+  }
+
+  .below {
+    display: grid;
+  }
 }
 
 .slider {

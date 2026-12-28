@@ -9,8 +9,8 @@
   background: var(--petrol);
 }
 
-/* The race's own choice stays in view; the folded team choice scrolls with its chart. */
-.picker:not(:has(.measure)) {
+/* A choice that steers more than one chart stays in view. */
+.picker:has(.first):not(:has(.measure)) {
   position: sticky;
   top: 0;
   z-index: 2;
@@ -46,7 +46,8 @@
   border-bottom-color: var(--pink);
 }
 
-.picker .measure select {
+.picker .measure select,
+.picker .race select {
   border-bottom-color: var(--rule);
 }
 
@@ -60,7 +61,14 @@
 
 @media (min-width: 821px) {
   .picker {
+    column-gap: 18px;
     padding-block: 8px;
+  }
+
+  .picker:has(.first):has(.benchmark) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
   }
 
   .picker label {
@@ -70,7 +78,7 @@
   }
 
   .picker select {
-    width: 160px;
+    width: 150px;
     min-height: 44px;
   }
 }
@@ -78,13 +86,17 @@
 @media (max-width: 820px) {
   .picker {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     padding-block: 8px;
   }
 
+  .picker:has(.first):has(.benchmark) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .picker label > span {
-    font-size: 17px;
+    font-size: clamp(14px, 4.4vw, 17px);
     white-space: nowrap;
   }
 
@@ -94,7 +106,28 @@
     font-size: clamp(17px, 5.2vw, 20px);
   }
 
-  .picker .measure {
+  .picker:has(.first) .measure,
+  .picker:has(.first):not(:has(.benchmark)) .race {
     grid-column: 1 / -1;
+  }
+
+  /* Four boxes: two and two. */
+  .picker:has(.first):has(.benchmark):has(.race) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* "Verstappen" has to fit in a third of the narrowest phone. */
+@media (max-width: 359px) {
+  .picker select {
+    padding: 0 0 0 4px;
+    font-size: 16px;
+  }
+}
+
+/* Two rows of boxes would cover half of a phone held sideways. */
+@media (max-width: 820px) and (max-height: 500px) {
+  .picker:has(.first):has(.race) {
+    position: static;
   }
 }

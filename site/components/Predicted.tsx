@@ -8,7 +8,7 @@ import styles from "./Predicted.module.css";
 
 type Props = { forecast: Forecast; result: ResultRow[]; names: Record<string, string> };
 
-/** One row per driver: an empty circle where we predicted them, a filled one where they finished. */
+/** One row per driver: an empty circle at the predicted place, a filled one where they finished. */
 export function Predicted({ forecast, result, names }: Props) {
   const { race, picks } = useCompare();
   const scale = { low: 1, high: Math.max(forecast.rows.length, result.length) };

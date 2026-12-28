@@ -1,9 +1,17 @@
-/* Shared by the charts with one row per team or driver. */
+/* Shared by the charts with one row per team or driver. "Qualifying order" is the longest name. */
+.axis,
+.rows,
+.sides {
+  --name: 124px;
+  --value: 54px;
+  --between: 14px;
+}
+
 .axis,
 .rows li {
   display: grid;
-  grid-template-columns: 118px 1fr 48px;
-  gap: 14px;
+  grid-template-columns: var(--name) 1fr var(--value);
+  gap: var(--between);
   align-items: center;
 }
 
@@ -55,6 +63,7 @@
   font: var(--number);
   font-variant-numeric: tabular-nums;
   text-align: right;
+  white-space: nowrap;
 }
 
 .range,
@@ -105,6 +114,11 @@
   border-color: var(--pink);
 }
 
+.first .dot,
+.dot.first {
+  background: var(--pink);
+}
+
 .second {
   color: var(--cyan);
 }
@@ -113,10 +127,88 @@
   border-color: var(--cyan);
 }
 
+.second .dot,
+.dot.second {
+  background: var(--cyan);
+}
+
+/* One race picked: only that race, and a thin line for the usual one. */
+.one .track b {
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--rule);
+  box-shadow: none;
+}
+
+.dot.now {
+  z-index: 1;
+  width: 15px;
+  height: 15px;
+  margin: -7.5px 0 0 -7.5px;
+  background: currentcolor;
+  box-shadow: 0 0 0 2px var(--petrol);
+}
+
+/* A dot is small, so its target is larger than what is drawn. */
+.pick .dot {
+  cursor: pointer;
+}
+
+.pick .dot::after {
+  position: absolute;
+  inset: -5px;
+  content: "";
+}
+
+/* A small chart for one part of the lap. */
+.head {
+  margin: 0 0 2px;
+  font: 700 21px / 1.1 var(--condensed);
+}
+
+.head small {
+  margin-left: 6px;
+  color: var(--muted);
+  font: var(--number);
+}
+
+/* Further out than the scale reaches. */
+.rows .beyond {
+  border: 2px solid currentcolor;
+  background: var(--petrol);
+}
+
+/* Over the track, between the names and the numbers. */
+.sides {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 calc(var(--value) + var(--between)) 4px calc(var(--name) + var(--between));
+  font: var(--number);
+}
+
 @media (max-width: 820px) {
   .axis,
+  .rows,
+  .sides {
+    --name: clamp(100px, 28.8vw, 112px);
+    --value: 48px;
+    --between: 10px;
+  }
+
   .rows li {
-    grid-template-columns: 100px 1fr 40px;
-    gap: 10px;
+    font-size: clamp(17px, 4.9vw, 19px);
+  }
+
+  .number {
+    font-size: clamp(16px, 4.6vw, 18px);
+  }
+}
+
+/* No room for five numbers on the axis. */
+@media (max-width: 380px) {
+  .axis .track:has(span:nth-child(5)) span:nth-child(even) {
+    display: none;
   }
 }

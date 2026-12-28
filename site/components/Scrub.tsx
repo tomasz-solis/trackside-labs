@@ -22,21 +22,40 @@ export type Reading = {
   rows: { slot: "first" | "second"; name: string; text: string; top?: string }[];
 };
 
+function Words({ title, rows, notes }: Reading) {
+  return (
+    <>
+      <b>{title}</b>
+      {rows.map(({ slot, name, text }) => (
+        <span key={slot} className={styles[slot]}>
+          {name} <em>{text}</em>
+        </span>
+      ))}
+      {notes?.map((note) => (
+        <small key={note}>{note}</small>
+      ))}
+    </>
+  );
+}
+
+/** The reading under the chart, on phones only, for a chart whose box would leave the screen. */
+export function Below({ reading }: { reading: Reading }) {
+  return (
+    <div className={styles.below} aria-hidden="true">
+      <Words {...reading} />
+    </div>
+  );
+}
+
+type CursorProps = { left: string; low: boolean; reading: Reading; /** Phones show `Below` instead of the box. */ wide?: boolean };
+
 /** A line through the chart, a mark on each car's line and a box that says what they are. */
-export function Cursor({ left, low, reading }: { left: string; low: boolean; reading: Reading }) {
+export function Cursor({ left, low, reading, wide }: CursorProps) {
   return (
     <div className={styles.cursor} style={{ left }} aria-hidden="true">
       {reading.rows.map(({ slot, top }) => top && <i key={slot} className={styles[slot]} style={{ top }} />)}
-      <div className={`${styles.box} ${parseFloat(left) > 50 ? styles.before : ""} ${low ? styles.low : ""}`}>
-        <b>{reading.title}</b>
-        {reading.rows.map(({ slot, name, text }) => (
-          <span key={slot} className={styles[slot]}>
-            {name} <em>{text}</em>
-          </span>
-        ))}
-        {reading.notes?.map((note) => (
-          <small key={note}>{note}</small>
-        ))}
+      <div className={`${styles.box} ${parseFloat(left) > 50 ? styles.before : ""} ${low ? styles.low : ""} ${wide ? styles.wide : ""}`}>
+        <Words {...reading} />
       </div>
     </div>
   );

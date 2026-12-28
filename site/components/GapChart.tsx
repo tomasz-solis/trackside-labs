@@ -1,7 +1,7 @@
 "use client";
 
 import { around, percent, segments, spread, ticks, tyreAfter } from "../lib/chart.ts";
-import { finalGap, gapInWords, gapsTo, resultTo } from "../lib/compare.ts";
+import { finalGap, gapInWords, gapsTo, NOT_SHOWN, resultTo } from "../lib/compare.ts";
 import { useCompare } from "./Compare.tsx";
 import styles from "./GapChart.module.css";
 import { Cursor, Slider, useScrub, type Reading } from "./Scrub.tsx";
@@ -37,7 +37,8 @@ export function GapChart() {
     }))
     .sort((a, b) => a.end - b.end);
   const labels = spread(ends.map(({ end }) => parseFloat(percent(end, scale))), NAME, 98);
-  const summary = ends.filter(({ car }) => car !== benchmark).map(({ car, result }) => `${car.name} ${result}`);
+  const known = ends.filter(({ car, result }) => car !== benchmark && result !== NOT_SHOWN);
+  const summary = known.map(({ car, result }) => `${car.name} ${result}`);
 
   const lap = at ?? laps;
   const reading: Reading = {
@@ -53,7 +54,7 @@ export function GapChart() {
     }),
     notes: [
       ...lines.filter(({ car }) => car.pit_laps.includes(lap)).map(({ car }) => `${car.name} stops`),
-      ...(race.neutral_laps.includes(lap) ? ["Safety car or red flag"] : []),
+      ...(race.neutral_laps.includes(lap) ? ["Safety car, virtual safety car or red flag"] : []),
     ],
   };
   const tops = reading.rows.flatMap((row) => (row.top ? [parseFloat(row.top)] : []));
@@ -66,7 +67,7 @@ export function GapChart() {
           viewBox={`1 ${scale.low} ${laps - 1} ${height}`}
           preserveAspectRatio="none"
           role="img"
-          aria-label={`Seconds to ${benchmark.name} on every lap. At the end: ${summary.join(", ")}.`}
+          aria-label={`Seconds to ${benchmark.name} on every lap.${summary.length ? ` At the end: ${summary.join(", ")}.` : ""}`}
         >
           {race.neutral_laps.map((lap) => (
             <rect key={lap} x={lap - 1} y={scale.low} width={1.03} height={height} />
@@ -113,7 +114,8 @@ export function GapChart() {
         {ends.map(({ car, style, result }, index) => (
           <span key={style} className={`${styles.end} ${style}`} style={{ top: `${labels[index]}%` }}>
             <b>{car.name}</b>
-            {car !== benchmark && ` ${result}`}
+            {/* "Out, 29 laps" is only "Out" here: there is no room, and the table has the laps. */}
+            {summary.includes(`${car.name} ${result}`) && ` ${result.split(",")[0]}`}
           </span>
         ))}
         <span className={styles.ahead}>Ahead of {benchmark.name}</span>

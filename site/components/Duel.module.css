@@ -85,6 +85,11 @@
   background: currentcolor;
 }
 
+/* Another race is picked: this one is only there for the season. */
+.back {
+  opacity: 0.3;
+}
+
 .dot b {
   position: absolute;
   top: 50%;
@@ -93,6 +98,17 @@
   font-style: normal;
   white-space: nowrap;
   transform: translateY(-50%);
+}
+
+.dot .inside {
+  top: calc(100% + 3px);
+  right: 50%;
+  transform: translateX(50%);
+}
+
+.second .inside {
+  top: auto;
+  bottom: calc(100% + 3px);
 }
 
 .slide {

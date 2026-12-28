@@ -23,6 +23,8 @@ export function GapTable() {
   }));
   // Bars share the scale of the rows on screen, so a slow car nobody sees does not shrink them.
   const scale = around(rows.flatMap(({ split, shown }) => (split && shown ? [split.opening, split.stops, split.racing] : [])), 1);
+  const value = Math.max(scale.high, -scale.low) < 100 ? "52px" : "62px";
+  const parts = race.cars.some((car) => car.split);
   const added = race.cars.filter((car) => car.split && car.split.added !== 0);
   const withheld = race.cars.filter((car) => car.finish === "finished" && !car.split && car.position !== 1);
   const reasons = new Set(withheld.map((car) => car.why_not));
@@ -35,17 +37,21 @@ export function GapTable() {
 
   return (
     <>
-      <table className={styles.table} style={{ "--zero": percent(0, scale) } as React.CSSProperties}>
-        <caption className="sr">Seconds each car lost to {benchmark.name}, by part of the race</caption>
+      <table className={styles.table} style={{ "--zero": percent(0, scale), "--value": value } as React.CSSProperties}>
+        <caption className="sr">{parts ? `Seconds each car lost to ${benchmark.name}, by part of the race` : "Start, first lap and tyres of each car"}</caption>
         <thead>
           <tr>
             <th scope="col" className={styles.position}>Pos</th>
             <th scope="col">Driver</th>
             <th scope="col" className={styles.place}>Start</th>
             <th scope="col" className={styles.place}>Lap 1</th>
-            <th scope="col" className={styles.part}>Opening lap, s</th>
-            <th scope="col" className={styles.part}>Stops and safety cars, s</th>
-            <th scope="col" className={styles.part}>Racing laps, s</th>
+            {parts && (
+              <>
+                <th scope="col" className={styles.part}>Opening lap, s</th>
+                <th scope="col" className={styles.part}>Stops and safety cars, s</th>
+                <th scope="col" className={styles.part}>Racing laps, s</th>
+              </>
+            )}
             <th scope="col" className={styles.gap}>Gap, s</th>
             <th scope="col" className={styles.tyres}>Tyres by lap</th>
           </tr>
@@ -59,9 +65,13 @@ export function GapTable() {
               </th>
               <td className={styles.place}>{car.grid ?? (car.finish === "not_started" ? "" : "Pit")}</td>
               <td className={styles.place}>{car.after_lap_1}</td>
-              <Part area="opening" label="Lap 1" split={split} scale={scale} />
-              <Part area="stops" label="Stops" split={split} scale={scale} />
-              <Part area="racing" label="Racing" split={split} scale={scale} />
+              {parts && (
+                <>
+                  <Part area="opening" label="Lap 1" split={split} scale={scale} />
+                  <Part area="stops" label="Stops" split={split} scale={scale} />
+                  <Part area="racing" label="Racing" split={split} scale={scale} />
+                </>
+              )}
               <td className={styles.gap}>{resultTo(car, benchmark, laps)}</td>
               <td className={styles.tyres}>
                 <TyreStrip tyres={car.tyres} laps={laps} />
@@ -76,11 +86,12 @@ export function GapTable() {
         </button>
       )}
       <p className="note">
-        Plus is time lost to {benchmark.name}, minus is time gained. Racing laps mix car, driver, tyres and traffic.
-        They show where time went, not whose car was better. Lapped and retired cars have no split.
+        {parts &&
+          `Plus is time lost to ${benchmark.name}, minus is time gained. Racing laps mix car, driver, tyres and traffic. They show where time went, not whose car was better. Safety cars include virtual ones. Lapped and retired cars have no split.`}
         {added.length > 0 &&
           ` Time added by the stewards counts in the gap, not in the three parts: ${added.map(penalty).join(", ")}.`}
-        {withheld.length > 0 && ` No split for ${withheld.map((car) => car.name).join(", ")}: ${[...reasons].join(", ")}.`}
+        {parts && withheld.length > 0 && ` No split for ${withheld.map((car) => car.name).join(", ")}: ${[...reasons].join(", ")}.`}
+        {!parts && `Where the seconds went is not shown for this race: ${[...reasons].join(", ")}.`}
       </p>
     </>
   );

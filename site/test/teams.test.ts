@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { SeasonPage, TeamPace } from "../lib/schema.ts";
-import { paceTo, recent, record, teamOrder } from "../lib/teams.ts";
+import { pace, paceTo, recent, record, teamOrder, unmeasured } from "../lib/teams.ts";
 
+const none = { by_round: {}, middle: null };
 const team = (name: string, by_round: Record<string, number>, median: number | null = null): TeamPace => ({
-  team: name, by_round, qualifying: { "1": 0.5 }, median, low: null, high: null,
+  team: name, by_round, qualifying: { "1": 0.5 }, median, low: median, high: median,
   top_speed: {}, qualifying_middle: null, top_speed_middle: null, pairs: [],
+  corners: { slow: none, medium: none, fast: none },
 });
 
 test("a race either team missed has no gap", () => {
@@ -13,6 +15,15 @@ test("a race either team missed has no gap", () => {
   const gaps = paceTo(a, b, "by_round", [1, 2, 3]);
   assert.deepEqual(gaps.map((gap) => gap && Number(gap.toFixed(3))), [0.3, null, -0.3]);
   assert.deepEqual(paceTo(a, b, "qualifying", [1, 2]), [0, null]);
+});
+
+test("a team without a number has its reason, unless nobody has one", () => {
+  const all = (...team_pace: TeamPace[]) => ({ races: Array(6), season_order_from_race: 5, team_pace }) as unknown as SeasonPage;
+  const [full, short, other] = [team("A", { "1": 0, "2": 0 }, 1), team("B", { "1": 0.2 }), team("C", {})];
+  assert.equal(unmeasured(all(full, short, other), pace), "A number takes 5 measured races: B has 1 and C has 0.");
+  assert.equal(unmeasured(all(full, short, other), pace, { round: "2", place: "China" }), "Not measured in China: B and C.");
+  assert.equal(unmeasured(all(full), pace), "");
+  assert.equal(unmeasured(all(short, other), pace), "");
 });
 
 test("the line waits for enough races and then follows only the last ones", () => {

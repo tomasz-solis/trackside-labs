@@ -1,6 +1,7 @@
 node_modules/
 .next/
 out/
+.data/
 next-env.d.ts
 *.tsbuildinfo
 AGENTS.md

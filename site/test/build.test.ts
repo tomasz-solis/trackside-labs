@@ -5,11 +5,16 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import { before, test } from "node:test";
 import { signed, signedPace } from "../lib/chart.ts";
 import { resultTo } from "../lib/compare.ts";
-import { lastRace, race, season } from "../lib/data.ts";
+import { drivers, isSample, lastRace, names, race, raced, reviewed, season, seasons, upcoming } from "../lib/data.ts";
+import { pedalFinding, PEDALS, shareFinding, SHARES, versus } from "../lib/drivers.ts";
 import type { RacePage } from "../lib/schema.ts";
-import { story } from "../lib/story.ts";
-import { pairFinding, teamStory } from "../lib/team.ts";
-import { slugOf } from "../lib/teams.ts";
+import { raceLine, story, winsFinding } from "../lib/story.ts";
+import { accuracyStory, change, favouriteFinding, hardest, tracks, trendFinding, weekendFinding, worst } from "../lib/accuracy.ts";
+import { cornerFinding, CORNERS, gapFinding, speed, spreadFinding } from "../lib/gaps.ts";
+import { cornersFinding, driversHeadline, paceHeadline, pairFinding, teamStory } from "../lib/team.ts";
+import { against, lastRace as lastPace, middleOf, pace, qualifying as saturday, rivals, slugOf, teamOrder } from "../lib/teams.ts";
+import { marginFinding, seasonStory, titleFinding, total } from "../lib/season.ts";
+import { partsOf } from "../lib/track.ts";
 
 /** Visible text only, as a browser without scripts shows it. */
 function text(html: string): string {
@@ -48,40 +53,272 @@ test("home shows the last race, its state and every car as published", () => {
   assertGapTable(home, page);
 });
 
+test("home goes on from the race to its season, and gives no team order before there is one", () => {
+  const all = season();
+  const [words, page] = [text(home), lastRace(all)];
+  const [opening, below] = [home.split("</h1>")[1]!.split("<select")[0]!, home.split(/<h2>Team pace/)[1]!];
+  assert.match(opening, new RegExp(`<a href="/races/${page.slug}">The whole race</a>`));
+  const dots = new Set([...below.matchAll(/title="([^:"]+): [+−]?[\d.]+ s"/g)].map(([, place]) => place));
+  if (all.team_pace.some((team) => team.median !== null)) {
+    const [top] = teamOrder(all) as [ReturnType<typeof teamOrder>[number]];
+    assert.ok(words.includes(`Team pace after ${all.races.length} races`));
+    assert.ok(words.includes(gapFinding(all, pace, (gap) => `${gap.toFixed(2)} s a lap`, top)));
+    assert.ok(dots.size > 1);
+  } else {
+    const { place } = lastPace(all)!;
+    assert.ok(words.includes(`The order of the season starts at race ${all.season_order_from_race}.`));
+    assert.deepEqual([...dots], [place]);
+    assert.doesNotMatch(words, /Team pace after/);
+  }
+  // Team pace comes before the prediction, also on a phone.
+  assert.ok(below.includes("Prediction against result"));
+  const before = all.races.slice(-4, -1).reverse();
+  assert.equal(words.includes("Race wins"), before.length > 0);
+  if (before.length) assert.ok(words.includes(winsFinding(all)));
+  const [, wins = ""] = below.split("Race wins");
+  assert.deepEqual([...wins.matchAll(/<h3><a href="\/races\/([^"]+)"/g)].map(([, to]) => to), before.map(({ slug }) => slug));
+  for (const race of before) assert.ok(words.includes(raceLine(race, all.names).replaceAll("\u00a0", " ")), race.slug);
+});
+
+const list = (html: string) =>
+  [...html.match(/<ol id="races"[^>]*popover[^>]*>([\s\S]*?)<\/ol>/)![1]!.matchAll(/href="\/races\/([^"]+)"/g)].map(([, to]) => to);
+
+test("every finished race has its own page, and the dropdown on it leads to its whole season", () => {
+  const { year, races } = season();
+  for (const to of [`/races/${races.at(-1)!.slug}">Races`, `/teams/${year}">Teams`, `/accuracy/${year}">Accuracy`]) {
+    assert.ok(home.includes(`<a href="${to}</a>`), to);
+  }
+  const pages = seasons().flatMap((one) => [...one.races, ...one.upcoming]);
+  assert.equal(globSync("out/races/*.html").length, pages.length);
+  for (const { slug, place } of raced().flatMap((one) => one.races)) {
+    const html = readFileSync(`out/races/${slug}.html`, "utf8");
+    const page = race(slug);
+    const words = text(html);
+    assert.ok(html.includes(`<title>${page.race} ${page.year} | Trackside Labs</title>`), slug);
+    assert.equal(text(html.match(/<h1>([\s\S]*?)<\/h1>/)![1]!), story(page).headline.replaceAll("\u00a0", " "), slug);
+    assertGapTable(html, page);
+    assert.deepEqual(list(html), pages.filter((one) => one.slug.startsWith(`${page.year}-`)).map((one) => one.slug), slug);
+    assert.match(html, new RegExp(`href="/races/${slug}" aria-current="page"`), slug);
+    assert.ok(words.includes(`Race: ${place}`), slug);
+    if (page.no_forecast_reason) assert.ok(words.includes(page.no_forecast_reason), slug);
+    if (!page.cars.some((car) => car.gaps)) assert.ok(words.includes("No gap chart for this race"), slug);
+  }
+});
+
+test("a race without a result has its page, its predictions and its times, and home links to it", () => {
+  assert.ok(!isSample || upcoming().length > 0, "the sample data holds the next race");
+  for (const { slug, place } of upcoming()) {
+    const html = readFileSync(`out/races/${slug}.html`, "utf8");
+    const [words, page] = [text(html), race(slug)];
+    assert.ok(home.includes(`href="/races/${slug}"`), slug);
+    assert.ok(words.includes(story(page, names()).headline), slug);
+    assert.ok(words.includes(`${place}, round ${page.round} of ${page.year}. ${page.state_reason}`), slug);
+    for (const start of Object.values(page.sessions)) assert.ok(html.includes(`<time dateTime="${start}">${start.slice(11, 16)}</time>`), start);
+    const orders = [...html.matchAll(/<ol class="[^"]*(?:left|right)[^"]*">([\s\S]*?)<\/ol>/g)].map(([, order]) => text(order!).trim());
+    const shown = (["Q", "R"] as const).flatMap((session) => page.forecasts.findLast((item) => item.session === session) ?? []);
+    if (shown.length === 2) {
+      assert.deepEqual(orders, shown.map(({ rows }) => rows.map((row) => `${names()[row.driver] ?? row.driver} ${row.position}`).join(" ")));
+    }
+  }
+});
+
+test("each season keeps its own pages, and each page leads to the same one of the other seasons", () => {
+  const every = raced().map(({ year }) => year);
+  for (const { year, team_pace } of raced()) {
+    for (const path of [`teams/${year}`, `teams/${year}/drivers`, `accuracy/${year}`, `teams/${year}/${slugOf(team_pace[0]!.team)}`]) {
+      const html = readFileSync(`out/${path}.html`, "utf8");
+      assert.ok(text(html).includes(`${year}, after `), path);
+      const [, state] = html.match(/<p class="state">([\s\S]*?)<\/p>/)!;
+      const linked = [...state!.matchAll(/<a href="[^"]*">(\d+)<\/a>/g)].map(([, to]) => Number(to));
+      assert.deepEqual(linked, every.filter((other) => other !== year), path);
+    }
+  }
+});
+
+test("a season has its review once an order means something, with every race and all points", () => {
+  assert.ok(raced().some(reviewed));
+  for (const all of raced()) {
+    const file = `out/${all.year}.html`;
+    assert.equal(existsSync(file), reviewed(all), file);
+    if (!reviewed(all)) continue;
+    const html = readFileSync(file, "utf8");
+    const words = text(html).replaceAll("\u00a0", " ");
+    const { headline, lead } = seasonStory(all);
+    for (const said of [headline, lead, titleFinding(all), marginFinding(all)]) assert.ok(said && words.includes(said.replaceAll("\u00a0", " ")), said);
+    const rows = [...html.matchAll(/<tr><th scope="row">([\s\S]*?)<\/tr>/g)].map(([, row]) => text(row!).trim().replace(/\s+/g, " "));
+    const standings = [...all.driver_points, ...all.team_points].map((one) => `${all.names[one.name] ?? one.name} ${one.wins} ${total(one)}`);
+    assert.deepEqual(rows.slice(0, standings.length), standings);
+    assert.deepEqual(rows.slice(standings.length).map((row) => all.races.findIndex(({ place }) => row.startsWith(`${place} `))), all.races.map((_, index) => index));
+    for (const { slug } of all.races) assert.ok(html.includes(`href="/races/${slug}"`), slug);
+  }
+  assert.ok(home.includes(`href="/${raced().find(reviewed)!.year}"`));
+});
+
 test("the charts page shows a full race as published", () => {
-  assertGapTable(charts, race("2026-austria"));
+  const shown = raced().flatMap((one) => one.races).find(({ slug }) => text(charts).includes(`${race(slug).place}, round ${race(slug).round} of ${race(slug).year}.`));
+  assertGapTable(charts, race(shown!.slug));
 });
 
 test("a race with unreliable timing says so and draws no gap line", () => {
+  if (season().races.every(({ slug }) => race(slug).cars.some((car) => car.gaps))) return;
   const [, broken] = charts.split("where the timing cannot be trusted");
   assert.ok(charts.includes("<polyline"));
   assert.doesNotMatch(broken!, /<polyline/);
   assert.ok(text(charts).includes("No gap chart for this race: lap times are missing."));
 });
 
-test("every team page shows each race exactly as published", () => {
-  const all = season();
-  for (const team of all.team_pace) {
-    const html = readFileSync(`out/teams/${slugOf(team.team)}.html`, "utf8");
-    const words = text(html);
-    assert.ok(words.includes(teamStory(all, team.team).headline.replaceAll("\u00a0", " ")), team.team);
-    const pair = team.pairs[0]!;
-    assert.ok(words.includes(pairFinding(pair, all.names).replaceAll("\u00a0", " ")), team.team);
+const kmh = (gap: number) => `${gap.toFixed(1)} km/h`;
 
+test("the teams tab is two pages, cars and drivers, each with one set of choices and a head for every part", () => {
+  for (const all of raced()) {
+    const views = {
+      [`teams/${all.year}`]: [
+        paceHeadline(all),
+        ["Team 1", "Team 2", "Measured against", "Race", "Pace in"],
+        ["Pace", "race by race", "Where the time goes in qualifying", "Top speed", "Corners"],
+        ["Qualifying", "Race", "The track", "against", "Slow", "Medium", "Fast"],
+      ],
+      [`teams/${all.year}/drivers`]: [driversHeadline(all), ["Driver 1", "Driver 2", "Race"], ["against", "Where the time goes in qualifying", "Full throttle and braking in qualifying"], ["Qualifying", "Race"]],
+    } as const;
+    for (const [path, [headline, boxes, parts, charts]] of Object.entries(views)) {
+      const html = readFileSync(`out/${path}.html`, "utf8");
+      assert.equal(text(html.match(/<h1>([\s\S]*?)<\/h1>/)![1]!), headline, path);
+      assert.deepEqual([...html.matchAll(/<label[^>]*><span>([^<]*)<\/span>/g)].map(([, label]) => label), boxes, path);
+      assert.match(html, new RegExp(`<a href="/${path}" aria-current="page">`), path);
+      const heads = (level: number) => [...html.matchAll(new RegExp(`<h${level}[^>]*>([\\s\\S]*?)</h${level}>`, "g"))].map(([, head]) => text(head!));
+      for (const [found, expected] of [[heads(2), parts], [heads(3), charts]] as const) {
+        assert.equal(found.length, expected.length, path);
+        expected.forEach((words, index) => assert.ok(found[index]!.includes(words), `${path}: ${found[index]}`));
+      }
+    }
+    const cars = text(readFileSync(`out/teams/${all.year}.html`, "utf8"));
+    for (const said of [cornersFinding(all), spreadFinding(all, speed, kmh), "All races", ...all.races.map((one) => one.place)]) assert.ok(cars.includes(said), said);
+    // A dot names its race, on every chart that has one per race.
+    const { round, place } = all.races[0]!;
+    const paces = readFileSync(`out/teams/${all.year}.html`, "utf8");
+    const zero = all.team_pace.find(({ team }) => team === rivals(teamOrder(all)).benchmark)!;
+    for (const team of all.team_pace) {
+      const gap = against(saturday(team), saturday(zero)).by_round[round];
+      if (gap !== undefined) assert.ok(paces.includes(`title="${place}: ${signedPace(gap)}`), team.team);
+    }
+  }
+});
+
+test("teammates have the same gaps on the drivers page as in the season file", () => {
+  for (const all of raced()) {
+    for (const { team, pairs } of all.team_pace) {
+      for (const pair of pairs.slice(0, 1)) {
+        const two = versus(drivers(all.year), pair.first, pair.second, team);
+        assert.deepEqual(two.qualifying.by_round, pair.qualifying, team);
+        assert.deepEqual(two.race.by_round, pair.race, team);
+      }
+    }
+  }
+});
+
+test("every team page shows each race exactly as published", () => {
+  for (const all of raced()) {
+    for (const team of all.team_pace) {
+      const html = readFileSync(`out/teams/${all.year}/${slugOf(team.team)}.html`, "utf8");
+      const words = text(html);
+      assert.ok(words.includes(teamStory(all, team.team).headline.replaceAll("\u00a0", " ")), team.team);
+      assert.ok(words.includes(cornerFinding(all, team)), team.team);
+      const top = teamOrder(all, speed)[0]!;
+      assert.ok(words.includes(team === top ? spreadFinding(all, speed, kmh) : gapFinding(all, speed, kmh, top, team.team)), team.team);
+      const pair = versus(drivers(all.year), team.pairs[0]!.first, team.pairs[0]!.second, team.team);
+      for (const said of [pairFinding(pair, all.names), shareFinding(pair, all.names), pedalFinding(pair, all.names)]) {
+        assert.ok(words.includes(said.replaceAll("\u00a0", " ")), team.team);
+      }
+
+      // Three folded tables, one row per race in each: the drivers' seconds, their pedals, then the car.
+      const rows = [...html.matchAll(/<tr><th scope="row">([\s\S]*?)<\/tr>/g)];
+      assert.equal(rows.length, 2 * pair.rounds.length + all.races.length);
+      all.races.forEach((race, index) => {
+        const at = (values: Record<string, number>, write: (value: number) => string) => {
+          const value = values[String(race.round)];
+          return value === undefined ? "–" : write(value);
+        };
+        const plain = (value: number) => value.toFixed(2);
+        const car = [
+          race.place, at(team.qualifying, plain), at(team.by_round, plain),
+          ...[team.top_speed, ...CORNERS.map((kind) => team.corners[kind].by_round)].map((values) => at(values, (value) => value.toFixed(1))),
+        ];
+        assert.equal(text(rows[index + 2 * pair.rounds.length]![1]!).trim(), car.join(" "), `${team.team}, ${race.place}`);
+        const row = pair.rounds.indexOf(race.round);
+        if (row < 0) return;
+        const both = [pair.qualifying, ...SHARES.map((name) => pair.shares[name]), pair.race].map((gaps) => at(gaps.by_round, signedPace));
+        assert.equal(text(rows[row]![1]!).trim(), [race.place, ...both].join(" "), `${team.team}, ${race.place}`);
+        const feet = PEDALS.flatMap((name) => [0, 1].map((side) => pair.pedals[name].own[race.round]?.[side]?.toFixed(1) ?? "–"));
+        assert.equal(text(rows[row + pair.rounds.length]![1]!).trim(), [race.place, ...feet].join(" "), `${team.team}, ${race.place}`);
+      });
+    }
+  }
+});
+
+test("the accuracy page shows each race exactly as published", () => {
+  for (const all of raced()) {
+    const html = readFileSync(`out/accuracy/${all.year}.html`, "utf8");
+    const words = text(html);
+    assert.ok(words.includes(accuracyStory(all).headline.replaceAll("\u00a0", " ")));
+    assert.ok(words.includes(favouriteFinding(all)));
+    assert.ok(words.includes(trendFinding(tracks(all, "qualifying")[0]!, hardest(all, "qualifying"))));
+    for (const session of ["race", "qualifying"] as const) {
+      const { title, text: why } = change(all, session);
+      const said = [title, why, weekendFinding(all, session), ...worst(all, session).flatMap(({ race, off, reasons }) => [`${race.place} , ${off}`, ...reasons])];
+      for (const one of said) assert.ok(words.includes(one), one);
+    }
+    // Qualifying stands left of the race in every pair, as in a weekend.
+    const heads = [...html.matchAll(/<h2>([\s\S]*?)<\/h2>/g)].map(([, head]) => text(head!));
+    for (const what of ["against simple guesses", "prediction progression over the weekend"]) {
+      assert.equal(heads.indexOf(`Race ${what}`), heads.indexOf(`Qualifying ${what}`) + 1, what);
+    }
     const rows = [...html.split("Every race in numbers")[1]!.matchAll(/<tr><th scope="row">([\s\S]*?)<\/tr>/g)];
     assert.equal(rows.length, all.races.length);
     all.races.forEach((race, index) => {
-      const at = (values: Record<string, number>, write: (value: number) => string) => {
-        const value = values[String(race.round)];
-        return value === undefined ? "–" : write(value);
-      };
-      const plain = (value: number) => value.toFixed(2);
+      const name = (driver: string | null) => (driver ? all.names[driver] : "–");
+      const off = (values: Record<string, number>) => values[String(race.round)]?.toFixed(1) ?? "–";
       const expected = [
-        race.place, at(team.qualifying, plain), at(team.by_round, plain),
-        at(pair.qualifying, signedPace), at(pair.race, signedPace), at(team.top_speed, signed),
+        race.place, name(race.favourite), name(race.winner),
+        off(all.qualifying_accuracy.ours), off(all.race_accuracy.ours),
       ];
-      assert.equal(text(rows[index]![1]!).trim(), expected.join(" "), `${team.team}, ${race.place}`);
+      assert.equal(text(rows[index]![1]!).trim(), expected.join(" "), race.place);
     });
+  }
+});
+
+test("the four parts of a lap add up, for every track and every team", () => {
+  for (const all of raced()) {
+    for (const { place, track } of all.races) {
+      if (track) assert.ok(Math.abs(track.slow + track.medium + track.fast + track.straights - 100) < 0.25, place);
+    }
+    const page = drivers(all.year);
+    const parts = partsOf(page);
+    for (const { round, place } of all.races) {
+      for (const [team, own] of Object.entries(parts)) {
+        const laps = page.seats
+          .filter((seat) => seat.team === team && seat.rounds.includes(round))
+          .flatMap(({ driver }) => page.qualifying[String(round)]?.Q1?.[driver] ?? [])
+          .filter((lap) => typeof lap.straights === "number");
+        if (!laps.length) continue;
+        const gap = laps.reduce((sum, lap) => sum + lap.gap, 0) / laps.length;
+        // The parts are measured from the quickest lap that could be split, so every team shares one offset.
+        const sum = SHARES.reduce((total, share) => total + (own[share][String(round)] ?? 0), 0);
+        const [other] = Object.values(page.qualifying[String(round)]!.Q1!).filter((lap) => typeof lap.straights === "number");
+        const offset = other!.gap - SHARES.reduce((total, share) => total + (other![share] ?? 0), 0);
+        assert.ok(Math.abs(gap - offset - sum) < 0.006, `${team}, ${place}`);
+      }
+    }
+  }
+});
+
+test("a middle worked out in the browser equals the published one", () => {
+  for (const { qualifying, qualifying_middle, top_speed, top_speed_middle, corners } of raced().flatMap((one) => one.team_pace)) {
+    for (const [values, published] of [[qualifying, qualifying_middle], [top_speed, top_speed_middle], [corners.slow.by_round, corners.slow.middle]] as const) {
+      // The file has none before race 6, and the pages then draw none either.
+      if (!published) continue;
+      const own = middleOf(Object.values(values))!;
+      assert.deepEqual({ ...own, median: Number(own.median.toFixed(3)) }, { median: published.median, low: published.low, high: published.high });
+    }
   }
 });
 
@@ -99,6 +336,14 @@ test("each page allows only its own scripts and links only to pages that exist",
   }
 });
 
-test("a build from the sample races says it is one", () => {
-  assert.ok(text(home).includes("Sample data"));
+test("no page speaks of its maker, or excuses a prediction for being one", () => {
+  for (const file of globSync("out/**/*.html")) {
+    const words = text(readFileSync(file, "utf8"));
+    assert.doesNotMatch(words, /\b(we|our|ours|us)\b/i, file);
+    assert.doesNotMatch(words, /grid was known|before the grid/i, file);
+  }
+});
+
+test("only a build from the sample races says it is one", () => {
+  assert.equal(text(home).includes("Sample data"), isSample);
 });

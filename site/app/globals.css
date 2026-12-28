@@ -18,8 +18,8 @@
 
   --page: clamp(16px, 3.4vw, 56px);
   --section: 64px;
-  --display: 800 clamp(50px, 6vw, 88px) / 0.92 var(--condensed);
-  --headline: 700 36px / 1 var(--condensed);
+  --display: 800 clamp(50px, 6vw, 88px) / 0.92 var(--head);
+  --headline: 700 36px / 1 var(--head);
   --row: 500 21px / 1 var(--condensed);
   --number: 500 19px / 1 var(--condensed);
   color-scheme: dark;
@@ -86,12 +86,29 @@ h2 {
   text-wrap: balance;
 }
 
+h3 {
+  margin-bottom: 8px;
+  font: 700 24px / 1.1 var(--condensed);
+}
+
 p {
   text-wrap: pretty;
 }
 
 section {
   padding: var(--section) var(--page) 0;
+}
+
+/* Right under the choices that steer it. */
+section.only {
+  padding-top: 28px;
+}
+
+/* One subject of several on a page. */
+section.part {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid var(--hairline);
 }
 
 :focus-visible {
@@ -227,6 +244,52 @@ summary:hover {
   gap: 48px clamp(28px, 5vw, 88px);
 }
 
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px clamp(24px, 3vw, 44px);
+}
+
+/* A narrow chart that explains the wide part next to it. */
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 40px clamp(24px, 3vw, 44px);
+}
+
+.beside .pair {
+  gap: 28px clamp(24px, 3vw, 44px);
+}
+
+.beside + .note {
+  margin-top: 28px;
+}
+
+/* One of three that is as tall as the other two together. */
+@media (min-width: 821px) {
+  .pair:has(> .tall) {
+    grid-template-rows: auto 1fr;
+  }
+
+  .pair > .tall {
+    grid-row: span 2;
+  }
+}
+
+/* Charts side by side start at one height, however long the words above each one are. */
+@media (min-width: 821px) {
+  .even {
+    row-gap: 0;
+  }
+
+  .even > * {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .bottom {
   margin-top: 80px;
   padding: 22px var(--page) 40px;
@@ -245,7 +308,9 @@ summary:hover {
   }
 
   .opening,
-  .pair {
+  .pair,
+  .three,
+  .beside {
     grid-template-columns: minmax(0, 1fr);
   }
 }

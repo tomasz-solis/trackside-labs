@@ -30,12 +30,12 @@ typography:
     fontWeight: 700
     lineHeight: 1
   row:
-    fontFamily: "'Sofia Sans Extra Condensed', sans-serif"
+    fontFamily: "'Sofia Sans Condensed', sans-serif"
     fontSize: "21px"
     fontWeight: 500
     lineHeight: 1
   number:
-    fontFamily: "'Sofia Sans Extra Condensed', sans-serif"
+    fontFamily: "'Sofia Sans Condensed', sans-serif"
     fontSize: "19px"
     fontWeight: 500
     lineHeight: 1
@@ -95,28 +95,32 @@ These are the colours used during a race. They appear on tyres and nowhere else.
 
 ## Type
 
-Sofia Sans for sentences. Sofia Sans Extra Condensed for headings, table rows and every number.
+Sofia Sans for sentences. Sofia Sans Extra Condensed for the finding and section headings only. Sofia Sans Condensed for table rows, labels, small headings, the logo name and every number. Tomasz picked it on 2026-12-27.
 
 | Level | Size and weight | Use |
 |---|---|---|
 | Display | 50 to 88 px, 800 | One finding per page |
 | Headline | 36 px, 700 | Section headings |
-| Row | 21 px, 500; names 700 | Table rows; 22 to 24 px in the gap table |
-| Number | 19 px, 500, tabular figures | Values, axis labels |
+| Row | 21 px, 500; names 700 | Table rows; 22 to 24 px in the gap table; 17 to 19 px in dot charts on a phone |
+| Number | 19 px, 500, tabular figures | Values, axis labels; 16 to 18 px in dot charts on a phone |
 | Body | 17 px, 400; lead 18 px, notes 16 px | Text; the lead is at most 46 characters wide, chart notes run the full width |
 
 ## Layout
 
 - Full width, with page padding of 16 to 56 px. Sections sit 64 px apart, 52 px on a phone.
 - Flat: hairlines, no shadows, no cards, no rounded panels.
-- Two columns above 820 px, one below.
+- Two columns above 820 px, one below. The gap table folds at 980 px, because its ten columns need 930.
 - Every page opens with the finding as a headline, a lead of one to four short sentences, then the main chart.
-- The finding follows a fixed rule. If our favourite missed the podium, that is the headline, with the odds we gave and who won, and the favourite starts as driver 1. Otherwise it is who won and by how much, then where second place gained and lost, the stops, and what our favourite did.
+- The finding follows a fixed rule. If the predicted winner missed the podium, that is the headline: "Favourite Hadjar finished eighth", or did not finish, did not start, was disqualified. The lead says who won and from where. That driver starts as driver 1 if they have a line on the chart. Otherwise the headline is who won and by how much, then where second place gained and lost, the stops, and what the predicted winner did. The predicted winner is the favourite of the last race prediction saved before the race, whichever session it followed.
+- The menu is Races, Teams, Accuracy. Races opens the last race with a result. `/charts` keeps its address, picks its races from the data and is not in the menu.
+- Season pages carry the year in their address, so a link to 2026 shows 2026 forever. The menu and home use the newest season with a finished race. The line that says how many races a page covers also links to the same page of the other seasons: "2027, after 1 race. Also: 2026."
 - The logo is a driver's helmet from the front, chosen by Tomasz on 2026-12-25 because it has personality. The race line in the visor makes the eyes, three chart bars make the mouth. The tab icon is the same face without the stripe and the bars. The Streamlit app keeps the older diamond.
 - The data car, a race car made of chart bars with the same driver in it, appears from time to time: on the page-not-found page now, later on share images and blog posts. It shows no data, so it never stands beside a chart, and never on more than one place in a page.
 - No sideways scrolling from 320 to 1440 px.
 
 ## Charts and tables
+
+**Race dropdown.** One button at the top of a race page opens a list of the season's races in calendar order, the next one included: three columns, two on a phone, the current race marked. "Also: 2026" beside it leads to another season. The entries are links, so each race has its own address and the arrow keys never change the page. Race names in tables lead to the same pages.
 
 **Driver picker.** Three boxes above the gap chart: driver 1, driver 2 and who they are measured against. It starts with the winner as benchmark and second and third as the drivers, unless the headline is about somebody else. Picking a driver who is already shown swaps the two. A retired car cannot be the benchmark. The three boxes share one row and stay in view while the reader scrolls, on a phone too.
 
@@ -126,22 +130,48 @@ Sofia Sans for sentences. Sofia Sans Extra Condensed for headings, table rows an
 
 **Gap table: "Where every second went".** Sits right under the gap chart on home and on the race page. All cars against the benchmark, the three picked ones marked, with start, position after lap 1, opening lap, stops and safety cars, racing laps, gap and tyres by lap. Each part is a number plus a bar, and all bars on screen share one scale. The team stands beside each name in Muted, never in a team colour.
 
-- Lapped cars show "+1 lap", retired cars "Out, lap 23", non-starters "Did not start", as in the official result.
+- Lapped cars show "+1 lap", retired cars the laps they completed, "Out, 23 laps", non-starters "Did not start", as in the official result.
 - The note under it runs the full width.
 - If the official result adds time to a car, a note says so.
+- The lap a car retired on is not counted: no position after lap 1 for a car out on lap 1, and a retirement in the pits is not a stop.
+- A race without usable lap times shows start, lap 1 and tyres only, under the heading "Start, first lap and tyres", and says why.
 - On a phone each car becomes a small block. Eight cars and any picked one show first, with a button for the rest.
 
 **Qualifying to race.** Two ordered lists joined by lines. The picked drivers and the benchmark are in their colours, everyone else steps back to Hairline. Before a race it shows predicted qualifying and predicted race.
 
-**Predicted and finished.** One row per driver: an empty circle where we predicted them, a filled one where they finished, joined by a line. Green is higher than predicted, orange lower, grey the same place or out of the race. It replaced the forecast range chart, which was too busy.
+**Predicted and finished.** One row per driver: an empty circle at the predicted place, a filled one where they finished, joined by a line. Green is higher than predicted, orange lower, grey the same place or out of the race. It replaced the forecast range chart, which was too busy.
 
-**Team pace.** Stays: Tomasz calls it "VERY clear". One dot per race. From race 5, a bar for the median and a line for its 95% range. Each name links to the team's page, where its own row has the Band background.
+**Ranking.** One chart per measure, every team, fastest first, then by the typical gap to that team. The order stays the same whoever the reader measures from. On `/teams/2026` all of them measure from the same team: "Measured against" lists every team and starts at the fastest one over a race distance; there is no choice called "the fastest". Every chart shows how much slower a car was, so further left is always faster, and sentence and chart measure from the same team. Teams the reader picked are pink and cyan in the rows too. Never compare with the middle of the field: Tomasz found it "weird" (2026-12-25).
 
-**Top speed.** The same rows as team pace, in km/h against the middle car, further right is faster. Say what a car reaches, never that it has more power. A range that crosses zero is "level with the middle car".
+**Race pace.** Stays: Tomasz calls it "VERY clear". One dot per race. From race 5, a bar for the median and a line for its 95% range. Each name links to the team's page, where its own row has the Band background.
 
-**Teammates.** Two plots, qualifying and race, one dot per weekend in the colour of the faster driver, who sits on that side of zero. Drivers go by the order of their codes, so pink never means better. The scale is the same for every team; a gap beyond 1.5 s sits on the edge with its value. From race 6, a line for the median and a band for its range. A range that touches zero reads "too close to call" and names nobody. A stand-in is a separate pair, named under the plots.
+**Top speed.** The same rows, in km/h. Say what a car reaches, never that it has more power. In every measure one team is the fastest. The others are "clearly slower" when the whole range of the race-for-race difference is above zero, and "too close to separate" from it otherwise, never "one of the fastest". Most teams are level on top speed, so its sentence gives the spread instead: how close the field is, and a last team only when it is more than twice as far off as the next one.
+
+**Corners.** The same rows and rules in percent. Slow, medium and fast stand side by side on one scale, all three at once, never behind a choice. A team page has one small chart with its three kinds together, each against the fastest team there. The sentence names one fastest team per kind and counts the teams too close to it. Side by side the axis has fewer labels.
+
+**Two drivers.** On `/teams/2026/drivers` for any two drivers of the season, and on every team page for its own pair. The lists are grouped by team, from the fastest. The second driver is the teammate of the first until the reader picks another. Both names stand in the heading in their colours. Two plots, qualifying and race, one dot per weekend in the colour of the faster driver, who sits on that side of zero. Pink never means better: it is the first name. The scale fits the pair: nine in ten of its weekends, the rest on the edge with their value, above or below the dot where two would overlap. One scale for every team made close pairs look level. From race 6, a line for the median and a band for its range. When the range touches zero the count comes first, such as "faster in 13 of 23 qualifying sessions: too close to call", without seconds and never with "led". Two drivers who never met get one sentence and no plots. Two drivers who mostly shared a car are compared in those races only; races left out are named under the plots. For drivers of different teams the page says that the gap is car and driver together, and which car was faster. It gives no seconds for the cars: those come from other laps, so the difference would not be the driver.
+
+**Where the time goes.** The qualifying gap of two drivers in four rows: slow, medium and fast corners, and straights. One dot per weekend, left for the first driver and right for the second, in the colour of the one who gained. The four add up to the gap of that weekend. A driver is named only where the whole range is on one side of zero. Four parts are four chances to be wrong, so each range is wider than elsewhere (98.75%) and takes eight weekends. Two measures were tried and left out, because they changed at random between the halves of the season: the lowest speed in a corner between teammates, and pace on fresh against worn tyres.
+
+**Throttle and brake.** Beside it on a wide screen and under it on a phone, for the same two laps: who spent more of the lap at full throttle and who braked more, in percent of the lap. Same rows, sides and ranges as the part above, with "more" in place of "faster". Asked for by Tomasz for drivers, 2026-12-27, after he agreed to leave a team's braking out. With one race picked, the sentence gives what each driver had, or "Braking: data not available." Say that more is not faster, and with two cars that part of the difference is the car.
+
+**One race.** On the team pace page and on the drivers page the last box picks a race; it starts at "All races". With a race picked, every dot chart draws that race alone: one large dot a row and its number, on a scale that fits that race. Tomasz could not find his race among the other dots (2026-12-27). A thin line in Rule marks the row's usual race, without a range. Teams are ranked by that race, fastest first; a team without a value comes last with a dash. The sentence above speaks of the race: who was the fastest, and how each picked team did against the benchmark and against its own usual race. Charts along the season keep every race: the picked one is read out, and in the plots of two drivers the others are faint. With all races shown, a dot names its race and value on hover, and a click on it picks the race; the box does the same by keyboard. On a phone the four boxes stand two and two and stay in view, except when it is held sideways. Charts side by side start at one height, however long the sentences above them are.
+
+**The track beside the cars.** On the team pace page, the track in one narrow column and the cars in a wide one. The track: percent of a qualifying lap in slow, medium and fast corners and on straights, which add up to 100, then braking and full throttle, which overlap with them. The cars: one small ranking for each of the four parts, headed by its share of the lap, always with all three chosen teams, the benchmark at 0.00. They show seconds behind the benchmark, the mean of a team's cars in Q1, on one scale, with the same ranges as for two drivers. A fifth ranks full throttle in percent of the lap, most first; over the season it is the average of the races all three have, and a sentence says which difference is clear. A team without a clear signal keeps its row, with a dash. Say what happened, never that a track suits a car: a team's strengths elsewhere did not predict its qualifying gap at the next track (`docs/MODEL_LEDGER.md`, 2026-12-27). Braking has a heading beside the cars too, with the reason why it has no number: two cars of one team differ in it as much as cars of two teams. Never leave out a row the track has without saying why. A track without a corner map, or with a wet qualifying, has no row values and says why.
 
 **Team against team.** Two teams against a third, race or qualifying pace. One dot per race, and from race 5 a line for the median of the last five.
+
+**Places off.** How far a prediction was from the result, for the average driver, on `/accuracy/2026`. The number is the average, not the middle race, so it agrees with the season verdicts. One row for the last prediction, on the Band background, and one for each simple guess anyone could make as the session started, best first. The prediction gets no better place than it earned. All rows cover the same races: every one predicted in time. The simple guesses for qualifying include the order of the last practice, or of sprint qualifying on a sprint weekend. The last prediction counts even when it was made before qualifying, because the first version of this page left those out and they were the worst races. It beats a guess only when the range of the race-for-race difference stays on its side of zero.
+
+**Accuracy through the season.** Zero sits at the bottom so that a falling line means better; the chart says Better and Worse at its two ends. The direction comes first: a thick straight line in pink for the last prediction, and one in Cyan for whatever the reader compares it with, an earlier prediction of the same weekend or a simple guess. Behind the pink line stand faint dots, one per race, and a thin line for the average of the last three. The comparison has no dots, because two sets hid the trend. The trend waits for six races. It starts with the simple guess that is hardest to beat. An open circle is an earlier prediction, because no later one was saved. A race without a prediction gets a × at the bottom, and the caption says why. Pointing at a race says what happened in it. On a phone that reading stands under the slider, because the box would leave the screen; the team chart does the same.
+
+**Model versions.** Hidden until the reader ticks the box beside the dropdowns. Then a dashed line marks the first race of each version, and a list under the chart says in one line what every version changed, also those no race used. The lines live in `site/lib/versions.ts`; a test fails when the version in `config/default.yaml` has none.
+
+**Closer or further off, and why.** Above the chart, one verdict each for qualifying and the race, such as "closer in the second half". It compares the first half of the season with the second, and only calls a change when the gap to the best simple guess moved clearly, because races are not equally hard. It adds what else changed: cars out of the race, and races predicted after qualifying. Below the chart, the three sessions furthest off with what happened in them, never with another way to measure them. For a race: cars that retired, did not start or were disqualified, each in its own words, and which of the predicted top ten were among them, a red flag, laps behind a (virtual) safety car, rain, and the biggest miss among the finishers. For qualifying: who the last practice had right and the prediction had wrong, who set no time when it counted, a red flag, rain. A count is named only when it is at least two above the season's middle race, and rain from five cars on wet tyres. That a prediction was made before the grid was known is never a reason: that is the point of a prediction (Tomasz, 2026-12-26). These are facts about the race, not a measured share of the miss.
+
+**Prediction progression over the weekend.** One row per moment a prediction was made, from before the weekend to after qualifying. Every row covers the same races. Averages over different races made qualifying look like a big step in the Streamlit app, because hard races such as Monaco had no prediction after it.
+
+**Did the predicted winner win?** One circle per predicted race, filled when that driver won: the predicted winner above, the driver fastest in qualifying below.
 
 **Adding up a gap.** Bars that each start where the last one ended, finishing on the total.
 
@@ -155,17 +185,51 @@ Every chart and table keeps to these:
 
 ## Team pages
 
-`/teams` ranks the cars and leads to one page per team. A team page opens with the gap to the fastest car, then race pace and top speed side by side, the two drivers, and two folded parts: that team against others race by race, and every race in numbers. Teams whose ranges overlap the fastest one's share the headline. Before race 5 it speaks of the last race only and says so.
+The teams tab is two pages for each season: `/teams/2026` for the cars and `/teams/2026/drivers` for the drivers, with links to both right under the header. Four pages, one for each measure, were one split too many. One page behind tabs that steered only the first chart "mixes the data" and was "messy" (Tomasz, 2026-12-26). Three rules keep them clear:
+
+- Every subject has its own heading, with a line above it. The cars go pace, two teams race by race, where the time goes in qualifying, top speed, corners.
+- One row of choices stays in view and steers everything below it. No choice appears twice.
+- A choice for one chart only stands inside the section of that chart. So far that is race or qualifying pace for two teams race by race.
+
+Each team name leads to that team's page, which is about that team only. It opens with the gap to the fastest team of the season, then one headed section each for race pace, top speed, corners, its two drivers and where the time goes between them, with its own row marked and no choices. Folded: that team against others race by race, and the drivers and the car in numbers, where the gaps are to the fastest car of each race. A team too close to the fastest says that in its headline, and in how many races it was behind. Before race 5 it speaks of the last race only and says so.
+
+## Accuracy page
+
+`/accuracy/2026` opens with how far off predictions were, and says in the lead which simple guess was still closer. Then the two verdicts, the season trend, the sessions furthest off and why, both sessions against simple guesses and over the weekend, the predicted winners, and every race in numbers, folded. Qualifying is always on the left and the race on the right, as in a weekend. It shows the predictions as saved, from every version of the model that season.
+
+## Before a race
+
+The page of a race without a result opens with the predicted winner, second and third, and when the race starts. Then the predicted order in qualifying on the left and in the race on the right, and when each session starts, in UTC. Without a prediction it says that none has been saved yet. It gives no win chance in the headline and never says "gained" about a race that has not been run.
+
+Home has one line above its headline that leads there: "Next race Bahrain", the day and the predicted winner. Between the start of a race and its result the line reads "Result to come".
+
+## Season review
+
+`/2026` exists from race 5 on, when an order starts to mean something. It has no place in the menu; home leads to it.
+
+1. The opening: who won the most races, then three facts: the points lead of a driver, of a team, and how often the predicted winner won. The words hold in any week, so they never call anybody champion.
+2. **The title race.** Points to a third driver after every race, with the same three boxes as the gap chart. It starts with second and third against the leader.
+3. Driver points on the left; team points and team pace on the right. A bar starts at zero and has no track behind it.
+4. **How close every race was.** Winner, margin, predicted winner, and the part of the race where second place lost most. A bold name in the predicted column is a hit. A note gives the reason for every race without a prediction or a margin. On a phone each race takes two lines and the last column goes.
+
+Points are worked out from the race files, with sprints and the official rule for ties. For 2026 all 25 drivers and 11 teams match the official table: points, wins and order. A race stopped early pays fewer points and the files do not say so; check the table after one.
 
 ## What home shows through the season
 
-| Stage | Under the gap chart and gap table |
-|---|---|
-| Races 1 to 4 | Pace in that race only, called one race; a link to last season |
-| From race 5 | Predicted and finished, team pace so far, the three races before |
-| Off-season | Predicted and finished, three numbers from the season, the next race |
+Home opens with the finding of the last race. When the predicted winner missed the podium and one part of the race cost them most, the lead says which part and how many seconds. The line under it links to the whole race, and one more line says what the site is.
 
-Full season tables live on the season review page, never on home. Five races is the switch because in 2026 the average miss against the season gap fell from 0.45 s a lap after one race to 0.27 s after five, and only to 0.23 s after ten.
+Then the gap chart and the gap table, with the driver boxes in view. A line marks where the season starts, and the boxes stay behind there, because they do not steer team pace. Below the line, team pace and race wins are on the left and prediction against result is on the right. On a phone, team pace comes first and race wins last:
+
+| Stage | Team pace | Race wins |
+|---|---|---|
+| Race 1 | "Team pace in one race": that race only, with the race from which there is an order and a link to the review of last season | Not shown |
+| Races 2 to 4 | The same, for the last race | Who won the most, and up to three races before |
+| From race 5 | "Team pace after 8 races", with a link to qualifying, top speed and corners | The same, with a link to the review of this season |
+| Off-season | The whole season, until the next one has a finished race | The same |
+
+A team without a number has its reason in the note under the chart: how many measured races it has, or that it was not measured in that race.
+
+Full season tables live on the season review, never on home. Five races is the switch because in 2026 the average miss against the season gap fell from 0.45 s a lap after one race to 0.27 s after five, and only to 0.23 s after ten.
 
 ## Changing charts after launch
 
@@ -201,4 +265,4 @@ WCAG 2.1 AA is the floor: 4.5:1 for text, 3:1 for chart marks.
 
 ## Voice
 
-Plain and short, with a light touch. State the finding, then the number. Say "our favourite", not "the model's modal outcome". Use "they" for a driver when a pronoun is needed. No hype, no betting language.
+Plain and short, with a light touch. State the finding, then the number. Write "prediction", never "our prediction", "we predicted" or any other "we" or "our", and never praise the result: "closer in the second half", not "our predictions got better" (Tomasz, 2026-12-26: "weird and bragging"). A test reads every built page for these words. Use "they" for a driver when a pronoun is needed. No hype, no betting language.

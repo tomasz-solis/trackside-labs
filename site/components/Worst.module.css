@@ -1,0 +1,9 @@
+.worst li {
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--hairline);
+}
+
+.worst h3 {
+  margin-bottom: 4px;
+  font: 700 24px / 1.1 var(--condensed);
+}

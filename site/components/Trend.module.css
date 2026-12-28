@@ -1,0 +1,51 @@
+fieldset > label.toggle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--chalk);
+  font: 700 24px / 1 var(--condensed);
+  cursor: pointer;
+}
+
+.toggle input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--chalk);
+  cursor: pointer;
+}
+
+.versions ol {
+  columns: 2;
+  column-gap: clamp(28px, 5vw, 88px);
+}
+
+.versions li {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--hairline);
+  break-inside: avoid;
+}
+
+.versions b {
+  font: 700 24px / 1 var(--condensed);
+}
+
+.versions em {
+  color: var(--muted);
+  font-style: normal;
+}
+
+@media (max-width: 820px) {
+  fieldset > label.toggle {
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
+
+  .versions ol {
+    columns: 1;
+  }
+}

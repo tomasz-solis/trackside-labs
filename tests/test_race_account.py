@@ -380,7 +380,9 @@ def hourly(monkeypatch, tmp_path):
 
 def _results(folder):
     """Name the files with a result; the others only hold the times of a race."""
-    return [path.name for path in folder.iterdir() if "cars" in json.loads(path.read_bytes())]
+    return [
+        path.name for path in sorted(folder.iterdir()) if "cars" in json.loads(path.read_bytes())
+    ]
 
 
 def test_the_hourly_job_measures_each_finished_race_once(hourly, tmp_path):

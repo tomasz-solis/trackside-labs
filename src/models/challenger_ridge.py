@@ -33,6 +33,8 @@ from src.utils.car_snapshot_history import snapshot_artifact_key
 
 logger = logging.getLogger(__name__)
 
+Rows = list[dict[str, Any]]
+
 TARGET = "main_qualifying"
 FEATURES = (
     "champion_q",
@@ -55,6 +57,9 @@ _VISIBLE_SESSIONS = {
     "SPRINT": ("FP1", "SQ"),
 }
 _LAST_PRE_QUALIFYING = {"normal": "FP3", "sprint": "SQ"}
+# The latest practice first; one that was called off has no order, so the one before it counts.
+# SQ is not here: the champion already blends that result (``sprint_quali_result_blend_weight``).
+_PRACTICE_BEFORE = {"FP1": ("FP1",), "FP2": ("FP2", "FP1"), "FP3": ("FP3", "FP2", "FP1")}
 
 
 def _order(rows: Sequence[dict[str, Any]] | None) -> dict[str, int]:
@@ -280,6 +285,50 @@ def qualifying_ridge(ctx: Any) -> dict[str, list[dict[str, Any]]]:
     }
 
 
+def _practice_order(year: int, race_name: str, checkpoint_session: str) -> list[str]:
+    """Drivers in the order of the last practice the checkpoint may see; empty without one.
+
+    A saved practice forecast is never replaced, and OpenF1 is closed around live sessions.
+    So without its order the fastest laps give it: among drivers with a time the same order
+    in 43 of 53 practices of 2026, all 8 of rounds 1 to 4 included (MODEL_LEDGER 2026-12-26).
+    """
+    from src.data import openf1, openf1_session
+
+    for session in _PRACTICE_BEFORE.get(checkpoint_session, ()):
+        try:
+            rows = openf1.fetch_session_results(year, race_name, session)
+            return [str(row["driver"]) for row in rows]
+        except openf1.OpenF1Unavailable as exc:
+            logger.warning("No OpenF1 order for %s %s %s: %s", year, race_name, session, exc)
+        try:
+            laps = openf1_session.get_session(year, race_name, session).laps
+            best = laps.groupby("Driver")["LapTime"].min().sort_values(kind="stable")
+        except Exception as exc:  # noqa: BLE001 - the practice before, or the champion, serves
+            logger.warning("No laps for %s %s %s: %s", year, race_name, session, exc)
+            continue
+        if best.notna().any():
+            return [str(driver) for driver in best.index]  # no time set: last, as in OpenF1
+    return []
+
+
+def _practice_mix(grid: Sequence[dict[str, Any]], practice: Sequence[str], share: float) -> Rows:
+    """The champion's grid pulled toward the practice order by ``share``.
+
+    A driver without a practice place keeps the champion's; a tie goes to the driver the
+    champion had ahead.
+    """
+    champion = {str(row["driver"]): int(row["position"]) for row in grid}
+    place = {
+        driver: number
+        for number, driver in enumerate((d for d in practice if d in champion), start=1)
+    }
+    ranked = sorted(
+        champion,
+        key=lambda d: ((1 - share) * champion[d] + share * place.get(d, champion[d]), champion[d]),
+    )
+    return [{"driver": driver, "position": number} for number, driver in enumerate(ranked, 1)]
+
+
 def ridge_qualifying_section(
     section: dict[str, Any],
     *,
@@ -295,8 +344,11 @@ def ridge_qualifying_section(
     moved by the same number of places, because the race samples its starting grid
     around them. ``champion_position`` keeps the champion's slot, which the ridge reads
     as a feature at later events. The section comes back unchanged when
-    ``baseline_predictor.qualifying.ridge_order`` is off, before ``MIN_TRAINING_EVENTS``
-    earlier events, or when the ridge fails.
+    ``baseline_predictor.qualifying.ridge_order`` is off or when the ridge fails.
+
+    Before ``MIN_TRAINING_EVENTS`` earlier events there is no ridge. Then
+    ``baseline_predictor.qualifying.practice_order_share`` mixes in the order of the last
+    practice, in the same way; at 0, or without a practice, the section is unchanged.
     """
     from src.models.challengers import ChallengerContext
     from src.utils import config_loader
@@ -319,8 +371,16 @@ def ridge_qualifying_section(
     except Exception as exc:  # noqa: BLE001 - the champion order serves when the ridge fails
         logger.warning("Ridge qualifying order failed for %s %s: %s", year, race_name, exc)
         return section
+    source = "qualifying_ridge"
     if not ranked:
-        return section
+        share = float(cfg.get("baseline_predictor.qualifying.practice_order_share", 0.0))
+        practice = (
+            _practice_order(ctx.year, ctx.race_name, ctx.checkpoint_session) if share > 0 else []
+        )
+        if not practice:
+            return section
+        ranked = _practice_mix(grid, practice, share)
+        source = "practice_mix"
 
     champion = {str(row["driver"]): row for row in grid}
     field_size = len(grid)
@@ -334,4 +394,4 @@ def ridge_qualifying_section(
         row["champion_position"] = int(row["position"])
         row["position"] = int(ranked_row["position"])
         served.append(row)
-    return {**section, "grid": served, "qualifying_order_source": "qualifying_ridge"}
+    return {**section, "grid": served, "qualifying_order_source": source}

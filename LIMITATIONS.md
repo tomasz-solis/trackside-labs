@@ -86,7 +86,7 @@ Fix: fit a practice term on the model's own residuals. The version fitted on raw
 
 ## 12. The qualifying order rests on a ridge fitted on few races
 
-Since 3.8 a ridge stacked on the model's own forecast, recent form, teammate gap and practice pace sets the predicted qualifying order, and the race starts from it. On the leak-free replay it cut qualifying MAE by 0.13 to 0.15 places and raised correlation on both seeds (ledger 2026-11-11). It refits before each race on earlier races of the season only, so the first 4 weekends keep the model's own order. Since 3.10 it is fitted only on features the checkpoint sees: at PRE it leaves practice pace out (ledger 2026-11-28).
+Since 3.8 a ridge stacked on the model's own forecast, recent form, teammate gap and practice pace sets the predicted qualifying order, and the race starts from it. On the leak-free replay it cut qualifying MAE by 0.13 to 0.15 places and raised correlation on both seeds (ledger 2026-11-11). It refits before each race on earlier races of the season only, so the first 4 weekends keep the model's own order; since 3.11 the order of the last practice counts for half of it from FP1 on, a choice resting on four 2026 weekends, mostly Australia (ledger 2026-12-26). Since 3.10 it is fitted only on features the checkpoint sees: at PRE it leaves practice pace out (ledger 2026-11-28).
 
 The two seeds are close to one draw for a ridge, so the replay gain is close to one measurement.
 
@@ -98,6 +98,6 @@ On average the race odds are right: on the replay of 3.9, win chances average 4.
 
 Cause: the grid anchor averages each simulation draw with a grid draw. The two are close to independent, so each driver's spread halves, from about 4.7 places to 2.5 (ledger 2026-11-16).
 
-Tested 2026-11-18: arm `C39_spread` moves every draw by the same amount instead (`grid_anchor_keeps_spread`). Podium and win Brier fell on both seeds, the order held and p5 to p95 coverage rose from 84% to 93%, but the Brier gain stayed inside the noise of 17 weekends. The switch stays off and the captions warn.
+Tested 2026-11-18: arm `C39_spread` moves every draw by the same amount instead (`grid_anchor_keeps_spread`). Podium Brier got better on both seeds, the order held and p5 to p95 coverage rose from 84% to 93% (scores corrected 2026-12-27). The arm ran on newer code than its baseline, so it needs a clean rerun first. The switch stays off and the captions warn.
 
 Fix: score the spread-keeping odds beside the served ones on live races, and decide once a season of them resolves.

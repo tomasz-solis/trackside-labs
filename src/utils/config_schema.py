@@ -51,7 +51,7 @@ class RegulationEra(StrictConfigModel):
 class ModelConfig(StrictConfigModel):
     """Model release metadata shared across generated artifacts."""
 
-    version: str = Field(default="3.10", min_length=1)
+    version: str = Field(default="3.11", min_length=1)
     # The seconds gap between a fast car and a slow one is a property of the
     # regulations. Fitting a seconds mapping across a regulation boundary averages
     # two different fields and describes neither, so calibration is scoped to an era
@@ -435,6 +435,8 @@ class BaselineQualifyingConfig(StrictConfigModel):
     ridge_order: bool = Field(default=False)
     # Fit the ridge without features no driver has at the checkpoint (practice at PRE).
     ridge_drop_unseen_features: bool = Field(default=False)
+    # Share of the last practice order in main qualifying while the ridge lacks races.
+    practice_order_share: float = Field(default=0.0, ge=0.0, le=1.0)
     # Qualifying team seconds from a slope fitted on earlier races' measured gaps.
     team_seconds_slope_from_gaps: bool = Field(default=False)
     practice_data_team_weight_multiplier: float = Field(default=0.94, ge=0.0)

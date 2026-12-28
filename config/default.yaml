@@ -37,7 +37,7 @@ grid:
     #   LAW: TSU
 
 model:
-  version: "3.10"
+  version: "3.11"
   # Regulation eras for seconds calibration. The gap between a fast car and a slow
   # one is set by the regulations, so team_strength_seconds_mapping is fitted within
   # one era and never across a boundary: pooling 2022-2025 with 2026 produced a slope
@@ -341,6 +341,10 @@ baseline_predictor:
     # driver at PRE, so PRE is fitted without it instead of beside a median stand-in.
     # 3.10: adopted on correctness, arm `C39_ridge_seen` (MODEL_LEDGER 2026-11-28).
     ridge_drop_unseen_features: true
+    # Share of the last practice order (FP1 to FP3) in main qualifying before the ridge has
+    # its 4 races. 0 is off. 3.11: on by decision, arm `C41_practice_start` is a
+    # `candidate` (MODEL_LEDGER 2026-12-26).
+    practice_order_share: 0.5
     # Qualifying team seconds from a slope fitted on earlier races' measured qualifying
     # gaps against the strength served for each, instead of the matched-lap mapping
     # (2.73 s/unit, about 37% flat). Needs 3 earlier races. Off: arm `C40_quali_slope`
@@ -583,7 +587,7 @@ baseline_predictor:
     finish_order_sort: median_rank
     # Move every simulation draw toward the grid by the same amount instead of averaging
     # each draw with a grid draw, which halves the spread and makes race odds too sharp.
-    # Off: arm C39_spread leaned better on every odds score but was `noise` (ledger 2026-11-18).
+    # Off: arm C39_spread made podium odds better, but needs a clean rerun (ledger 2026-12-27).
     grid_anchor_keeps_spread: false
     # Read the gap to the car ahead from the start-of-lap snapshot. Off read live
     # times, where the car ahead had already run this lap, so every gap clamped to 0.

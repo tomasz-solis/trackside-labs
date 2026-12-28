@@ -117,6 +117,7 @@ Older floors (2026-09-12, 13 rounds; 2026-09-21, 14 rounds) were measured on a r
 | 2026-11-01 | Model 3.7: from round 5 the Grand Prix grid anchor weight is fitted on earlier races (`grid_anchor.learned: true`). | Race corr -0.0012 / +0.0034, both `unresolvable`; adopted under the removal rule. See the 2026-11-01 entries | `e47f213c` |
 | 2026-11-11 | Model 3.8: the `qualifying_ridge` order serves predicted main qualifying, and the race starts from it. | Qualifying corr +0.0111 / +0.0092, MAE -0.151 / -0.133, `better` on both seeds; race `noise`. See the 2026-11-11 entry | `4e59af23` |
 | 2026-11-28 | Model 3.10: the qualifying ridge is fitted only on features the checkpoint sees (`ridge_drop_unseen_features: true`). | PRE qualifying corr -0.0015 / +0.0004, PRE Grand Prix corr +0.0064 / +0.0007, all `unresolvable`; adopted on correctness. See the 2026-11-28 entry | `fc882f3c` |
+| 2026-12-26 | Model 3.11: before the ridge has its 4 races, main qualifying at FP1 to FP3 is half the champion's order and half the last practice order (`practice_order_share` 0.5). | Adopted by decision on a `candidate`: qualifying MAE 3.52 to 3.05 and 3.64 to 3.08, race MAE 4.65 to 4.19 and 4.72 to 4.23, race order confidence `worse`; 8 checkpoints, mostly Australia. See the 2026-12-26 entry | not committed |
 
 Residual after that, same measurement: SAI -5.67, LAW +6.44, BOR +4.44, ALO -4.11, VER -4.11. Team-strength errors (Williams over-rated, RB under-rated), which the centring fix does not touch.
 
@@ -2281,6 +2282,8 @@ Reported, not decisive: sprint odds, order confidence Brier, coverage of p5 to p
 
 ## 2026-11-18: arm `C39_spread` verdict: `noise`, the switch stays off (plan row OC)
 
+The Brier rows and the `noise` verdict are corrected on 2026-12-27.
+
 Roots `C39_spread_s42` / `_s43` against `C38_floor_off`, rule of 2026-11-16. Intervals are the weekend bootstrap.
 
 | Check | Seed 42 | Seed 43 |
@@ -2879,6 +2882,117 @@ New against old: -0.026, 95% interval by weekend -0.103 to +0.031, better on 7 o
 
 Verdict: the measurement is a correctness fix and stays. Its effect on served forecasts is `open` until a replay pair. A second arm should drop the three corner classes from `track_trait_features`. Both are due before 2027 round 5, the first race that uses the traits.
 
+## 2026-12-26: the last practice order beats our served qualifying forecasts (measurement, no arm)
+
+Found while explaining our worst qualifyings on the public site. The guess is the order of the last session before qualifying: FP3 by best lap, or sprint qualifying. Ours is the last served forecast saved before qualifying, from whichever model ran then. 21 races of 2026; Australia and Japan have no original forecast left. Places off, mean over drivers:
+
+| Races | Ours | Last practice | Ours minus practice |
+|---|---|---|---|
+| All 21 | 2.80 | 2.10 | 0.70, 95% interval 0.27 to 1.13; practice closer in 16 |
+| First 10 | 3.08 | 1.62 | 1.46 |
+| Last 11 | 2.54 | 2.53 | 0.01 |
+
+Averaging the two orders half and half, on the 18 races whose forecast was made after that practice: 2.75 to 2.24, better by 0.51 (0.28 to 0.73) and in 15 races. On the 9 of them from round 13 on, which model 3.0 made: 2.43 to 2.29, better by 0.14 (-0.01 to 0.29) and in 6. The half share was picked by eye; a share of 0.25 to 0.75 gives 2.29 to 2.37 on those 9.
+
+Limits: served forecasts, not a replay, so the first half mixes old models and bugs since fixed. The next entry shows that this explains nearly all of the gap. Verdict for model 3.10: `noise`, except in rounds 1 to 4.
+
+## 2026-12-26: the last practice order at the start of a season; arm `C41_practice_start` with its rule fixed before race results
+
+**Sizing on model 3.10.** The served ridge was refitted offline on every saved forecast of `C40_base_s42` / `_s43`. It gives the served order exactly at 64 of 64 checkpoints on both seeds, so main qualifying can be scored without a replay. The practice order comes from OpenF1, always the last session the checkpoint may see. Negative is better, 95% intervals by weekend, seed 42 / 43.
+
+| Rounds 5 to 21 | Checkpoints | Half share, MAE | Half share, correlation |
+|---|---|---|---|
+| FP3 or SQ | 17 | -0.091 [-0.203, +0.027] / -0.075 [-0.182, +0.032] | +0.0052 / +0.0047, both span 0 |
+| FP1 | 16 | +0.102 / +0.131 | -0.0154 / -0.0150, both `worse` |
+| FP2 | 13 | +0.210 / +0.221 | -0.0270 / -0.0287, both `worse` |
+
+At FP3 or SQ the practice order alone is level with 3.10 (+0.043 on both seeds). Shares of 0.25 and 0.75, the practice place as an eighth ridge feature, and that place instead of the two practice features do not resolve on both seeds at FP3 or SQ, and all but the 0.25 share are worse at FP1 and FP2. From round 5 the ridge already uses practice.
+
+**Rounds 1 to 4.** The ridge needs 4 earlier events, so the champion serves alone, with a practice weight of 0.25 at team level. The half share there, seed 42 / 43:
+
+| Weekend | Checkpoint | Champion MAE | Half share MAE |
+|---|---|---|---|
+| Australia | FP1 | 4.91 / 4.91 | 4.00 / 4.00 |
+| Australia | FP2 | 4.64 / 4.64 | 3.55 / 3.45 |
+| Australia | FP3 | 4.64 / 4.82 | 3.45 / 3.55 |
+| China | FP1 | 3.18 / 3.36 | 2.64 / 2.64 |
+| Japan | FP1 | 2.64 / 2.82 | 2.55 / 2.64 |
+| Japan | FP2 | 2.45 / 2.55 | 3.00 / 3.09 |
+| Japan | FP3 | 2.64 / 2.82 | 2.09 / 2.09 |
+| Miami | FP1 | 3.09 / 3.18 | 3.09 / 3.18 |
+
+Australia, the first race of a new rule set, gives 3.2 of the 3.8 places gained over the eight checkpoints on seed 42. Japan FP2 is worse and Miami is level. 2027 keeps the rules, so the same mix was checked on rounds 1 to 4 of 2024 and 2025. The stand-in for our forecast is last season's team order (mean of the last five qualifyings), which is weaker than the champion because it sees no practice:
+
+| Practice | n | Last season's order | Half share | Practice alone |
+|---|---|---|---|---|
+| FP1 | 8 | 3.72 | 3.19 | 3.55 |
+| FP2 | 7 | 3.74 | 3.32 | 4.03 |
+| FP3 | 7 | 3.74 | 2.58 | 2.27 |
+
+The half share is better in 19 of 22 and worse in 2. The order rebuilt from our stored practice snapshots does less well than the official one (3.03 against 2.86 on the early checkpoints of seed 42, SQ included), so the switch reads OpenF1.
+
+**Switch.** `baseline_predictor.qualifying.practice_order_share` (built off, 0). Before the ridge has its 4 events, the served grid is re-ranked on `(1 - share) * champion place + share * practice place` at FP1, FP2 and FP3. The interval moves with the driver and `champion_position` keeps the champion's slot, as with the ridge, so the ridge trains on the same rows. SQ is left out because the champion already blends that result. PRE has no practice. An OpenF1 outage keeps the champion's order (changed at adoption, below).
+
+**Arm.** `C41_practice_start_s42` / `_s43`, share 0.5, one line different from the default (`data/historical_replay_arms/configs/C41_practice_start.yaml`), `--through-round 4`. The share was fixed at 0.5 in the entry above, before this sizing. Baseline and seed floor: `C40_base_s42` / `_s43`.
+
+Rule, fixed before any race result:
+
+1. Health: 4 of 4 weekends learned and 0 forecasts off the clock, on both roots.
+2. Isolation, same seed: main qualifying identical to `C40_base` at PRE and SQ, `champion_position` equal to the baseline order everywhere, and the mix served at all 8 practice checkpoints.
+3. Race gate, at FP1 to FP3: reject when Grand Prix correlation is lower on both seeds, or misses of 10+ go up on both seeds.
+4. Otherwise the arm is a candidate, not adopted. Four weekends cannot pass the usual gate of `better` past the seed floor, so turning it on for 2027 is Tomasz's decision, on this entry and the 2024 and 2025 check.
+5. Step 1 or 2 fails: no verdict; fix the cause and rerun.
+
+Smoke run after the rule, round 1 only, seed 42 (404 s): PRE and Q identical to the baseline, the champion's slots identical at every checkpoint, the mix served at FP1, FP2 and FP3 with the sized errors. It is one weekend and gives no verdict.
+
+**Result, 2026-12-26: `candidate`.** Not rejected, not adopted. Seeds 42 / 43, eight practice checkpoints in rounds 1 to 4:
+
+| Step | Seed 42 | Seed 43 |
+|---|---|---|
+| 1. Health | 4 of 4 learned, 0 off the clock | the same |
+| 2. Isolation | PRE, SQ, sprint race and champion slots identical; mix served at 8 of 8 | the same |
+| Qualifying MAE | 3.52 to 3.05 (CI -0.95 to -0.02), 6 better, 1 worse, 1 tied | 3.64 to 3.08 (CI -1.02 to -0.09), 6 / 1 / 1 |
+| Qualifying correlation | +0.0702 (CI -0.0003 to +0.1459), `noise` | +0.0771 (CI +0.0059 to +0.1502), `better` |
+| 3. Race correlation | +0.0350 (CI -0.0113 to +0.0805), 6 better, 2 worse | +0.0508 (CI -0.0059 to +0.1076), 7 / 1 |
+| Race MAE | 4.65 to 4.19 (CI -0.93 to -0.05) | 4.72 to 4.23 (CI -1.02 to +0.05) |
+| 3. Misses of 10+ | 42 to 41 | 47 to 42 |
+| Race order confidence, Brier | +0.0179, `worse` | +0.0300, `worse` |
+
+- Qualifying errors equal the sizing at all 16 checkpoints.
+- Australia gives 3.2 of 3.8 and 3.4 of 4.5 qualifying places gained, and 3.1 of 3.6 and 3.3 of 3.9 race places. Over the other five checkpoints the gain is 0.13 / 0.22 in qualifying and 0.11 / 0.13 in the race. Japan FP2 is worse in both.
+- The served order is closer, but its stated confidence fits it less well. Look at that before showing confidence in rounds 1 to 4.
+- The 2027 opener is a sprint weekend, so there the mix acts after FP1 only.
+
+**Decision, 2026-12-26: on, as model 3.11** (Tomasz, rule 4). `practice_order_share` 0.5. Rollback: 0.0.
+
+One gap closed with it. A saved practice forecast is never replaced, OpenF1 answers nobody around a live session, and FastF1 can have the laps by then. The mix would have been missing for that checkpoint for good. Now the fastest laps give the order when OpenF1 does not: among drivers with a time, the same order in 43 of 53 cached 2026 practices, all 8 of rounds 1 to 4 included. Drivers in the session without a time come last, as in OpenF1. One without any lap keeps the champion's place.
+
+Check of the shipped config on all 78 predicted qualifying orders of `C40_base`, per seed:
+
+| OpenF1 | Same as the arm at the 8 practice checkpoints | Same as the baseline elsewhere |
+|---|---|---|
+| Answers | 8 of 8, both seeds | 70 of 70, both seeds |
+| Closed | 6 of 8, both seeds: Australia FP1 (Alonso set no lap) and FP3 (last two places swapped) | 70 of 70, both seeds |
+
+`check_served_forecasts.py` accepts `practice_mix`; PRE and SQ of rounds 1 to 4 still fail it by design. The rollback trigger is in the 2026-12-28 entry.
+
+## 2026-12-27: correction, arm `C39_spread` was scored on 17 of 79 forecasts
+
+The Brier rows of the 2026-11-18 entry are wrong. The scoring script named each forecast by `checkpoint_session`, which saved forecasts do not have (they say `session_name`). Every weekend kept only its last file, so 17 Grand Prix forecasts were compared instead of 79. The old script still returns the old numbers; with the key fixed, on the same roots:
+
+| Grand Prix, 79 forecasts, 17 weekends | Seed 42 | Seed 43 | Seed floor |
+|---|---|---|---|
+| Podium Brier | 0.0900 to 0.0854, -0.0046 [-0.0080, -0.0013] | 0.0918 to 0.0858, -0.0060 [-0.0088, -0.0032] | +0.0018 [-0.0004, +0.0040] |
+| Win Brier | -0.0028 [-0.0068, +0.0010] | -0.0033 [-0.0071, +0.0004] | +0.0000 [-0.0009, +0.0009] |
+| Order confidence Brier | -0.0135 [-0.0327, +0.0040] | -0.0141 [-0.0315, +0.0017] | +0.0027 [-0.0019, +0.0074] |
+
+The other rows of that entry (correlation, misses, coverage, the shown against happened shares) read all 79 and stand.
+
+- Step 3 of the 2026-11-16 rule passes: podium Brier is `better` on both seeds and past 0.0020, win Brier is not `worse`, the order holds.
+- Step 2 still fails: qualifying moved, because the arm ran on newer code than its baseline. By step 5 the arm stays rejected and the switch stays off.
+
+Verdict: `better` on podium odds, not adopted. Next: the pair again on one commit, same rule.
+
 ## 2026-12-27: fix, the start line of Madrid counted as a corner
 
 Without a corner map, corners are found where the reference lap slows. The rule asked for a dip of 20 km/h but not for slowing first, so the start of the lap, 248 km/h and rising, passed as a fast corner. It is now a corner only if the car is faster on both sides of it.
@@ -2888,6 +3002,21 @@ Without a corner map, corners are found where the reference lap slows. The rule 
 - Sakhir (round 16), the other track without a map, keeps its 7 corners. Tracks with a map do not use this rule.
 
 Local files only. The forecast reads these values, and no replay was run for this one race.
+
+## 2026-12-28: rollback trigger for the 3.11 push, fixed before the deploy
+
+Not a model change. The push replaces `4ff1c409` (3.10) with 3.11 on the web and the cron. The mix acts only at FP1 to FP3 of rounds 1 to 4 and the 2026 season is over, so the first forecast it can change is Bahrain FP1 2027. That is a sprint weekend, so FP1 is its only checkpoint there.
+
+| When | What must hold |
+|---|---|
+| After the deploy | Both Render services are live on the new commit and the web app answers |
+| Next cron run | It ends `successful` |
+| After Bahrain FP1 2027 | `scripts/check_served_forecasts.py --race "Bahrain Grand Prix" --model-version 3.11 --env-file .env.local` reports nothing for FP1, and FP1 is served by `practice_mix` |
+| PRE and SQ of rounds 1 to 4 | The only failure is `qualifying grid not served by the ridge`, which is by design there |
+
+A failure before the Thursday of a race weekend: set `practice_order_share` to 0.0, or roll both services back to `4ff1c409`, then find the cause. From Thursday on it is reported to Tomasz: nothing deploys mid-weekend unless he decides. The switch stores no state, so a rollback loses none.
+
+No accuracy threshold. One weekend cannot tell 3.11 from 3.10: over 8 replay checkpoints Japan FP2 was worse and Miami was level.
 
 ## Adding an entry
 

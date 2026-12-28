@@ -80,6 +80,12 @@ def test_each_rollback_condition_fails():
         assert any(expected in p for p in problems), (expected, problems)
 
 
+def test_the_practice_mix_of_the_first_rounds_passes():
+    state = _payload()
+    state["prediction_results"]["qualifying"]["qualifying_order_source"] = "practice_mix"
+    assert _load_module().payload_problems(state, "3.9") == []
+
+
 def test_actual_qualifying_needs_no_ridge():
     state = _payload()
     qualifying = state["prediction_results"]["qualifying"]

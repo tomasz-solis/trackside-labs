@@ -29,6 +29,7 @@ One model makes both the qualifying and the race forecast.
 - Since 3.8, a ridge model refitted on earlier races sets the qualifying order, and the race starts from it.
 - Since 3.9, the race forecast no longer re-ranks drivers who move too little from the grid: on the replay that rule made forecasts worse.
 - Since 3.10, the qualifying ridge model is fitted only on what each forecast can see. Before practice it leaves practice pace out instead of filling it with a stand-in.
+- Since 3.11, in the first 4 races of a season, before that ridge model can run, the order of the last practice counts for half of the qualifying order.
 - It skips replays, duplicate runs and missing or partial results.
 
 **5. Model changes**
@@ -46,7 +47,7 @@ One model makes both the qualifying and the race forecast.
 QUALIFYING_HYPERPARAMETERS_MARKDOWN = """
 **Qualifying:**
 - Team 60%, driver 40% to start
-- Served order: the ridge model, once 4 earlier races are in
+- Served order: the ridge model, once 4 earlier races are in. Until then, half this forecast and half the last practice order
 - Practice pace when available, testing runs otherwise
 - With no session data, weights rebalance and teammate and experience limits apply
 - Learned band width applies once there is history

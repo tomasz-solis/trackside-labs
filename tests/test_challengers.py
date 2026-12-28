@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 
 from src.models import challengers
@@ -477,6 +479,108 @@ def test_served_order_stays_the_champion_when_the_ridge_fails(monkeypatch):
     section = {"grid": _served_grid()}
 
     assert _serve(section, history, predictor) is section
+
+
+def _practice(monkeypatch, orders: dict[str, list[str] | Exception]) -> list[str]:
+    """Serve practice orders by session and record which ones were asked for."""
+    from src.data import openf1
+
+    asked: list[str] = []
+
+    def fetch(year, race_name, session_name):
+        asked.append(session_name)
+        order = orders[session_name]
+        if isinstance(order, Exception):
+            raise order
+        return _rows(*order)
+
+    monkeypatch.setattr(openf1, "fetch_session_results", fetch)
+    return asked
+
+
+def _mix_config(share: float = 0.5) -> dict:
+    return {
+        "baseline_predictor.qualifying.ridge_order": True,
+        "baseline_predictor.qualifying.practice_order_share": share,
+    }
+
+
+def test_practice_order_is_mixed_in_before_the_ridge_has_its_races(monkeypatch):
+    """HAM was first in practice and fifth in the forecast: (5 + 1) / 2 = 3, a tie the champion breaks."""
+    _, history, predictor = _ridge_order_setup(monkeypatch, events=3)
+    predictor.config = _mix_config()
+    asked = _practice(monkeypatch, {"FP1": ["HAM", "VER", "NOR", "XXX", "LEC", "PIA"]})
+    grid = _served_grid()
+
+    served = _serve({"grid": grid}, history, predictor)
+
+    assert asked == ["FP1"]
+    assert served["qualifying_order_source"] == "practice_mix"
+    # Scores: VER 1.5, NOR 2.5, HAM 3, LEC 3.5, PIA 4.5, RUS 6 (no practice place, keeps the slot).
+    assert [row["driver"] for row in served["grid"]] == ["VER", "NOR", "HAM", "LEC", "PIA", "RUS"]
+    hamilton = served["grid"][2]
+    assert (hamilton["position"], hamilton["champion_position"]) == (3, 5)
+    assert (hamilton["median_position"], hamilton["p5"], hamilton["p95"]) == (3.0, 3, 4)
+
+
+@pytest.mark.parametrize(
+    "events, share, checkpoint",
+    [(3, 0.0, "FP1"), (3, 0.5, "PRE"), (3, 0.5, "SQ"), (5, 0.5, "FP1")],
+)
+def test_practice_is_not_read_when_off_unseen_or_once_the_ridge_serves(
+    monkeypatch, events, share, checkpoint
+):
+    from src.models.challenger_ridge import ridge_qualifying_section
+
+    _, history, predictor = _ridge_order_setup(monkeypatch, events=events)
+    predictor.config = _mix_config(share)
+    asked = _practice(monkeypatch, {})
+    section = {"grid": _served_grid()}
+
+    served = ridge_qualifying_section(
+        section,
+        predictor=predictor,
+        historical_predictions=history,
+        year=2026,
+        race_name="Monaco Grand Prix",
+        checkpoint_session=checkpoint,
+    )
+
+    assert asked == []
+    assert served.get("qualifying_order_source") == ("qualifying_ridge" if events == 5 else None)
+
+
+def test_a_practice_without_an_openf1_order_uses_fastest_laps_then_the_one_before(monkeypatch):
+    from src.data import openf1, openf1_session
+    from src.models.challenger_ridge import _practice_order
+
+    laps: dict[str, pd.DataFrame] = {}
+
+    def session_laps(year, race_name, session_name):
+        if session_name not in laps:
+            raise openf1.OpenF1Unavailable("no laps")
+        return SimpleNamespace(laps=laps[session_name])
+
+    monkeypatch.setattr(openf1_session, "get_session", session_laps)
+
+    asked = _practice(
+        monkeypatch, {"FP3": openf1.OpenF1Unavailable("called off"), "FP2": ["NOR", "VER"]}
+    )
+    assert _practice_order(2026, "Monaco Grand Prix", "FP3") == ["NOR", "VER"]
+    assert asked == ["FP3", "FP2"]
+
+    closed = openf1.OpenF1LiveSession("live session")
+    asked = _practice(monkeypatch, {"FP3": closed, "FP2": closed, "FP1": closed})
+    assert _practice_order(2026, "Monaco Grand Prix", "FP3") == []
+    assert asked == ["FP3", "FP2", "FP1"]
+
+    laps["FP3"] = pd.DataFrame(
+        {
+            "Driver": ["VER", "NOR", "VER", "LEC"],
+            "LapTime": pd.to_timedelta([91.0, 90.5, 90.1, None], unit="s"),
+        }
+    )
+    assert _practice_order(2026, "Monaco Grand Prix", "FP3") == ["VER", "NOR", "LEC"]
 
 
 def test_ridge_reads_the_champion_slot_of_a_served_forecast():

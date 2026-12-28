@@ -11,7 +11,8 @@ on any problem:
   the field
 - a win or podium chance is outside 0 to 100, below the driver's win chance, or the
   chances do not sum to 100 and 300 within whole-percent rounding (0.5 per driver)
-- a forecast qualifying grid was not served by the ridge with ``champion_position``
+- a forecast qualifying grid was not served by the ridge, or by the practice mix that stands
+  in for it in rounds 1 to 4, with ``champion_position``
 - a payload has no starting grid or qualifying grid, PRE is not served, or a served
   checkpoint lacks one of the configured weather scenarios
 
@@ -90,10 +91,11 @@ def payload_problems(state: dict[str, Any], model_version: str) -> list[str]:
         if abs(sum(podium) - 300) > slack:
             problems.append(f"podium chances sum to {sum(podium):g}, not 300")
 
-    # shortcut: the ridge needs 4 earlier events, so rounds 1 to 4 of a season fail here by design.
+    # shortcut: the ridge needs 4 earlier events and the mix a practice, so PRE and SQ of rounds
+    # 1 to 4 fail here by design.
     grid = qualifying.get("grid") or []
     if grid and not qualifying.get("result_mode"):
-        if qualifying.get("qualifying_order_source") != "qualifying_ridge":
+        if qualifying.get("qualifying_order_source") not in ("qualifying_ridge", "practice_mix"):
             problems.append("qualifying grid not served by the ridge")
         elif any("champion_position" not in row for row in grid):
             problems.append("ridge grid rows lack champion_position")

@@ -1,15 +1,18 @@
-import { signed, signedPace } from "../lib/chart.ts";
 import type { SeasonPage, TeamPace } from "../lib/schema.ts";
+import { RaceName } from "./RaceName.tsx";
 import styles from "./TeamRaces.module.css";
 
-/** The numbers behind every chart on a team page. */
+/** The numbers behind every chart of a car. */
 export function TeamRaces({ season, team }: { season: SeasonPage; team: TeamPace }) {
-  const pair = team.pairs[0];
-  const name = (driver: string) => season.names[driver] ?? driver;
-  const cell = (values: Record<string, number> | undefined, round: number, write: (value: number) => string) => {
-    const value = values?.[String(round)];
-    return <td>{value === undefined ? "–" : write(value)}</td>;
-  };
+  const { slow, medium, fast } = team.corners;
+  const columns = [
+    [team.qualifying, 2],
+    [team.by_round, 2],
+    [team.top_speed, 1],
+    [slow.by_round, 1],
+    [medium.by_round, 1],
+    [fast.by_round, 1],
+  ] as const;
 
   return (
     <>
@@ -20,26 +23,23 @@ export function TeamRaces({ season, team }: { season: SeasonPage; team: TeamPace
               Race
             </th>
             <th scope="colgroup" colSpan={2}>
-              To the fastest
+              Pace
             </th>
-            {pair && (
-              <th scope="colgroup" colSpan={2}>
-                {name(pair.first)} to {name(pair.second)}
-              </th>
-            )}
             <th scope="col" rowSpan={2}>
               Top speed
             </th>
+            <th scope="colgroup" colSpan={3}>
+              Corners
+            </th>
           </tr>
           <tr>
-            {(pair ? [0, 1] : [0]).flatMap((group) => [
-              <th key={`q${group}`} scope="col">
-                <abbr title="Qualifying">Quali</abbr>
-              </th>,
-              <th key={`r${group}`} scope="col">
-                Race
-              </th>,
-            ])}
+            <th scope="col">
+              <abbr title="Qualifying">Quali</abbr>
+            </th>
+            <th scope="col">Race</th>
+            <th scope="col">Slow</th>
+            <th scope="col">Medium</th>
+            <th scope="col">Fast</th>
           </tr>
         </thead>
         <tbody>
@@ -47,19 +47,20 @@ export function TeamRaces({ season, team }: { season: SeasonPage; team: TeamPace
             .filter((race) => race.winner !== null)
             .map((race) => (
               <tr key={race.slug}>
-                <th scope="row">{race.place}</th>
-                {cell(team.qualifying, race.round, (value) => value.toFixed(2))}
-                {cell(team.by_round, race.round, (value) => value.toFixed(2))}
-                {pair && cell(pair.qualifying, race.round, signedPace)}
-                {pair && cell(pair.race, race.round, signedPace)}
-                {cell(team.top_speed, race.round, signed)}
+                <th scope="row">
+                  <RaceName race={race} />
+                </th>
+                {columns.map(([values, digits], index) => {
+                  const value = values[String(race.round)];
+                  return <td key={index}>{value === undefined ? "–" : value.toFixed(digits)}</td>;
+                })}
               </tr>
             ))}
         </tbody>
       </table>
       <p className="note">
-        Seconds, for the race seconds a lap. {pair && `Minus: ${name(pair.first)} was faster. `}Top speed in km/h
-        against the middle car. A dash means there was nothing fair to compare.
+        How much slower than the fastest team: seconds in qualifying, seconds a lap in the race, km/h of top speed and
+        percent in corners. A dash means there was nothing fair to compare.
       </p>
     </>
   );

@@ -1,0 +1,27 @@
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(18px, 2.4vw, 36px);
+  padding: 0 var(--page);
+  border-block: 1px solid var(--hairline);
+}
+
+.views a {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  border-block: 4px solid transparent;
+  color: var(--muted);
+  font: 700 24px / 1 var(--condensed);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.views a:hover {
+  color: var(--chalk);
+}
+
+.views [aria-current] {
+  border-bottom-color: var(--chalk);
+  color: var(--chalk);
+}

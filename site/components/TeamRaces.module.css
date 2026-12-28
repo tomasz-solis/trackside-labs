@@ -39,3 +39,16 @@
 .table abbr {
   text-decoration: none;
 }
+
+/* Seven columns still fit a phone. */
+@media (max-width: 480px) {
+  .table {
+    font-size: 16px;
+  }
+
+  .table td,
+  .table th,
+  .table thead tr + tr th:first-child {
+    padding-left: 5px;
+  }
+}

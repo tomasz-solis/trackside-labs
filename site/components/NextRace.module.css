@@ -1,0 +1,21 @@
+/* One line over the whole width, above the finding of the last race. */
+.bar {
+  display: block;
+  padding: 14px var(--page);
+  border-bottom: 1px solid var(--hairline);
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.bar:hover {
+  background: var(--band);
+}
+
+.bar span {
+  margin-right: 10px;
+  color: var(--muted);
+}
+
+.bar strong {
+  font: 700 24px / 1 var(--condensed);
+}

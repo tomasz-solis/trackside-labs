@@ -1012,6 +1012,8 @@ Why the sizing and the replay disagree: the sizing explains 11% of track-specifi
 
 **Qualifying version, same day.** Target: each team's best qualifying lap minus the fastest team's, per race (now stored as `quali_gaps` in the traits artifact). Walk-forward sizing on races 5 to 15: all six features R2 0.060 (null 95th 0.028, p 0.005), predicted sd 0.071 s/lap; top speed 0.041 (p < 0.005); corner classes 0.032 (p 0.005), which matter here unlike the race; braking and deg about 0. Built as `baseline_predictor.qualifying.track_trait_adjustment` (off), adding the per-team seconds to `team_strength_seconds_delta` before the qualifying score projection. **Replay: `adopted` as model 3.2.** Against `Z_base_31_s42`: qualifying corr +0.0048 [+0.0013, +0.0084] (21 better / 10 worse / 20 tied), MAE -0.0581 [-0.0985, -0.0213], both `better`. Against `Z_base_31_s43`: corr +0.0035 [+0.0007, +0.0063] (23 / 7 / 21) `better`, MAE -0.0497 `unresolvable` (just inside the 0.054 floor). Race leans slightly negative on both seeds (-0.0027, -0.0014) and resolves on neither; the race starts from the qualifying grid, so watch it. Sprint neutral.
 
+Superseded for the corner classes: the 2026-12-25 entry shows their values were faulty and their gain was noise.
+
 ## 2026-10-03: sizing, practice pace: the model under-uses this weekend's practice
 
 Research only. Per team per weekend: best-lap gap to the fastest team in each FP session (sprint weekends have FP1 only). Walk-forward, races 5 to 15, single ridge slope, 300-draw shuffled-weekend null.
@@ -2841,6 +2843,51 @@ The 2026-11-22 entry says the rollover seed carries 2026 car and driver state in
 The fix keeps the means and widens each sigma to at least the median of the 2022 to 2025 network prior, the uncertainty 2026 started from (race 0.204 s, qualifying 0.275 s). 2026 ended at medians of 0.023 and 0.038 s, which would freeze 2027 learning. The state carries only into the next season of the same rule set. Going back (a replay of an earlier season) or across a rule change, it is still dropped, as the 2026-11-22 controls ask. The Bayesian position rating still restarts from `PriorsFactory`, car plus driver term (open risk B1, plan row 15).
 
 Baseline `8dc736e`. No replay can measure 2027; fixed-seed 2026 forecasts are byte-identical (Abu Dhabi race, Abu Dhabi and Chinese PRE). A new 2027 driver has no 2026 entry and needs a seed before race 1, or the teammate's updates skip too.
+
+## 2026-12-25: corner speeds matched to a sound reference lap (correctness fix, replay `open`)
+
+Plan row TQ. A lap's distance is summed from its own speed signal, and two faults in the feed break it:
+
+- The signal sticks, for 24 s on Antonelli's pole lap in Japan. Every later corner is then up to 400 m out of place. In Japan and Italy the stuck lap was the pole lap, which places the corners for all cars and gives the track profile.
+- In Austria seven cars sit about 95 m off for the whole lap.
+
+China had both kinds, spread over several cars. In the other ten races with position data 95% of the corners were within 18 to 38 m, inside the 75 m window.
+
+**Fix.** The reference is the quickest lap whose speed never repeats for 12 samples. Each lap is slid along the reference speed trace around every corner, up to 300 m; a match left more than 10 km/h apart, or an apex more than 25 km/h from the field, is stored as not measured. On 14 races with position data the match lands 4 to 10 m from GPS at the median. Thirteen other settings of the five constants gave the same reliability within 0.01.
+
+**Measurement**, all 23 races of 2026 through the live OpenF1 path, old code (`4ff1c40`) and new on the same data. Reliability is one half of the races against the other:
+
+| | Old | New |
+|---|---|---|
+| Slow | -0.27 | 0.95 |
+| Medium | 0.88 | 0.97 |
+| Fast | 0.84 | 0.93 |
+| Fast minus slow, percent | not measured | 0.66 |
+| Largest team value, slow / medium / fast, km/h | 67 / 37 / 50 | 6 / 14 / 14 |
+
+Top speed, tyre wear and qualifying gaps are unchanged. The file also stores the three classes in percent of the field's speed, for the public site; no forecast reads them. The slow-corner share of the lap goes from 0.049 to 0.097 in Japan and from 0.080 to 0.101 in Italy.
+
+**Forecast.** Walk-forward sizing of the qualifying track fit, races 5 to 23, same targets:
+
+| Traits | Old R2 | New R2 |
+|---|---|---|
+| Served set (top speed, three corner classes, deg) | 0.085 | 0.059 |
+| Three corner classes only | 0.032 | -0.008 |
+| Top speed and deg only | 0.074 | 0.069 |
+
+New against old: -0.026, 95% interval by weekend -0.103 to +0.031, better on 7 of 19. The shuffled-track 95th percentile is 0.054 for old and 0.039 for new. So the right values do not predict better, and the corner classes add nothing: their 0.032 here and on 2026-10-03 came from faulty values. The term moves by 0.022 s a lap at the median, 0.28 at most. Main qualifying is ordered by the ridge, which sees the term only through the champion order.
+
+Verdict: the measurement is a correctness fix and stays. Its effect on served forecasts is `open` until a replay pair. A second arm should drop the three corner classes from `track_trait_features`. Both are due before 2027 round 5, the first race that uses the traits.
+
+## 2026-12-27: fix, the start line of Madrid counted as a corner
+
+Without a corner map, corners are found where the reference lap slows. The rule asked for a dip of 20 km/h but not for slowing first, so the start of the lap, 248 km/h and rising, passed as a fast corner. It is now a corner only if the car is faster on both sides of it.
+
+- Madrid (round 14) goes from 9 corners to 8. It has no fast corner left, so the fast values of all teams are empty; before, they put Cadillac first and Mercedes last. Slow and medium values stay as they were (measured again from OpenF1, committed file only; the live store keeps the old fast values).
+- The stored file had no split of the lap for any driver in that session. 19 of 20 in Q1 have one now, and all in Q2 and Q3.
+- Sakhir (round 16), the other track without a map, keeps its 7 corners. Tracks with a map do not use this rule.
+
+Local files only. The forecast reads these values, and no replay was run for this one race.
 
 ## Adding an entry
 

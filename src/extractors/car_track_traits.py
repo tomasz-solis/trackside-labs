@@ -4,7 +4,11 @@ Car traits, per team, relative to the field median of the same session:
 
 - ``top_speed``: max speed on each driver's fastest qualifying lap (km/h).
 - ``slow``, ``medium``, ``fast``: apex speed at each circuit corner, by the field
-  median apex speed of that corner (< 140, 140 to 210, > 210 km/h).
+  median apex speed of that corner (< 140, 140 to 210, > 210 km/h). Each lap is matched
+  to one sound reference lap around every corner, because its own distance can be off
+  by hundreds of metres.
+- ``slow_pct``, ``medium_pct``, ``fast_pct``: the same in percent of the field's apex speed,
+  so the classes compare. For the public site; no forecast reads them.
 - ``braking``: time from brake onset to apex into heavy-braking corners (seconds;
   negative is better).
 - ``deg``: race lap-time loss per lap of tyre age, after removing the field's
@@ -37,6 +41,17 @@ logger = logging.getLogger(__name__)
 SLOW_MAX_KPH = 140.0
 FAST_MIN_KPH = 210.0
 _APEX_WINDOW_M = 75.0
+# The speed signal can stick, for 24 s on Japan's 2026 pole lap. A sound lap repeats one
+# speed for at most 9 samples or so, about 2 s.
+_STUCK_SAMPLES = 12
+# Matching a lap to the reference around a corner: speed over 200 m either side, moved by
+# up to 300 m. Matches left more than 10 km/h apart are wrong over half the time against
+# GPS. Results do not depend on the exact values (MODEL_LEDGER 2026-12-25).
+_MATCH_AROUND_M = np.arange(-200.0, 201.0, 5.0)
+_MATCH_SHIFTS_M = np.arange(-300.0, 301.0, 5.0)
+_MAX_MISFIT_KPH = 10.0
+# About 1 reading in 300 is further from the field at a corner: a mistake or a fault, not the car.
+_MAX_APEX_GAP_KPH = 25.0
 _BRAKE_LOOKBACK_M = 400.0
 _HEAVY_BRAKING_DROP_KPH = 60.0
 _FULL_THROTTLE = 98.0
@@ -67,47 +82,100 @@ def _fastest_laps(session: Any) -> dict[str, Any]:
     return out
 
 
-def _fastest_lap_with_car_data(laps: dict[str, Any]) -> tuple[Any, pd.DataFrame]:
-    """Return the quickest of ``laps`` that has car data, with that data.
+def is_stuck(speed: pd.Series) -> bool:
+    """Return whether a lap's speed signal repeats one value for longer than a car can hold it."""
+    return int(speed.groupby(speed.ne(speed.shift()).cumsum()).size().max()) >= _STUCK_SAMPLES
 
-    OpenF1 sessions can lack car data for one driver; the next quickest lap stands in.
+
+def reference_lap(session: Any) -> tuple[Any, pd.DataFrame]:
+    """Return the quickest driver's best lap with a sound speed signal, with its car data.
+
+    OpenF1 sessions can lack car data for one driver, and the speed signal can stick.
+    Distance is summed from speed, so a stuck lap misplaces every later corner. The next
+    quickest lap stands in; when all of them stick, the quickest is still used.
     """
-    for lap in sorted(laps.values(), key=lambda lap: lap["LapTime"]):
+    stuck = None
+    for lap in sorted(_fastest_laps(session).values(), key=lambda lap: lap["LapTime"]):
         try:
             tel = lap.get_car_data()
         except Exception:  # no car data for this driver
             continue
-        if len(tel) >= 3:
+        if len(tel) < 3:
+            continue
+        if not is_stuck(tel["Speed"]):
             return lap, tel
-    raise ValueError("no fastest lap has car data")
+        stuck = stuck or (lap, tel)
+    if stuck is None:
+        raise ValueError("no fastest lap has car data")
+    return stuck
+
+
+def mapped_corners(session: Any) -> np.ndarray | None:
+    """Return the apex distance of every numbered corner, or None for a circuit without a map."""
+    try:
+        corners = session.get_circuit_info().corners
+        return corners.drop_duplicates("Number")["Distance"].to_numpy(dtype=float)
+    except Exception:  # FastF1 has no circuit info for this event
+        return None
 
 
 def corner_distances(session: Any) -> np.ndarray:
     """Return corner apex distances from FastF1 circuit info, or from the speed trace.
 
-    New circuits have no circuit info; then a corner is a speed minimum at least
-    20 km/h below the maximum within 150 m either side on the session's fastest lap.
+    New circuits have no circuit info; then ``speed_dips`` finds them on the reference lap.
     """
-    try:
-        corners = session.get_circuit_info().corners
-        return corners.drop_duplicates("Number")["Distance"].to_numpy(dtype=float)
-    except Exception:  # FastF1 has no circuit info for this event
-        pass
-    _, tel = _fastest_lap_with_car_data(_fastest_laps(session))
+    if (corners := mapped_corners(session)) is not None:
+        return corners
+    _, tel = reference_lap(session)
     tel = tel.add_distance()
-    dist = tel["Distance"].to_numpy(dtype=float)
-    speed = tel["Speed"].to_numpy(dtype=float)
+    return speed_dips(tel["Distance"].to_numpy(dtype=float), tel["Speed"].to_numpy(dtype=float))
+
+
+def speed_dips(dist: np.ndarray, speed: np.ndarray) -> np.ndarray:
+    """Return where a lap slows by 20 km/h or more within 150 m: its corners.
+
+    A car is faster both before and after a corner. The start line of Madrid 2026 has only the
+    second half of that: the lap starts at 248 km/h out of the last corner and speeds up.
+    """
     apexes: list[float] = []
     for i in range(len(speed)):
         near = np.abs(dist - dist[i]) <= 150.0
-        if speed[i] == speed[near].min() and speed[near].max() - speed[i] >= 20.0:
+        sides = near & (dist < dist[i]), near & (dist > dist[i])
+        if (
+            speed[i] == speed[near].min()
+            and speed[near].max() - speed[i] >= 20.0
+            and all(speed[side].max(initial=0.0) > speed[i] for side in sides)
+        ):
             if not apexes or dist[i] - apexes[-1] > 150.0:
                 apexes.append(float(dist[i]))
     return np.array(apexes)
 
 
-def _lap_corner_metrics(lap: Any, corner_distances: np.ndarray) -> dict[str, Any] | None:
-    """Return top speed, apex speed per corner and braking time per corner for one lap."""
+def _match_corner(
+    reference: tuple[np.ndarray, np.ndarray], dist: np.ndarray, speed: np.ndarray, corner: float
+) -> float:
+    """Return where a reference corner lies on another lap's own distance, NaN if unclear.
+
+    Slides the lap along the reference lap's speed trace. The mean difference is taken out,
+    so a slower car is not a worse match.
+    """
+    target = np.interp(corner + _MATCH_AROUND_M, *reference)
+    tries = np.interp(corner + _MATCH_SHIFTS_M[:, None] + _MATCH_AROUND_M, dist, speed)
+    gaps = (tries - tries.mean(axis=1, keepdims=True)) - (target - target.mean())
+    misfit = np.abs(gaps).mean(axis=1)
+    best = int(misfit.argmin())
+    if misfit[best] > _MAX_MISFIT_KPH:
+        return float("nan")
+    return float(corner + _MATCH_SHIFTS_M[best])
+
+
+def _lap_corner_metrics(
+    lap: Any, corner_distances: np.ndarray, reference: tuple[np.ndarray, np.ndarray]
+) -> dict[str, Any] | None:
+    """Return top speed, apex speed per corner and braking time per corner for one lap.
+
+    ``corner_distances`` lie on the ``reference`` lap, given as its distance and speed.
+    """
     try:
         tel = lap.get_car_data().add_distance()
     except Exception:  # missing telemetry for one lap must not stop the session
@@ -119,7 +187,8 @@ def _lap_corner_metrics(lap: Any, corner_distances: np.ndarray) -> dict[str, Any
     brake = tel["Brake"].to_numpy(dtype=bool)
     secs = tel["Time"].dt.total_seconds().to_numpy()
     apex, braking = [], []
-    for d in corner_distances:
+    for corner in corner_distances:
+        d = _match_corner(reference, dist, speed, corner)
         window = np.abs(dist - d) <= _APEX_WINDOW_M
         if not window.any():
             apex.append(np.nan)
@@ -143,10 +212,13 @@ def team_traits_from_qualifying(session: Any, team_of: dict[str, str]) -> pd.Dat
     driver differences from the field median, per corner then averaged per class.
     """
     corner_d = corner_distances(session)
+    _, tel = reference_lap(session)
+    tel = tel.add_distance()
+    reference = (tel["Distance"].to_numpy(dtype=float), tel["Speed"].to_numpy(dtype=float))
     per_driver = {
         drv: m
         for drv, lap in _fastest_laps(session).items()
-        if drv in team_of and (m := _lap_corner_metrics(lap, corner_d)) is not None
+        if drv in team_of and (m := _lap_corner_metrics(lap, corner_d, reference)) is not None
     }
     if len(per_driver) < 6:
         return pd.DataFrame()
@@ -156,6 +228,7 @@ def team_traits_from_qualifying(session: Any, team_of: dict[str, str]) -> pd.Dat
     braking = np.array([per_driver[d]["braking"] for d in drivers], dtype=float)
     top = np.array([per_driver[d]["top_speed"] for d in drivers], dtype=float)
     field_apex = np.nanmedian(apex, axis=0)
+    apex[np.abs(apex - field_apex) > _MAX_APEX_GAP_KPH] = np.nan
     classes = np.array([_corner_class(v) for v in field_apex])
 
     rows = {}
@@ -163,7 +236,11 @@ def team_traits_from_qualifying(session: Any, team_of: dict[str, str]) -> pd.Dat
         row = {"top_speed": top[i] - np.nanmedian(top)}
         for cls in ("slow", "medium", "fast"):
             cols = classes == cls
-            row[cls] = float(np.nanmean(apex[i, cols] - field_apex[cols])) if cols.any() else np.nan
+            gap = apex[i, cols] - field_apex[cols]
+            row[cls] = float(np.nanmean(gap)) if cols.any() else np.nan
+            row[f"{cls}_pct"] = (
+                float(np.nanmean(gap / field_apex[cols]) * 100) if cols.any() else np.nan
+            )
         row["braking"] = float(np.nanmean(braking[i] - np.nanmedian(braking, axis=0)))
         rows[drv] = row
     frame = pd.DataFrame(rows).T
@@ -216,9 +293,9 @@ def team_quali_gaps(session: Any, team_of: dict[str, str]) -> dict[str, float]:
 
 
 def track_profile(session: Any) -> dict[str, float]:
-    """Return a track's lap composition from the session's fastest lap with car data."""
+    """Return a track's lap composition from the session's reference lap."""
     laps = _fastest_laps(session)
-    _, tel = _fastest_lap_with_car_data(laps)
+    _, tel = reference_lap(session)
     dt = tel["Time"].dt.total_seconds().diff().fillna(0.0).to_numpy()
     speed = tel["Speed"].to_numpy(dtype=float)
     full = tel["Throttle"].to_numpy(dtype=float) >= _FULL_THROTTLE

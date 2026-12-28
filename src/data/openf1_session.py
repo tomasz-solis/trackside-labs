@@ -368,14 +368,16 @@ def _car_data(session: fastf1.core.Session, session_key: Any, numbers: list[int]
 
 
 def _circuit_info(session: fastf1.core.Session, row: dict[str, Any], t0: pd.Timestamp) -> Any:
-    """Return FastF1 circuit info with corner distances on the fastest lap, or None.
+    """Return FastF1 circuit info with corner distances on the traits reference lap, or None.
 
     FastF1 places its markers through merged telemetry that needs every car's
     position data. This does the same nearest-point match with one request: the
-    fastest lap's OpenF1 position samples, given distance from its car data.
+    reference lap's OpenF1 position samples, given distance from its car data.
     """
-    lap = session.laps.pick_fastest()
-    if lap is None or pd.isna(lap["LapStartTime"]) or pd.isna(lap["Time"]):
+    from src.extractors.car_track_traits import reference_lap
+
+    lap, car = reference_lap(session)
+    if pd.isna(lap["LapStartTime"]) or pd.isna(lap["Time"]):
         return None
     info = fastf1.mvapi.get_circuit_info(year=session.event.year, circuit_key=row["circuit_key"])
     if info is None:
@@ -395,7 +397,7 @@ def _circuit_info(session: fastf1.core.Session, row: dict[str, Any], t0: pd.Time
         return None
     pos = pd.DataFrame(rows)
     pos_s = (pos["date"].map(_timestamp) - t0).dt.total_seconds().to_numpy()
-    car = lap.get_car_data().add_distance()
+    car = car.add_distance()
     distance = np.interp(pos_s, car["SessionTime"].dt.total_seconds(), car["Distance"])
     xy = pos[["x", "y"]].to_numpy(dtype=float)
     for markers in (info.corners, info.marshal_sectors, info.marshal_lights):

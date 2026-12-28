@@ -14,8 +14,12 @@ const condensed = Sofia_Sans_Condensed({
 const head = Sofia_Sans_Extra_Condensed({ subsets: ["latin", "latin-ext"], weight: ["700", "800"], variable: "--head" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.tracksidelabs.com"),
   title: { default: "Trackside Labs", template: "%s | Trackside Labs" },
   description: "Where every race was won and lost, in seconds, beside what was predicted.",
+  // "./" is the page itself, so every page names its one address, whichever host served it.
+  alternates: { canonical: "./" },
+  openGraph: { siteName: "Trackside Labs", type: "website", url: "./" },
 };
 
 export default function Layout({ children }: { children: ReactNode }) {

@@ -347,3 +347,20 @@ test("no page speaks of its maker, or excuses a prediction for being one", () =>
 test("only a build from the sample races says it is one", () => {
   assert.equal(text(home).includes("Sample data"), isSample);
 });
+
+test("every page for readers names its own address, and the sitemap lists exactly those", () => {
+  const host = "https://www.tracksidelabs.com";
+  const expected = globSync("out/**/*.html")
+    .map((file) => file.replaceAll("\\", "/").replace(/^out/, "").replace(/\.html$/, ""))
+    .filter((path) => !["/404", "/_not-found", "/charts"].includes(path));
+  for (const path of expected) {
+    const html = readFileSync(`out${path}.html`, "utf8");
+    const address = path === "/index" ? host : host + path;
+    assert.ok(html.includes(`<link rel="canonical" href="${address}"/>`), path);
+    assert.ok(html.includes(`<meta property="og:url" content="${address}"/>`), path);
+    assert.match(html, /<meta property="og:title" content="[^"]+"/, path);
+  }
+  const listed = [...readFileSync("out/sitemap.xml", "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, address]) => address);
+  assert.deepEqual(listed, expected.map((path) => (path === "/index" ? host : host + path)).sort());
+  assert.ok(readFileSync("out/robots.txt", "utf8").includes(`Sitemap: ${host}/sitemap.xml`));
+});

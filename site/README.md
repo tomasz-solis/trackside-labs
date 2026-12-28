@@ -78,6 +78,7 @@ The schedule allows at most 96 runs a week, about 420 a month. Cloudflare's free
 | `lib/schema.ts` | Types, generated from `schema.json` by `npm run types` |
 | `public/_headers` | Security headers, read by Cloudflare |
 | `scripts/csp.mjs` | Lets each finished page run its own scripts and no others |
+| `scripts/sitemap.mjs` | Lists the finished pages for search engines |
 | `scripts/fetch.mjs` | Copies the data files from the public bucket for the public build and checks each one |
 
 Colours, type and chart rules are in [`DESIGN.md`](../DESIGN.md). A test fails when the colours here drift from it.

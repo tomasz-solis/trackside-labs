@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/csp.mjs",
+    "build": "next build && node scripts/csp.mjs && node scripts/sitemap.mjs",
     "build:live": "node scripts/fetch.mjs && SITE_DATA=.data npm run build",
     "types": "node scripts/types.mjs",
     "lint": "eslint .",

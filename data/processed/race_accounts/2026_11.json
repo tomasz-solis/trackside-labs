@@ -126,7 +126,7 @@
    "grid": 4,
    "headline": "racing",
    "laps_completed": 70,
-   "line": "Verstappen gained 5.6 s on laps with a stop or safety car, but lost 0.8 s on the opening lap and 19.8 s over the racing laps.",
+   "line": "Verstappen gained 5.6 s on laps with a stop or a (virtual) safety car, but lost 0.8 s on the opening lap and 19.8 s over the racing laps.",
    "name": "Verstappen",
    "neutral_laps": [
     56,
@@ -242,7 +242,7 @@
    "grid": 7,
    "headline": "racing",
    "laps_completed": 70,
-   "line": "Antonelli gained 11.2 s on laps with a stop or safety car, but lost 2.7 s on the opening lap and 27.2 s over the racing laps.",
+   "line": "Antonelli gained 11.2 s on laps with a stop or a (virtual) safety car, but lost 2.7 s on the opening lap and 27.2 s over the racing laps.",
    "name": "Antonelli",
    "neutral_laps": [
     56,
@@ -358,7 +358,7 @@
    "grid": 2,
    "headline": "racing",
    "laps_completed": 70,
-   "line": "Leclerc gained 0.7 s on laps with a stop or safety car, but lost 1.9 s on the opening lap and 22.6 s over the racing laps.",
+   "line": "Leclerc gained 0.7 s on laps with a stop or a (virtual) safety car, but lost 1.9 s on the opening lap and 22.6 s over the racing laps.",
    "name": "Leclerc",
    "neutral_laps": [
     56,
@@ -480,7 +480,7 @@
    "grid": 5,
    "headline": "racing",
    "laps_completed": 70,
-   "line": "Hamilton gained 0.6 s on laps with a stop or safety car, but lost 1.2 s on the opening lap and 18.9 s over the racing laps. The official result adds 5 s.",
+   "line": "Hamilton gained 0.6 s on laps with a stop or a (virtual) safety car, but lost 1.2 s on the opening lap and 18.9 s over the racing laps. The official result adds 5 s.",
    "name": "Hamilton",
    "neutral_laps": [
     56,
@@ -602,7 +602,7 @@
    "grid": 8,
    "headline": "racing",
    "laps_completed": 70,
-   "line": "Hadjar lost 3.1 s on the opening lap, 6.9 s on laps with a stop or safety car and 45.5 s over the racing laps.",
+   "line": "Hadjar lost 3.1 s on the opening lap, 6.9 s on laps with a stop or a (virtual) safety car and 45.5 s over the racing laps.",
    "name": "Hadjar",
    "neutral_laps": [
     56
@@ -717,7 +717,7 @@
    "grid": 6,
    "headline": "racing",
    "laps_completed": 70,
-   "line": "Russell gained 5.3 s on laps with a stop or safety car, but lost 9.0 s on the opening lap and 53.8 s over the racing laps.",
+   "line": "Russell gained 5.3 s on laps with a stop or a (virtual) safety car, but lost 9.0 s on the opening lap and 53.8 s over the racing laps.",
    "name": "Russell",
    "neutral_laps": [
     55,
@@ -2131,7 +2131,7 @@
     12.19,
     12.36,
     12.81,
-    70.46,
+    null,
     null,
     null,
     null,
@@ -2151,9 +2151,7 @@
    "laps_completed": 55,
    "line": "",
    "name": "Piastri",
-   "neutral_laps": [
-    56
-   ],
+   "neutral_laps": [],
    "pit_laps": [
     16,
     33
@@ -2176,7 +2174,7 @@
     {
      "compound": "HARD",
      "from_lap": 34,
-     "to_lap": 56
+     "to_lap": 55
     }
    ]
   },
@@ -2306,7 +2304,7 @@
     45.49,
     49.11,
     52.89,
-    102.3,
+    null,
     null,
     null,
     null,
@@ -2369,27 +2367,217 @@
    "line": "",
    "name": "Bottas",
    "neutral_laps": [],
-   "pit_laps": [
-    14
-   ],
+   "pit_laps": [],
    "position": 22,
    "status": "places",
-   "stops": 1,
+   "stops": 0,
    "team": "Cadillac F1",
    "tyres": [
     {
      "compound": "MEDIUM",
      "from_lap": 1,
-     "to_lap": 14
+     "to_lap": 13
     }
    ]
   }
  ],
+ "driver_gaps": {
+  "ALB-ALO": 2.554,
+  "ALB-ANT": 2.669,
+  "ALB-BEA": -0.009,
+  "ALB-BOR": 1.879,
+  "ALB-BOT": -0.524,
+  "ALB-COL": 0.486,
+  "ALB-GAS": 2.045,
+  "ALB-HAD": 1.861,
+  "ALB-HAM": 3.115,
+  "ALB-HUL": 1.291,
+  "ALB-LAW": 1.442,
+  "ALB-LIN": 1.599,
+  "ALB-NOR": 3.309,
+  "ALB-OCO": 0.691,
+  "ALB-PER": -0.779,
+  "ALB-PIA": 3.121,
+  "ALB-RUS": 2.33,
+  "ALB-SAI": 0.306,
+  "ALB-VER": 3.009,
+  "ALO-BOR": 0.402,
+  "ALO-GAS": 0.214,
+  "ALO-HAM": 2.034,
+  "ALO-LEC": 2.182,
+  "ALO-NOR": 1.623,
+  "ALO-SAI": -0.676,
+  "ANT-BEA": -2.431,
+  "ANT-BOT": -3.247,
+  "ANT-COL": -2.182,
+  "ANT-GAS": -1.779,
+  "ANT-HAD": -0.724,
+  "ANT-HUL": -1.307,
+  "ANT-LAW": -1.117,
+  "ANT-LIN": -1.389,
+  "ANT-NOR": 0.369,
+  "ANT-OCO": -2.166,
+  "ANT-PER": -3.577,
+  "ANT-PIA": 0.448,
+  "ANT-RUS": -0.382,
+  "ANT-VER": 0.27,
+  "BEA-BOT": -0.735,
+  "BEA-COL": 0.423,
+  "BEA-GAS": 0.829,
+  "BEA-HAD": 1.842,
+  "BEA-HUL": 1.026,
+  "BEA-LAW": 1.293,
+  "BEA-LIN": 1.041,
+  "BEA-NOR": 2.822,
+  "BEA-OCO": 0.109,
+  "BEA-PER": -1.175,
+  "BEA-PIA": 2.783,
+  "BEA-RUS": 1.816,
+  "BEA-VER": 2.618,
+  "BOR-HAM": 1.631,
+  "BOR-LEC": 2.173,
+  "BOR-PIA": 1.255,
+  "BOR-RUS": 0.779,
+  "BOR-SAI": -0.492,
+  "BOT-COL": 0.986,
+  "BOT-GAS": 1.432,
+  "BOT-HAD": 2.484,
+  "BOT-HUL": 2.005,
+  "BOT-LAW": 2.19,
+  "BOT-LIN": 1.919,
+  "BOT-NOR": 3.606,
+  "BOT-OCO": 1.079,
+  "BOT-PER": -0.35,
+  "BOT-PIA": 3.605,
+  "BOT-RUS": 2.003,
+  "BOT-VER": 3.393,
+  "COL-GAS": 0.6,
+  "COL-HAD": 1.897,
+  "COL-HAM": 1.872,
+  "COL-HUL": 0.98,
+  "COL-LAW": 1.28,
+  "COL-LEC": 1.819,
+  "COL-LIN": 0.954,
+  "COL-NOR": 2.627,
+  "COL-OCO": -0.014,
+  "COL-PER": -1.263,
+  "COL-PIA": 2.265,
+  "COL-RUS": 1.127,
+  "COL-VER": 2.351,
+  "GAS-HAD": 1.396,
+  "GAS-HAM": 1.306,
+  "GAS-HUL": 0.393,
+  "GAS-LAW": 0.637,
+  "GAS-LEC": 1.347,
+  "GAS-LIN": 0.467,
+  "GAS-NOR": 1.912,
+  "GAS-OCO": -0.593,
+  "GAS-PER": -1.777,
+  "GAS-PIA": 1.876,
+  "GAS-RUS": 0.559,
+  "GAS-SAI": -2.797,
+  "GAS-VER": 1.609,
+  "HAD-HUL": -0.734,
+  "HAD-LAW": -0.549,
+  "HAD-LEC": -0.086,
+  "HAD-LIN": -0.745,
+  "HAD-NOR": 0.503,
+  "HAD-OCO": -1.614,
+  "HAD-PER": -2.768,
+  "HAD-PIA": 0.589,
+  "HAD-RUS": 0.011,
+  "HAD-VER": 0.315,
+  "HAM-LEC": 0.006,
+  "HAM-NOR": 0.526,
+  "HAM-OCO": -1.85,
+  "HAM-PIA": 0.196,
+  "HAM-RUS": -0.478,
+  "HAM-SAI": -2.985,
+  "HAM-VER": 0.173,
+  "HUL-LAW": 0.218,
+  "HUL-LEC": 0.943,
+  "HUL-LIN": -0.005,
+  "HUL-NOR": 1.685,
+  "HUL-OCO": -0.747,
+  "HUL-PER": -2.181,
+  "HUL-PIA": 1.647,
+  "HUL-RUS": 0.459,
+  "HUL-STR": -0.187,
+  "HUL-VER": 1.33,
+  "LAW-LEC": 0.659,
+  "LAW-LIN": -0.148,
+  "LAW-NOR": 1.481,
+  "LAW-OCO": -1.109,
+  "LAW-PER": -2.384,
+  "LAW-PIA": 1.269,
+  "LAW-RUS": 0.41,
+  "LAW-STR": -0.213,
+  "LAW-VER": 1.317,
+  "LEC-LIN": -1.075,
+  "LEC-NOR": 0.493,
+  "LEC-OCO": -1.894,
+  "LEC-PIA": 0.083,
+  "LEC-SAI": -2.836,
+  "LEC-VER": 0.01,
+  "LIN-NOR": 1.714,
+  "LIN-OCO": -0.85,
+  "LIN-PER": -2.253,
+  "LIN-PIA": 1.646,
+  "LIN-RUS": 0.274,
+  "LIN-VER": 1.431,
+  "NOR-OCO": -2.577,
+  "NOR-PER": -3.93,
+  "NOR-PIA": -0.051,
+  "NOR-RUS": -1.465,
+  "NOR-SAI": -4.287,
+  "NOR-VER": -0.355,
+  "OCO-PER": -1.324,
+  "OCO-PIA": 2.14,
+  "OCO-RUS": 1.092,
+  "OCO-VER": 2.284,
+  "PER-PIA": 3.901,
+  "PER-RUS": 2.844,
+  "PER-VER": 3.71,
+  "PIA-RUS": -1.526,
+  "PIA-VER": -0.212,
+  "RUS-VER": 1.596,
+  "SAI-STR": 0.712,
+  "STR-VER": 1.625
+ },
  "laps": 70,
  "neutral_laps": [
   56,
   57
  ],
+ "practice_order": [
+  "NOR",
+  "HAM",
+  "ANT",
+  "LEC",
+  "PIA",
+  "RUS",
+  "VER",
+  "HAD",
+  "LAW",
+  "HUL",
+  "BOR",
+  "GAS",
+  "LIN",
+  "COL",
+  "OCO",
+  "BEA",
+  "ALO",
+  "STR",
+  "BOT",
+  "SAI",
+  "ALB",
+  "PER"
+ ],
+ "qualifying_events": {
+  "no_time": [],
+  "red_flag": false,
+  "wet_cars": 0
+ },
  "qualifying_pace": {
   "Alpine": 1.637,
   "Aston Martin": 2.601,
@@ -2402,6 +2590,446 @@
   "RB": 1.074,
   "Red Bull Racing": 0.518,
   "Williams": 3.414
+ },
+ "qualifying_parts": {
+  "Q1": {
+   "ALB": {
+    "braking": 26.0,
+    "fast": 0.226,
+    "full_throttle": 39.2,
+    "gap": 2.381,
+    "medium": 0.564,
+    "slow": 1.218,
+    "straights": 0.374
+   },
+   "ALO": {
+    "braking": 23.8,
+    "fast": 0.264,
+    "full_throttle": 49.1,
+    "gap": 1.849,
+    "medium": 0.512,
+    "slow": 0.379,
+    "straights": 0.694
+   },
+   "ANT": {
+    "braking": 24.2,
+    "fast": 0.12,
+    "full_throttle": 42.6,
+    "gap": 0.449,
+    "medium": 0.222,
+    "slow": 0.157,
+    "straights": -0.05
+   },
+   "BEA": {
+    "braking": 23.9,
+    "fast": 0.21,
+    "full_throttle": 39.9,
+    "gap": 1.956,
+    "medium": 0.479,
+    "slow": 0.802,
+    "straights": 0.465
+   },
+   "BOR": {
+    "braking": 26.7,
+    "fast": 0.067,
+    "full_throttle": 44.7,
+    "gap": 0.792,
+    "medium": 0.414,
+    "slow": -0.113,
+    "straights": 0.423
+   },
+   "BOT": {
+    "braking": 22.9,
+    "fast": 0.353,
+    "full_throttle": 42.7,
+    "gap": 2.609,
+    "medium": 0.705,
+    "slow": 1.254,
+    "straights": 0.297
+   },
+   "COL": {
+    "braking": 24.6,
+    "fast": 0.227,
+    "full_throttle": 40.3,
+    "gap": 1.494,
+    "medium": 0.52,
+    "slow": 0.594,
+    "straights": 0.154
+   },
+   "GAS": {
+    "braking": 24.0,
+    "fast": 0.172,
+    "full_throttle": 44.7,
+    "gap": 1.464,
+    "medium": 0.573,
+    "slow": 0.995,
+    "straights": -0.276
+   },
+   "HAD": {
+    "braking": 25.5,
+    "fast": 0.07,
+    "full_throttle": 44.1,
+    "gap": 0.477,
+    "medium": 0.188,
+    "slow": 0.005,
+    "straights": 0.214
+   },
+   "HAM": {
+    "braking": 25.0,
+    "fast": 0.091,
+    "full_throttle": 44.3,
+    "gap": 0.453,
+    "medium": 0.273,
+    "slow": -0.008,
+    "straights": 0.097
+   },
+   "HUL": {
+    "braking": 23.7,
+    "fast": -0.011,
+    "full_throttle": 43.2,
+    "gap": 0.519,
+    "medium": 0.304,
+    "slow": 0.084,
+    "straights": 0.142
+   },
+   "LAW": {
+    "braking": 23.6,
+    "fast": 0.094,
+    "full_throttle": 44.2,
+    "gap": 0.884,
+    "medium": 0.38,
+    "slow": 0.32,
+    "straights": 0.09
+   },
+   "LEC": {
+    "braking": 22.6,
+    "fast": 0.151,
+    "full_throttle": 46.2,
+    "gap": 0.707,
+    "medium": 0.298,
+    "slow": 0.306,
+    "straights": -0.047
+   },
+   "LIN": {
+    "braking": 26.0,
+    "fast": 0.11,
+    "full_throttle": 44.5,
+    "gap": 0.956,
+    "medium": 0.435,
+    "slow": 0.407,
+    "straights": 0.003
+   },
+   "NOR": {
+    "braking": 22.9,
+    "fast": 0.0,
+    "full_throttle": 43.4,
+    "gap": 0.0,
+    "medium": 0.0,
+    "slow": 0.0,
+    "straights": 0.0
+   },
+   "OCO": {
+    "braking": 27.6,
+    "fast": 0.166,
+    "full_throttle": 40.9,
+    "gap": 1.733,
+    "medium": 0.515,
+    "slow": 0.927,
+    "straights": 0.125
+   },
+   "PER": {
+    "braking": 23.0,
+    "fast": 0.494,
+    "full_throttle": 42.5,
+    "gap": 3.045,
+    "medium": 0.926,
+    "slow": 1.061,
+    "straights": 0.563
+   },
+   "PIA": {
+    "braking": 24.6,
+    "fast": 0.154,
+    "full_throttle": 40.4,
+    "gap": 0.614,
+    "medium": 0.248,
+    "slow": 0.294,
+    "straights": -0.082
+   },
+   "RUS": {
+    "braking": 24.4,
+    "fast": 0.027,
+    "full_throttle": 46.7,
+    "gap": 0.579,
+    "medium": 0.257,
+    "slow": 0.238,
+    "straights": 0.057
+   },
+   "SAI": {
+    "braking": 25.6,
+    "fast": 0.238,
+    "full_throttle": 41.6,
+    "gap": 2.344,
+    "medium": 0.697,
+    "slow": 0.926,
+    "straights": 0.483
+   },
+   "STR": {
+    "braking": 22.0,
+    "fast": 0.381,
+    "full_throttle": 48.1,
+    "gap": 2.382,
+    "medium": 0.502,
+    "slow": 0.549,
+    "straights": 0.949
+   },
+   "VER": {
+    "braking": 23.5,
+    "fast": -0.04,
+    "full_throttle": 45.3,
+    "gap": 0.379,
+    "medium": 0.24,
+    "slow": -0.032,
+    "straights": 0.211
+   }
+  },
+  "Q2": {
+   "ALO": {
+    "braking": 23.1,
+    "fast": 0.274,
+    "full_throttle": 49.4,
+    "gap": 2.352,
+    "medium": 0.48,
+    "slow": 0.707,
+    "straights": 0.891
+   },
+   "ANT": {
+    "braking": 23.5,
+    "fast": 0.159,
+    "full_throttle": 43.8,
+    "gap": 0.937,
+    "medium": 0.233,
+    "slow": 0.553,
+    "straights": -0.008
+   },
+   "BOR": {
+    "braking": 23.9,
+    "fast": 0.161,
+    "full_throttle": 43.5,
+    "gap": 1.649,
+    "medium": 0.394,
+    "slow": 0.613,
+    "straights": 0.481
+   },
+   "COL": {
+    "braking": 24.6,
+    "fast": 0.212,
+    "full_throttle": 41.2,
+    "gap": 1.571,
+    "medium": 0.1,
+    "slow": 0.881,
+    "straights": 0.377
+   },
+   "GAS": {
+    "braking": 24.3,
+    "fast": 0.199,
+    "full_throttle": 42.4,
+    "gap": 1.388,
+    "medium": 0.534,
+    "slow": 0.642,
+    "straights": 0.013
+   },
+   "HAD": {
+    "braking": 23.7,
+    "fast": 0.004,
+    "full_throttle": 44.8,
+    "gap": 0.416,
+    "medium": 0.061,
+    "slow": 0.123,
+    "straights": 0.228
+   },
+   "HAM": {
+    "braking": 24.5,
+    "fast": 0.049,
+    "full_throttle": 46.6,
+    "gap": 0.347,
+    "medium": 0.16,
+    "slow": -0.053,
+    "straights": 0.191
+   },
+   "HUL": {
+    "braking": 23.7,
+    "fast": 0.051,
+    "full_throttle": 45.2,
+    "gap": 1.183,
+    "medium": 0.194,
+    "slow": 0.71,
+    "straights": 0.228
+   },
+   "LAW": {
+    "braking": 24.5,
+    "fast": 0.204,
+    "full_throttle": 44.6,
+    "gap": 1.309,
+    "medium": 0.287,
+    "slow": 0.442,
+    "straights": 0.375
+   },
+   "LEC": {
+    "braking": 20.6,
+    "fast": -0.033,
+    "full_throttle": 47.5,
+    "gap": 0.17,
+    "medium": 0.024,
+    "slow": -0.017,
+    "straights": 0.196
+   },
+   "LIN": {
+    "braking": 24.6,
+    "fast": 0.048,
+    "full_throttle": 46.5,
+    "gap": 0.904,
+    "medium": 0.271,
+    "slow": 0.468,
+    "straights": 0.117
+   },
+   "NOR": {
+    "braking": 21.5,
+    "fast": 0.0,
+    "full_throttle": 44.1,
+    "gap": 0.0,
+    "medium": 0.0,
+    "slow": 0.0,
+    "straights": 0.0
+   },
+   "OCO": {
+    "braking": 23.8,
+    "fast": 0.208,
+    "full_throttle": 42.5,
+    "gap": 2.278,
+    "medium": 0.586,
+    "slow": 1.335,
+    "straights": 0.15
+   },
+   "PIA": {
+    "braking": 24.5,
+    "fast": 0.053,
+    "full_throttle": 41.4,
+    "gap": 0.472,
+    "medium": 0.063,
+    "slow": 0.209,
+    "straights": 0.147
+   },
+   "RUS": {
+    "braking": 25.3,
+    "fast": 0.0,
+    "full_throttle": 45.9,
+    "gap": 0.989,
+    "medium": 0.338,
+    "slow": 0.732,
+    "straights": -0.082
+   },
+   "VER": {
+    "braking": 20.6,
+    "fast": 0.018,
+    "full_throttle": 47.1,
+    "gap": 0.793,
+    "medium": 0.257,
+    "slow": 0.641,
+    "straights": -0.122
+   }
+  },
+  "Q3": {
+   "ANT": {
+    "braking": 22.7,
+    "fast": 0.119,
+    "full_throttle": 46.9,
+    "gap": 0.272,
+    "medium": 0.135,
+    "slow": 0.013,
+    "straights": 0.006
+   },
+   "HAD": {
+    "braking": 21.2,
+    "fast": 0.201,
+    "full_throttle": 42.9,
+    "gap": 0.649,
+    "medium": 0.075,
+    "slow": 0.203,
+    "straights": 0.17
+   },
+   "HAM": {
+    "braking": 22.8,
+    "fast": 0.145,
+    "full_throttle": 48.0,
+    "gap": 0.012,
+    "medium": 0.01,
+    "slow": -0.231,
+    "straights": 0.088
+   },
+   "HUL": {
+    "braking": 24.2,
+    "fast": 0.279,
+    "full_throttle": 45.0,
+    "gap": 1.479,
+    "medium": 0.16,
+    "slow": 0.618,
+    "straights": 0.421
+   },
+   "LEC": {
+    "braking": 23.0,
+    "fast": 0.08,
+    "full_throttle": 47.9,
+    "gap": 0.238,
+    "medium": 0.025,
+    "slow": 0.136,
+    "straights": -0.003
+   },
+   "LIN": {
+    "braking": 27.0,
+    "fast": 0.267,
+    "full_throttle": 47.3,
+    "gap": 1.074,
+    "medium": 0.129,
+    "slow": 0.304,
+    "straights": 0.374
+   },
+   "NOR": {
+    "braking": 22.1,
+    "fast": 0.0,
+    "full_throttle": 44.7,
+    "gap": 0.0,
+    "medium": 0.0,
+    "slow": 0.0,
+    "straights": 0.0
+   },
+   "PIA": {
+    "braking": 23.6,
+    "fast": 0.193,
+    "full_throttle": 42.1,
+    "gap": 0.477,
+    "medium": -0.046,
+    "slow": 0.307,
+    "straights": 0.023
+   },
+   "RUS": {
+    "braking": 23.0,
+    "fast": 0.092,
+    "full_throttle": 47.4,
+    "gap": 0.553,
+    "medium": 0.072,
+    "slow": 0.459,
+    "straights": -0.071
+   },
+   "VER": {
+    "braking": 20.4,
+    "fast": 0.1,
+    "full_throttle": 47.9,
+    "gap": 0.518,
+    "medium": -0.072,
+    "slow": 0.417,
+    "straights": 0.072
+   }
+  }
  },
  "race": "Hungarian Grand Prix",
  "red_flag": false,
@@ -2642,6 +3270,20 @@
   "RB": -1.0,
   "Red Bull Racing": -0.5,
   "Williams": 0.5
+ },
+ "track": {
+  "braking": 23.4,
+  "corners": {
+   "fast": 3,
+   "medium": 4,
+   "slow": 7
+  },
+  "fast": 11.2,
+  "full_throttle": 44.7,
+  "medium": 17.7,
+  "slow": 39.5,
+  "straights": 31.5,
+  "top_speed": 333
  },
  "winner": "NOR",
  "year": 2026

@@ -37,8 +37,8 @@ The race files come first, from `scripts/build_race_accounts.py`. With a databas
 Not done yet. The hourly run (`scripts/start_cron.sh`) uploads new data to a public Supabase bucket and asks Cloudflare for a new build. The build copies the data from the bucket. Set it up once:
 
 1. Supabase, Storage: create a public bucket named `site`. Add no upload policy, so that only the `service_role` key can write to it.
-2. Cloudflare Pages: connect this repository with root directory `site`, build command `npm run build:live` and output `out`. Set `NODE_VERSION` to `24` and `SITE_DATA_URL` to `https://PROJECT.supabase.co/storage/v1/object/public/site`. The first build fails, because the bucket is still empty.
-3. Cloudflare, Settings, Build: add a deploy hook for `master`. Its address is a secret: whoever has it can start builds.
+2. Cloudflare, Workers & Pages, Create application, From Git repository: pick this repository. Set the path to `site` and the build command to `npm run build:live`; keep the deploy command `npx wrangler deploy`. Add the variables `NODE_VERSION` = `24` and `SITE_DATA_URL` = `https://PROJECT.supabase.co/storage/v1/object/public/site`. Protect with Cloudflare Access is optional: it asks every visitor of the test address to sign in. The first build fails, because the bucket is still empty.
+3. Cloudflare, the new Worker, Settings, Builds, Deploy Hooks: add one for `master`. Its address is a secret: whoever has it can start builds.
 4. Render, the cron's environment: set `SITE_BUCKET` to `site` and `SITE_DEPLOY_HOOK` to that address.
 5. Render, the cron's command: `bash scripts/start_cron.sh 2027`. The next run fills the bucket and starts the first good build.
 
@@ -50,7 +50,7 @@ Not done yet. The hourly run (`scripts/start_cron.sh`) uploads new data to a pub
 | A finished race would lose data | Nothing is uploaded; the log names the race. `--publish --force` uploads anyway, and also puts back a page that was deleted |
 | A build finds a file that is missing or changed | The build stops and the last site stays online |
 
-The schedule allows at most 96 runs a week, about 420 a month. Cloudflare's free plan allows 500 builds a month.
+The schedule allows at most 96 runs a week, about 420 a month. Cloudflare's free plan allows 3,000 build minutes a month, so about 7 minutes a build at that rate.
 
 ## Where things are
 

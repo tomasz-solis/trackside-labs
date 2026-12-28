@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers serves the finished files in out/ as they are; there is no server code.
+  "name": "trackside-labs",
+  "compatibility_date": "2026-12-28",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  }
+}

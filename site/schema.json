@@ -1,4 +1,181 @@
 {
+ "drivers": {
+  "$defs": {
+   "LapSplit": {
+    "additionalProperties": false,
+    "description": "A driver's best lap in one part of qualifying, seconds behind the best of that part.\n\n``gap`` is official. The others are where it went, by the same zero for every driver, so\nbetween two drivers they add up to the difference of their gaps. Empty without a clear trace.\n``braking`` and ``full_throttle`` are percent of that lap.",
+    "properties": {
+     "braking": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Braking"
+     },
+     "fast": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Fast"
+     },
+     "full_throttle": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Full Throttle"
+     },
+     "gap": {
+      "title": "Gap",
+      "type": "number"
+     },
+     "medium": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Medium"
+     },
+     "slow": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Slow"
+     },
+     "straights": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "title": "Straights"
+     }
+    },
+    "required": [
+     "gap"
+    ],
+    "title": "LapSplit",
+    "type": "object"
+   },
+   "Seat": {
+    "additionalProperties": false,
+    "description": "The races a driver drove for one team.",
+    "properties": {
+     "driver": {
+      "title": "Driver",
+      "type": "string"
+     },
+     "rounds": {
+      "items": {
+       "type": "integer"
+      },
+      "title": "Rounds",
+      "type": "array"
+     },
+     "team": {
+      "title": "Team",
+      "type": "string"
+     }
+    },
+    "required": [
+     "driver",
+     "team",
+     "rounds"
+    ],
+    "title": "Seat",
+    "type": "object"
+   }
+  },
+  "additionalProperties": false,
+  "description": "What it takes to compare any two drivers of a season.\n\n``qualifying`` is by round, part and driver. ``race`` is seconds a lap between two drivers on\nlaps driven alike, by pair and round: minus means the first one was faster.",
+  "properties": {
+   "qualifying": {
+    "additionalProperties": {
+     "additionalProperties": {
+      "additionalProperties": {
+       "$ref": "#/$defs/LapSplit"
+      },
+      "type": "object"
+     },
+     "propertyNames": {
+      "enum": [
+       "Q1",
+       "Q2",
+       "Q3"
+      ]
+     },
+     "type": "object"
+    },
+    "title": "Qualifying",
+    "type": "object"
+   },
+   "race": {
+    "additionalProperties": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "type": "object"
+    },
+    "title": "Race",
+    "type": "object"
+   },
+   "schema_version": {
+    "title": "Schema Version",
+    "type": "integer"
+   },
+   "seats": {
+    "items": {
+     "$ref": "#/$defs/Seat"
+    },
+    "title": "Seats",
+    "type": "array"
+   },
+   "year": {
+    "title": "Year",
+    "type": "integer"
+   }
+  },
+  "required": [
+   "schema_version",
+   "year",
+   "seats",
+   "qualifying",
+   "race"
+  ],
+  "title": "DriversPage",
+  "type": "object"
+ },
  "race": {
   "$defs": {
    "Car": {
@@ -341,6 +518,34 @@
     "title": "ForecastRow",
     "type": "object"
    },
+   "QualifyingEvents": {
+    "additionalProperties": false,
+    "description": "What disturbed qualifying. ``no_time`` set no time in the last part they took part in.",
+    "properties": {
+     "no_time": {
+      "items": {
+       "type": "string"
+      },
+      "title": "No Time",
+      "type": "array"
+     },
+     "red_flag": {
+      "title": "Red Flag",
+      "type": "boolean"
+     },
+     "wet_cars": {
+      "title": "Wet Cars",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "red_flag",
+     "wet_cars",
+     "no_time"
+    ],
+    "title": "QualifyingEvents",
+    "type": "object"
+   },
    "ResultRow": {
     "additionalProperties": false,
     "description": "One place in an official session result.",
@@ -450,6 +655,66 @@
     "title": "TeammateGap",
     "type": "object"
    },
+   "Track": {
+    "additionalProperties": false,
+    "description": "What a qualifying lap of the track is made of, whichever car drives it.\n\nCorners and straights are percent of the lap time and add up to 100. Braking and full throttle\nare percent of the same lap. Top speed is km/h.",
+    "properties": {
+     "braking": {
+      "title": "Braking",
+      "type": "number"
+     },
+     "corners": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "slow",
+        "medium",
+        "fast"
+       ]
+      },
+      "title": "Corners",
+      "type": "object"
+     },
+     "fast": {
+      "title": "Fast",
+      "type": "number"
+     },
+     "full_throttle": {
+      "title": "Full Throttle",
+      "type": "number"
+     },
+     "medium": {
+      "title": "Medium",
+      "type": "number"
+     },
+     "slow": {
+      "title": "Slow",
+      "type": "number"
+     },
+     "straights": {
+      "title": "Straights",
+      "type": "number"
+     },
+     "top_speed": {
+      "title": "Top Speed",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "slow",
+     "medium",
+     "fast",
+     "straights",
+     "braking",
+     "full_throttle",
+     "top_speed",
+     "corners"
+    ],
+    "title": "Track",
+    "type": "object"
+   },
    "TyreSet": {
     "additionalProperties": false,
     "description": "One set of tyres, first and last lap included.",
@@ -500,6 +765,23 @@
     "title": "Cars",
     "type": "array"
    },
+   "corners": {
+    "additionalProperties": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "type": "object"
+    },
+    "propertyNames": {
+     "enum": [
+      "slow",
+      "medium",
+      "fast"
+     ]
+    },
+    "title": "Corners",
+    "type": "object"
+   },
    "forecasts": {
     "items": {
      "$ref": "#/$defs/Forecast"
@@ -539,6 +821,23 @@
    "place": {
     "title": "Place",
     "type": "string"
+   },
+   "practice_order": {
+    "items": {
+     "type": "string"
+    },
+    "title": "Practice Order",
+    "type": "array"
+   },
+   "qualifying_events": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/QualifyingEvents"
+     },
+     {
+      "type": "null"
+     }
+    ]
    },
    "qualifying_pace": {
     "additionalProperties": {
@@ -628,6 +927,16 @@
     "title": "Top Speed",
     "type": "object"
    },
+   "track": {
+    "anyOf": [
+     {
+      "$ref": "#/$defs/Track"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
    "winner": {
     "anyOf": [
      {
@@ -660,9 +969,13 @@
    "winner",
    "cars",
    "results",
+   "practice_order",
+   "qualifying_events",
    "team_pace",
    "qualifying_pace",
    "top_speed",
+   "corners",
+   "track",
    "teammates",
    "forecasts",
    "no_forecast_reason"
@@ -672,6 +985,137 @@
  },
  "season": {
   "$defs": {
+   "Accuracy": {
+    "additionalProperties": false,
+    "description": "Our last forecast before a session beside guesses anyone could make as it started.\n\nEverything is places off, the mean over drivers, by round. ``qualifying_order`` is empty\nfor qualifying itself and ``last_practice`` for the race; on a sprint weekend that is sprint\nqualifying. ``by_checkpoint`` has every forecast we could score, whenever in the weekend it\nwas made.",
+    "properties": {
+     "by_checkpoint": {
+      "additionalProperties": {
+       "additionalProperties": {
+        "type": "number"
+       },
+       "type": "object"
+      },
+      "propertyNames": {
+       "enum": [
+        "PRE",
+        "FP1",
+        "FP2",
+        "FP3",
+        "SQ",
+        "SPRINT",
+        "Q"
+       ]
+      },
+      "title": "By Checkpoint",
+      "type": "object"
+     },
+     "forecasts": {
+      "additionalProperties": {
+       "$ref": "#/$defs/ScoredForecast"
+      },
+      "title": "Forecasts",
+      "type": "object"
+     },
+     "last_five": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Last Five",
+      "type": "object"
+     },
+     "last_one": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Last One",
+      "type": "object"
+     },
+     "last_practice": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Last Practice",
+      "type": "object"
+     },
+     "ours": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Ours",
+      "type": "object"
+     },
+     "qualifying_order": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Qualifying Order",
+      "type": "object"
+     }
+    },
+    "required": [
+     "ours",
+     "qualifying_order",
+     "last_practice",
+     "last_five",
+     "last_one",
+     "by_checkpoint",
+     "forecasts"
+    ],
+    "title": "Accuracy",
+    "type": "object"
+   },
+   "CornerSpeed": {
+    "additionalProperties": false,
+    "description": "How much slower a team was than the fastest in one kind of corner, percent, by round.",
+    "properties": {
+     "by_round": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "By Round",
+      "type": "object"
+     },
+     "middle": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Middle"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "by_round",
+     "middle"
+    ],
+    "title": "CornerSpeed",
+    "type": "object"
+   },
+   "Corners": {
+    "additionalProperties": false,
+    "description": "Corners by the field's speed at the apex: under 140, 140 to 210 and over 210 km/h.",
+    "properties": {
+     "fast": {
+      "$ref": "#/$defs/CornerSpeed"
+     },
+     "medium": {
+      "$ref": "#/$defs/CornerSpeed"
+     },
+     "slow": {
+      "$ref": "#/$defs/CornerSpeed"
+     }
+    },
+    "required": [
+     "slow",
+     "medium",
+     "fast"
+    ],
+    "title": "Corners",
+    "type": "object"
+   },
    "Middle": {
     "additionalProperties": false,
     "description": "The median over races, with the range that holds it at least 95% of the time.",
@@ -700,6 +1144,90 @@
      "races"
     ],
     "title": "Middle",
+    "type": "object"
+   },
+   "Miss": {
+    "additionalProperties": false,
+    "description": "One driver our forecast got wrong. ``practice`` is their place in the session before qualifying.",
+    "properties": {
+     "driver": {
+      "title": "Driver",
+      "type": "string"
+     },
+     "position": {
+      "title": "Position",
+      "type": "integer"
+     },
+     "practice": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Practice"
+     },
+     "predicted": {
+      "title": "Predicted",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "driver",
+     "predicted",
+     "position",
+     "practice"
+    ],
+    "title": "Miss",
+    "type": "object"
+   },
+   "Out": {
+    "additionalProperties": false,
+    "description": "A car without a finish, and how it ended: these are three different things to a reader.",
+    "properties": {
+     "driver": {
+      "title": "Driver",
+      "type": "string"
+     },
+     "finish": {
+      "enum": [
+       "retired",
+       "not_started",
+       "disqualified"
+      ],
+      "title": "Finish",
+      "type": "string"
+     },
+     "position": {
+      "title": "Position",
+      "type": "integer"
+     },
+     "practice": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Practice"
+     },
+     "predicted": {
+      "title": "Predicted",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "driver",
+     "predicted",
+     "position",
+     "practice",
+     "finish"
+    ],
+    "title": "Out",
     "type": "object"
    },
    "Pair": {
@@ -768,6 +1296,100 @@
     "title": "Pair",
     "type": "object"
    },
+   "ScoredForecast": {
+    "additionalProperties": false,
+    "description": "Our last forecast of a session, and what happened in it.\n\n``misses`` holds the three biggest among cars that finished. ``out`` holds the cars that did\nnot, in the order we predicted, and ``out_percent`` their share of all places missed. Both are\nempty for qualifying, as ``neutral_laps`` is; ``no_time`` is empty for the race.",
+    "properties": {
+     "after": {
+      "enum": [
+       "PRE",
+       "FP1",
+       "FP2",
+       "FP3",
+       "SQ",
+       "SPRINT",
+       "Q"
+      ],
+      "title": "After",
+      "type": "string"
+     },
+     "misses": {
+      "items": {
+       "$ref": "#/$defs/Miss"
+      },
+      "title": "Misses",
+      "type": "array"
+     },
+     "model_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model Version"
+     },
+     "neutral_laps": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Neutral Laps"
+     },
+     "no_time": {
+      "items": {
+       "type": "string"
+      },
+      "title": "No Time",
+      "type": "array"
+     },
+     "out": {
+      "items": {
+       "$ref": "#/$defs/Out"
+      },
+      "title": "Out",
+      "type": "array"
+     },
+     "out_percent": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Out Percent"
+     },
+     "red_flag": {
+      "title": "Red Flag",
+      "type": "boolean"
+     },
+     "wet_cars": {
+      "title": "Wet Cars",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "after",
+     "model_version",
+     "misses",
+     "out",
+     "out_percent",
+     "neutral_laps",
+     "red_flag",
+     "wet_cars",
+     "no_time"
+    ],
+    "title": "ScoredForecast",
+    "type": "object"
+   },
    "SeasonRace": {
     "additionalProperties": false,
     "description": "One line in the list of races.",
@@ -791,6 +1413,17 @@
      "date": {
       "title": "Date",
       "type": "string"
+     },
+     "fastest_in_qualifying": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fastest In Qualifying"
      },
      "favourite": {
       "anyOf": [
@@ -825,6 +1458,28 @@
       ],
       "title": "Margin"
      },
+     "no_forecast_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "No Forecast Reason"
+     },
+     "no_margin_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "No Margin Reason"
+     },
      "place": {
       "title": "Place",
       "type": "string"
@@ -848,6 +1503,24 @@
       "title": "Slug",
       "type": "string"
      },
+     "sprint": {
+      "title": "Sprint",
+      "type": "boolean"
+     },
+     "track": {
+      "anyOf": [
+       {
+        "$ref": "#/$defs/Track"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "wet_qualifying": {
+      "title": "Wet Qualifying",
+      "type": "boolean"
+     },
      "winner": {
       "anyOf": [
        {
@@ -865,19 +1538,53 @@
      "place",
      "slug",
      "date",
+     "sprint",
      "winner",
      "second",
      "margin",
+     "no_margin_reason",
      "biggest_loss",
+     "fastest_in_qualifying",
      "favourite",
-     "favourite_won"
+     "favourite_won",
+     "no_forecast_reason",
+     "track",
+     "wet_qualifying"
     ],
     "title": "SeasonRace",
     "type": "object"
    },
+   "Standing": {
+    "additionalProperties": false,
+    "description": "A driver or a team in the championship: wins, and the points after each round.",
+    "properties": {
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "points": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Points",
+      "type": "object"
+     },
+     "wins": {
+      "title": "Wins",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "name",
+     "wins",
+     "points"
+    ],
+    "title": "Standing",
+    "type": "object"
+   },
    "TeamPace": {
     "additionalProperties": false,
-    "description": "A team's gap to the fastest car, seconds a lap, by round; the season part from race 5.\n\nTop speed is km/h above the middle car. The pair with the most races together comes first.",
+    "description": "A team's gap to the fastest car, seconds a lap, by round; the season part from race 5.\n\nTop speed is km/h slower than the fastest team. The pair with the most races together comes first.",
     "properties": {
      "by_round": {
       "additionalProperties": {
@@ -885,6 +1592,9 @@
       },
       "title": "By Round",
       "type": "object"
+     },
+     "corners": {
+      "$ref": "#/$defs/Corners"
      },
      "high": {
       "anyOf": [
@@ -975,15 +1685,83 @@
      "high",
      "qualifying_middle",
      "top_speed_middle",
+     "corners",
      "pairs"
     ],
     "title": "TeamPace",
     "type": "object"
+   },
+   "Track": {
+    "additionalProperties": false,
+    "description": "What a qualifying lap of the track is made of, whichever car drives it.\n\nCorners and straights are percent of the lap time and add up to 100. Braking and full throttle\nare percent of the same lap. Top speed is km/h.",
+    "properties": {
+     "braking": {
+      "title": "Braking",
+      "type": "number"
+     },
+     "corners": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "propertyNames": {
+       "enum": [
+        "slow",
+        "medium",
+        "fast"
+       ]
+      },
+      "title": "Corners",
+      "type": "object"
+     },
+     "fast": {
+      "title": "Fast",
+      "type": "number"
+     },
+     "full_throttle": {
+      "title": "Full Throttle",
+      "type": "number"
+     },
+     "medium": {
+      "title": "Medium",
+      "type": "number"
+     },
+     "slow": {
+      "title": "Slow",
+      "type": "number"
+     },
+     "straights": {
+      "title": "Straights",
+      "type": "number"
+     },
+     "top_speed": {
+      "title": "Top Speed",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "slow",
+     "medium",
+     "fast",
+     "straights",
+     "braking",
+     "full_throttle",
+     "top_speed",
+     "corners"
+    ],
+    "title": "Track",
+    "type": "object"
    }
   },
   "additionalProperties": false,
-  "description": "Everything the home page and the season review show.",
+  "description": "Everything the home page and the season review show.\n\n``races`` have a result. ``upcoming`` have none yet, so nothing is counted over them.",
   "properties": {
+   "driver_points": {
+    "items": {
+     "$ref": "#/$defs/Standing"
+    },
+    "title": "Driver Points",
+    "type": "array"
+   },
    "favourites_named": {
     "title": "Favourites Named",
     "type": "integer"
@@ -998,6 +1776,12 @@
     },
     "title": "Names",
     "type": "object"
+   },
+   "qualifying_accuracy": {
+    "$ref": "#/$defs/Accuracy"
+   },
+   "race_accuracy": {
+    "$ref": "#/$defs/Accuracy"
    },
    "races": {
     "items": {
@@ -1021,6 +1805,20 @@
     "title": "Team Pace",
     "type": "array"
    },
+   "team_points": {
+    "items": {
+     "$ref": "#/$defs/Standing"
+    },
+    "title": "Team Points",
+    "type": "array"
+   },
+   "upcoming": {
+    "items": {
+     "$ref": "#/$defs/SeasonRace"
+    },
+    "title": "Upcoming",
+    "type": "array"
+   },
    "wins": {
     "additionalProperties": {
      "type": "integer"
@@ -1037,12 +1835,17 @@
    "schema_version",
    "year",
    "races",
+   "upcoming",
    "names",
    "wins",
+   "driver_points",
+   "team_points",
    "favourites_won",
    "favourites_named",
    "season_order_from_race",
-   "team_pace"
+   "team_pace",
+   "race_accuracy",
+   "qualifying_accuracy"
   ],
   "title": "SeasonPage",
   "type": "object"

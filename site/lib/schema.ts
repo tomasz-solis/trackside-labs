@@ -3,17 +3,25 @@
 export interface Pages {
   race: RacePage;
   season: SeasonPage;
+  drivers: DriversPage;
 }
 /**
  * Everything one race page shows.
  */
 export interface RacePage {
   cars: Car[];
+  corners: {
+    [k: string]: {
+      [k: string]: number;
+    };
+  };
   forecasts: Forecast[];
   laps: number | null;
   neutral_laps: number[];
   no_forecast_reason: string | null;
   place: string;
+  practice_order: string[];
+  qualifying_events: QualifyingEvents | null;
   qualifying_pace: {
     [k: string]: number;
   };
@@ -37,6 +45,7 @@ export interface RacePage {
   top_speed: {
     [k: string]: number;
   };
+  track: Track | null;
   winner: string | null;
   year: number;
 }
@@ -105,6 +114,14 @@ export interface ForecastRow {
   win: number | null;
 }
 /**
+ * What disturbed qualifying. ``no_time`` set no time in the last part they took part in.
+ */
+export interface QualifyingEvents {
+  no_time: string[];
+  red_flag: boolean;
+  wet_cars: number;
+}
+/**
  * One place in an official session result.
  */
 export interface ResultRow {
@@ -124,22 +141,127 @@ export interface TeammateGap {
   team: string;
 }
 /**
+ * What a qualifying lap of the track is made of, whichever car drives it.
+ *
+ * Corners and straights are percent of the lap time and add up to 100. Braking and full throttle
+ * are percent of the same lap. Top speed is km/h.
+ */
+export interface Track {
+  braking: number;
+  corners: {
+    [k: string]: number;
+  };
+  fast: number;
+  full_throttle: number;
+  medium: number;
+  slow: number;
+  straights: number;
+  top_speed: number;
+}
+/**
  * Everything the home page and the season review show.
+ *
+ * ``races`` have a result. ``upcoming`` have none yet, so nothing is counted over them.
  */
 export interface SeasonPage {
+  driver_points: Standing[];
   favourites_named: number;
   favourites_won: number;
   names: {
     [k: string]: string;
   };
+  qualifying_accuracy: Accuracy;
+  race_accuracy: Accuracy;
   races: SeasonRace[];
   schema_version: number;
   season_order_from_race: number;
   team_pace: TeamPace[];
+  team_points: Standing[];
+  upcoming: SeasonRace[];
   wins: {
     [k: string]: number;
   };
   year: number;
+}
+/**
+ * A driver or a team in the championship: wins, and the points after each round.
+ */
+export interface Standing {
+  name: string;
+  points: {
+    [k: string]: number;
+  };
+  wins: number;
+}
+/**
+ * Our last forecast before a session beside guesses anyone could make as it started.
+ *
+ * Everything is places off, the mean over drivers, by round. ``qualifying_order`` is empty
+ * for qualifying itself and ``last_practice`` for the race; on a sprint weekend that is sprint
+ * qualifying. ``by_checkpoint`` has every forecast we could score, whenever in the weekend it
+ * was made.
+ */
+export interface Accuracy {
+  by_checkpoint: {
+    [k: string]: {
+      [k: string]: number;
+    };
+  };
+  forecasts: {
+    [k: string]: ScoredForecast;
+  };
+  last_five: {
+    [k: string]: number;
+  };
+  last_one: {
+    [k: string]: number;
+  };
+  last_practice: {
+    [k: string]: number;
+  };
+  ours: {
+    [k: string]: number;
+  };
+  qualifying_order: {
+    [k: string]: number;
+  };
+}
+/**
+ * Our last forecast of a session, and what happened in it.
+ *
+ * ``misses`` holds the three biggest among cars that finished. ``out`` holds the cars that did
+ * not, in the order we predicted, and ``out_percent`` their share of all places missed. Both are
+ * empty for qualifying, as ``neutral_laps`` is; ``no_time`` is empty for the race.
+ */
+export interface ScoredForecast {
+  after: "PRE" | "FP1" | "FP2" | "FP3" | "SQ" | "SPRINT" | "Q";
+  misses: Miss[];
+  model_version: string | null;
+  neutral_laps: number | null;
+  no_time: string[];
+  out: Out[];
+  out_percent: number | null;
+  red_flag: boolean;
+  wet_cars: number;
+}
+/**
+ * One driver our forecast got wrong. ``practice`` is their place in the session before qualifying.
+ */
+export interface Miss {
+  driver: string;
+  position: number;
+  practice: number | null;
+  predicted: number;
+}
+/**
+ * A car without a finish, and how it ended: these are three different things to a reader.
+ */
+export interface Out {
+  driver: string;
+  finish: "retired" | "not_started" | "disqualified";
+  position: number;
+  practice: number | null;
+  predicted: number;
 }
 /**
  * One line in the list of races.
@@ -147,24 +269,31 @@ export interface SeasonPage {
 export interface SeasonRace {
   biggest_loss: ("opening" | "stops" | "racing") | null;
   date: string;
+  fastest_in_qualifying: string | null;
   favourite: string | null;
   favourite_won: boolean | null;
   margin: number | null;
+  no_forecast_reason: string | null;
+  no_margin_reason: string | null;
   place: string;
   round: number;
   second: string | null;
   slug: string;
+  sprint: boolean;
+  track: Track | null;
+  wet_qualifying: boolean;
   winner: string | null;
 }
 /**
  * A team's gap to the fastest car, seconds a lap, by round; the season part from race 5.
  *
- * Top speed is km/h above the middle car. The pair with the most races together comes first.
+ * Top speed is km/h slower than the fastest team. The pair with the most races together comes first.
  */
 export interface TeamPace {
   by_round: {
     [k: string]: number;
   };
+  corners: Corners;
   high: number | null;
   low: number | null;
   median: number | null;
@@ -178,6 +307,32 @@ export interface TeamPace {
     [k: string]: number;
   };
   top_speed_middle: Middle | null;
+}
+/**
+ * Corners by the field's speed at the apex: under 140, 140 to 210 and over 210 km/h.
+ */
+export interface Corners {
+  fast: CornerSpeed;
+  medium: CornerSpeed;
+  slow: CornerSpeed;
+}
+/**
+ * How much slower a team was than the fastest in one kind of corner, percent, by round.
+ */
+export interface CornerSpeed {
+  by_round: {
+    [k: string]: number;
+  };
+  middle: Middle | null;
+}
+/**
+ * The median over races, with the range that holds it at least 95% of the time.
+ */
+export interface Middle {
+  high: number;
+  low: number;
+  median: number;
+  races: number;
 }
 /**
  * Two teammates over a season: the first driver's gap to the second, by round.
@@ -196,11 +351,49 @@ export interface Pair {
   second: string;
 }
 /**
- * The median over races, with the range that holds it at least 95% of the time.
+ * What it takes to compare any two drivers of a season.
+ *
+ * ``qualifying`` is by round, part and driver. ``race`` is seconds a lap between two drivers on
+ * laps driven alike, by pair and round: minus means the first one was faster.
  */
-export interface Middle {
-  high: number;
-  low: number;
-  median: number;
-  races: number;
+export interface DriversPage {
+  qualifying: {
+    [k: string]: {
+      [k: string]: {
+        [k: string]: LapSplit;
+      };
+    };
+  };
+  race: {
+    [k: string]: {
+      [k: string]: number;
+    };
+  };
+  schema_version: number;
+  seats: Seat[];
+  year: number;
+}
+/**
+ * A driver's best lap in one part of qualifying, seconds behind the best of that part.
+ *
+ * ``gap`` is official. The others are where it went, by the same zero for every driver, so
+ * between two drivers they add up to the difference of their gaps. Empty without a clear trace.
+ * ``braking`` and ``full_throttle`` are percent of that lap.
+ */
+export interface LapSplit {
+  braking?: number | null;
+  fast?: number | null;
+  full_throttle?: number | null;
+  gap: number;
+  medium?: number | null;
+  slow?: number | null;
+  straights?: number | null;
+}
+/**
+ * The races a driver drove for one team.
+ */
+export interface Seat {
+  driver: string;
+  rounds: number[];
+  team: string;
 }

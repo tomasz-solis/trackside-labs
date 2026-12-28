@@ -187,19 +187,23 @@ class ArtifactStore:
         key_prefix: str | None = None,
         limit: int = 100,
         data_fields: tuple[str, ...] | None = None,
+        strict: bool = False,
     ) -> list[dict[str, Any]]:
         """List artifacts of given type. Returns artifact metadata sorted by created_at DESC.
 
         ``data_fields`` limits each DB row's ``data`` to those top-level fields, read in
-        the database; file rows keep their full payload.
+        the database; file rows keep their full payload. ``strict`` raises when the database
+        fails, and takes its answer as it is, instead of listing local files.
         """
         # Try DB first if configured
         if should_read_db_first():
             try:
                 db_rows = self._list_db(artifact_type, key_prefix, limit, data_fields)
-                if db_rows or self.storage_mode == "db_only":
+                if db_rows or strict or self.storage_mode == "db_only":
                     return db_rows
             except (APIError, AttributeError, RuntimeError, TypeError, ValueError) as e:
+                if strict:
+                    raise
                 logger.warning("DB list failed: %s", e)
 
         # Fallback to file listing (less efficient)

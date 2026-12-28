@@ -457,9 +457,13 @@ class PredictionLogger:
 
         return True
 
-    def get_all_predictions(self, year: int) -> list[dict[str, Any]]:
-        """Load season predictions from both storage backends and deduplicate them."""
-        return self._load_prediction_history(year)
+    def get_all_predictions(self, year: int, *, strict: bool = False) -> list[dict[str, Any]]:
+        """Load season predictions from both storage backends and deduplicate them.
+
+        ``strict`` raises when a configured database cannot be read, for callers that would
+        otherwise publish the few forecasts left on disk as all there are.
+        """
+        return self._load_prediction_history(year, strict=strict)
 
     def get_predictions_for_race(self, year: int, race_name: str) -> list[dict[str, Any]]:
         """Load saved predictions for one race without reading full-season history."""
@@ -470,6 +474,7 @@ class PredictionLogger:
         year: int,
         *,
         race_name: str | None = None,
+        strict: bool = False,
     ) -> list[dict[str, Any]]:
         """Load prediction history, optionally constrained to a single race."""
         target_year = int(year)
@@ -481,14 +486,18 @@ class PredictionLogger:
         )
         listing_limit = 256 if target_race_name is not None else 4096
         predictions: list[dict[str, Any]] = []
+        reading: dict[str, Any] = {"strict": True} if strict else {}
 
         try:
             artifact_rows = self.artifact_store.list_artifacts(
                 "prediction",
                 key_prefix=key_prefix,
                 limit=listing_limit,
+                **reading,
             )
         except (AttributeError, OSError, RuntimeError, TypeError, ValueError) as exc:
+            if strict:
+                raise
             logger.warning("Could not list prediction artifacts for %s: %s", year, exc)
             artifact_rows = []
 

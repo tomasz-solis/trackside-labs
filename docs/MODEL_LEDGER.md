@@ -3094,6 +3094,14 @@ A failure before the Thursday of a race weekend: set `practice_order_share` to 0
 
 No accuracy threshold. One weekend cannot tell 3.11 from 3.10: over 8 replay checkpoints Japan FP2 was worse and Miami was level.
 
+## 2026-12-28: fix, missing forecasts could start the 3.11 practice mix after round 4
+
+The mix ran whenever the ridge had fewer than 4 earlier races with a saved forecast. That is rounds 1 to 4 with a full history, but a lost or incomplete history could start it in any later round. There the evidence is against it: from round 5 the half share is `worse` after FP1 and FP2 (2026-12-26 entry).
+
+Now it also needs the race to be in rounds 1 to 4 of the calendar. In a later round without a ridge, or for a race the calendar does not list, the champion's order serves, as in 3.10. A missing race is logged.
+
+With a full history nothing changes: the 8 practice checkpoints of `C41_practice_start` are Australia, China, Japan and Miami, rounds 1 to 4 of 2026. So the version stays 3.11 and no replay was run.
+
 ## Adding an entry
 
 - What changed, in one line: the idea, not the code.

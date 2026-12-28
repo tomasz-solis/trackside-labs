@@ -329,6 +329,20 @@ def _practice_mix(grid: Sequence[dict[str, Any]], practice: Sequence[str], share
     return [{"driver": driver, "position": number} for number, driver in enumerate(ranked, 1)]
 
 
+def _opens_the_season(year: int, race_name: str) -> bool:
+    """Whether the race is in the rounds that always come before the ridge, by the calendar.
+
+    Later in the season missing forecasts can also leave the ridge without its events. There
+    the practice mix has no evidence for it, so the champion serves.
+    """
+    from src.utils.weekend import get_race_order_map
+
+    number = get_race_order_map(year).get(race_name)
+    if number is None:
+        logger.warning("No round for %s %s, so no practice mix", year, race_name)
+    return number is not None and number <= MIN_TRAINING_EVENTS
+
+
 def ridge_qualifying_section(
     section: dict[str, Any],
     *,
@@ -346,9 +360,10 @@ def ridge_qualifying_section(
     as a feature at later events. The section comes back unchanged when
     ``baseline_predictor.qualifying.ridge_order`` is off or when the ridge fails.
 
-    Before ``MIN_TRAINING_EVENTS`` earlier events there is no ridge. Then
-    ``baseline_predictor.qualifying.practice_order_share`` mixes in the order of the last
-    practice, in the same way; at 0, or without a practice, the section is unchanged.
+    Before ``MIN_TRAINING_EVENTS`` earlier events there is no ridge. Then, in as many first
+    rounds of the calendar, ``baseline_predictor.qualifying.practice_order_share`` mixes in the
+    order of the last practice, in the same way. At 0, in a later round, or without a practice,
+    the section is unchanged.
     """
     from src.models.challengers import ChallengerContext
     from src.utils import config_loader
@@ -375,7 +390,9 @@ def ridge_qualifying_section(
     if not ranked:
         share = float(cfg.get("baseline_predictor.qualifying.practice_order_share", 0.0))
         practice = (
-            _practice_order(ctx.year, ctx.race_name, ctx.checkpoint_session) if share > 0 else []
+            _practice_order(ctx.year, ctx.race_name, ctx.checkpoint_session)
+            if share > 0 and _opens_the_season(ctx.year, ctx.race_name)
+            else []
         )
         if not practice:
             return section

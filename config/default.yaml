@@ -341,8 +341,8 @@ baseline_predictor:
     # driver at PRE, so PRE is fitted without it instead of beside a median stand-in.
     # 3.10: adopted on correctness, arm `C39_ridge_seen` (MODEL_LEDGER 2026-11-28).
     ridge_drop_unseen_features: true
-    # Share of the last practice order (FP1 to FP3) in main qualifying before the ridge has
-    # its 4 races. 0 is off. 3.11: on by decision, arm `C41_practice_start` is a
+    # Share of the last practice order (FP1 to FP3) in main qualifying in rounds 1 to 4 of the
+    # calendar, before the ridge has its 4 races. 0 is off. 3.11: on by decision, arm `C41_practice_start` is a
     # `candidate` (MODEL_LEDGER 2026-12-26).
     practice_order_share: 0.5
     # Qualifying team seconds from a slope fitted on earlier races' measured qualifying

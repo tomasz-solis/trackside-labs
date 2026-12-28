@@ -498,6 +498,11 @@ def _practice(monkeypatch, orders: dict[str, list[str] | Exception]) -> list[str
     return asked
 
 
+def _monaco_is_round(monkeypatch, number: int | None) -> None:
+    rounds = {} if number is None else {"Monaco Grand Prix": number}
+    monkeypatch.setattr("src.utils.weekend.get_race_order_map", lambda year: rounds)
+
+
 def _mix_config(share: float = 0.5) -> dict:
     return {
         "baseline_predictor.qualifying.ridge_order": True,
@@ -509,6 +514,7 @@ def test_practice_order_is_mixed_in_before_the_ridge_has_its_races(monkeypatch):
     """HAM was first in practice and fifth in the forecast: (5 + 1) / 2 = 3, a tie the champion breaks."""
     _, history, predictor = _ridge_order_setup(monkeypatch, events=3)
     predictor.config = _mix_config()
+    _monaco_is_round(monkeypatch, 4)
     asked = _practice(monkeypatch, {"FP1": ["HAM", "VER", "NOR", "XXX", "LEC", "PIA"]})
     grid = _served_grid()
 
@@ -534,6 +540,7 @@ def test_practice_is_not_read_when_off_unseen_or_once_the_ridge_serves(
 
     _, history, predictor = _ridge_order_setup(monkeypatch, events=events)
     predictor.config = _mix_config(share)
+    _monaco_is_round(monkeypatch, 4)
     asked = _practice(monkeypatch, {})
     section = {"grid": _served_grid()}
 
@@ -548,6 +555,32 @@ def test_practice_is_not_read_when_off_unseen_or_once_the_ridge_serves(
 
     assert asked == []
     assert served.get("qualifying_order_source") == ("qualifying_ridge" if events == 5 else None)
+
+
+@pytest.mark.parametrize("events", [0, 3])
+@pytest.mark.parametrize("number", [5, 24, None])
+def test_missing_forecasts_never_start_the_practice_mix_after_round_four(
+    monkeypatch, number, events
+):
+    """A lost history or an unknown race keeps the champion's order instead."""
+    _, history, predictor = _ridge_order_setup(monkeypatch, events=events)
+    predictor.config = _mix_config()
+    _monaco_is_round(monkeypatch, number)
+    asked = _practice(monkeypatch, {"FP1": ["HAM", "VER"]})
+    section = {"grid": _served_grid()}
+
+    assert _serve(section, history, predictor) is section
+    assert asked == []
+
+
+def test_the_2027_season_opens_with_its_first_four_races(monkeypatch):
+    """The names the calendar gives are the ones a forecast is made under."""
+    from src.models.challenger_ridge import _opens_the_season
+    from src.utils.weekend import get_schedule_rows, refresh_schedule_cache
+
+    refresh_schedule_cache()
+    races = [name for name, _ in get_schedule_rows(2027)]
+    assert [_opens_the_season(2027, race) for race in races] == [True] * 4 + [False] * 20
 
 
 def test_a_practice_without_an_openf1_order_uses_fastest_laps_then_the_one_before(monkeypatch):

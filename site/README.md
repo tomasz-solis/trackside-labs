@@ -34,13 +34,15 @@ The race files come first, from `scripts/build_race_accounts.py`. With a databas
 
 ## Put it online
 
-Not done yet. The hourly run (`scripts/start_cron.sh`) uploads new data to a public Supabase bucket and asks Cloudflare for a new build. The build copies the data from the bucket. Set it up once:
+The hourly run (`scripts/start_cron.sh`) uploads new data to a public Supabase bucket and asks Cloudflare for a new build. The build copies the data from the bucket. Set it up once:
 
 1. Supabase, Storage: create a public bucket named `site`. Add no upload policy, so that only the `service_role` key can write to it.
 2. Cloudflare, Workers & Pages, Create application, From Git repository: pick this repository. Set the path to `site` and the build command to `npm run build:live`; keep the deploy command `npx wrangler deploy`. Add the variables `NODE_VERSION` = `24` and `SITE_DATA_URL` = `https://PROJECT.supabase.co/storage/v1/object/public/site`. Protect with Cloudflare Access is optional: it asks every visitor of the test address to sign in. The first build fails, because the bucket is still empty.
 3. Cloudflare, the new Worker, Settings, Builds, Deploy Hooks: add one for `master`. Its address is a secret: whoever has it can start builds.
 4. Render, the cron's environment: set `SITE_BUCKET` to `site` and `SITE_DEPLOY_HOOK` to that address.
-5. Render, the cron's command: `bash scripts/start_cron.sh 2027`. The next run fills the bucket and starts the first good build.
+5. Render, the cron's command: `bash scripts/start_cron.sh 2027`. Not before the 2026 season state is repaired: its first run starts 2027 from that state.
+
+Steps 1 to 3 are done. Until 4 and 5 are, nothing updates the site by itself. To fill the bucket by hand, set the database variables, `SITE_BUCKET` and `SITE_DEPLOY_HOOK`, then run `python scripts/export_site_data.py --year 2026 2027 --publish`.
 
 | When | What happens |
 |---|---|

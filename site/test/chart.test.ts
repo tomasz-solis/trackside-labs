@@ -50,7 +50,8 @@ test("a stop shows the tyre fitted, not the one taken off", () => {
 });
 
 test("a car without a finish says why", () => {
-  assert.equal(outcome(car({ finish: "retired", laps_completed: 23 })), "Out, lap 23");
+  assert.equal(outcome(car({ finish: "retired", laps_completed: 23 })), "Out, 23 laps");
+  assert.equal(outcome(car({ finish: "retired", laps_completed: 1 })), "Out, 1 lap");
   assert.equal(outcome(car({ finish: "not_started", laps_completed: 0 })), "Did not start");
 });
 

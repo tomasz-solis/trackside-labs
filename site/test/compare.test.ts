@@ -66,7 +66,10 @@ test("results read the same way round as the chart", () => {
   assert.equal(resultTo(by("VER"), by("VER"), laps), "Benchmark");
   assert.equal(resultTo(by("LAW"), by("RUS"), laps), "+1 lap");
   assert.equal(resultTo(by("RUS"), by("ALO"), laps), "−3 laps");
-  assert.equal(resultTo(by("SAI"), by("VER"), laps), "Out, lap 23");
+  assert.equal(resultTo(by("SAI"), by("VER"), laps), "Out, 23 laps");
+  assert.ok(choices(austria, "first").includes(by("SAI")));
+  const early = { ...austria, cars: austria.cars.map((car) => (car.driver === "SAI" ? { ...car, gaps: [1.2, null] } : car)) };
+  assert.ok(!choices(early, "first").some((car) => car.driver === "SAI"), "no line to draw, so no choice");
   assert.match(resultTo(by("LIN"), by("LAW"), laps), /^\+\d+\.\d$/);
 });
 

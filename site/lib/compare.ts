@@ -12,7 +12,8 @@ export function raceOf({ cars, laps, neutral_laps, place, year }: RacePage): Rac
   return { cars, laps, neutral_laps, place, year };
 }
 
-const ran = (car: Car) => car.position === 1 || car.gaps !== null;
+/** Has a line to draw, which takes two laps. */
+const ran = (car: Car) => car.position === 1 || (car.gaps ?? []).filter((gap) => gap !== null).length > 1;
 /** Reached the flag, lapped or not. */
 export const classified = (car: Car) => car.finish === "finished" || car.finish === "lapped";
 
@@ -97,6 +98,9 @@ export function finalGap(car: Car, benchmark: Car, laps: number): number | undef
   return gapsTo(car, benchmark, laps)[car.laps_completed - 1] ?? undefined;
 }
 
+/** The official gap is missing, or does not match the laps. */
+export const NOT_SHOWN = "Not shown";
+
 /** How a car ended against the benchmark: seconds, laps, or why there is neither. */
 export function resultTo(car: Car, benchmark: Car, laps: number): string {
   if (car === benchmark) return car.position === 1 ? "Winner" : "Benchmark";
@@ -104,6 +108,6 @@ export function resultTo(car: Car, benchmark: Car, laps: number): string {
   const gap = finalGap(car, benchmark, laps);
   if (gap !== undefined) return signed(gap);
   const down = benchmark.laps_completed - car.laps_completed;
-  if (down === 0) return "Not shown";
+  if (down === 0) return NOT_SHOWN;
   return `${down > 0 ? "+" : "−"}${Math.abs(down)} ${Math.abs(down) === 1 ? "lap" : "laps"}`;
 }

@@ -27,14 +27,19 @@ export function around(values: readonly number[], air = 3, share = 0): Bounds {
   return { low: low - room, high: high + room };
 }
 
-/** Round numbers inside the bounds, five to eight of them at most. */
-export function ticks({ low, high }: Bounds): number[] {
-  const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].find((size) => (high - low) / size <= 7) ?? 200;
+/** Round numbers inside the bounds, at most `steps` steps apart. */
+export function ticks({ low, high }: Bounds, steps = 7): number[] {
+  const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].find((size) => (high - low) / size <= steps) ?? 200;
   const marks = [];
   // The tiny margin keeps 0.3 on an axis that ends at 0.3.
   for (let mark = Math.ceil(low / step - 1e-9); mark * step <= high + 1e-9; mark++) marks.push(Number((mark * step).toFixed(1)) || 0);
   return marks;
 }
+
+const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+/** "Sunday 14 March" and "15:00", both UTC, from a session's start. */
+export const dayOf = (start: string): string => DAY.format(new Date(start)).replace(",", "");
+export const timeOf = (start: string): string => new Date(start).toISOString().slice(11, 16);
 
 /** Move labels apart, keeping their order, so none sits closer than `room`. */
 export function spread(positions: readonly number[], room: number, end: number): number[] {
@@ -67,7 +72,7 @@ export function tyreAfter(car: Car, lap: number): TyreSet | undefined {
 export function outcome(car: Car): string {
   if (car.finish === "not_started") return "Did not start";
   if (car.finish === "disqualified") return "Disqualified";
-  return `Out, lap ${car.laps_completed}`;
+  return `Out, ${car.laps_completed} ${car.laps_completed === 1 ? "lap" : "laps"}`;
 }
 
 /** Bars that each start where the last one ended. */

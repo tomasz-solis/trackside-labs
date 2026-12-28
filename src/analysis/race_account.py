@@ -9,6 +9,7 @@ Laps and results are FastF1-shaped frames. Nothing here feeds a forecast.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from itertools import combinations
 from typing import Any
 
 import pandas as pd
@@ -64,6 +65,16 @@ def _stops(laps: pd.DataFrame) -> int:
 
 def _number(value: Any) -> int | None:
     return None if value is None or pd.isna(value) else int(value)
+
+
+def completed_laps(laps: pd.DataFrame, results: pd.DataFrame) -> pd.DataFrame:
+    """Drop laps past each car's official count.
+
+    The feed adds the lap a car retired on. For a car out on lap 1 it even carries a time, which
+    put the car second after a lap it never finished (Monaco 2026).
+    """
+    official = laps["Driver"].map(results.set_index("Abbreviation")["Laps"])
+    return laps[official.isna() | (laps["LapNumber"] <= official)]
 
 
 def race_account(laps: pd.DataFrame, results: pd.DataFrame) -> dict[str, Any]:
@@ -224,10 +235,31 @@ def qualifying_pace(results: pd.DataFrame) -> dict[str, float]:
     return {str(team): round(float(gap), 3) for team, gap in (teams - teams.min()).items()}
 
 
-def _real_times(results: pd.DataFrame) -> pd.DataFrame:
+def real_times(results: pd.DataFrame) -> pd.DataFrame:
     """Return official qualifying times by driver, last part first, without laps never pushed."""
     times = results.set_index("Abbreviation")[["Q3", "Q2", "Q1"]]
     return times.where(times <= times.min() * _REAL_LAP)
+
+
+def qualifying_events(laps: pd.DataFrame, results: pd.DataFrame) -> dict[str, Any]:
+    """Return what disturbed qualifying: a red flag, wet tyres, and who set no time when it counted.
+
+    ``no_time`` holds drivers without a time in the last part they took part in. Ten cars reach
+    the last part, and half of the others drop out before the second.
+    """
+    last_part = {
+        driver: "Q3" if place <= 10 else "Q2" if place <= 10 + (len(results) - 10) // 2 else "Q1"
+        for driver, place in zip(results["Abbreviation"], results["Position"], strict=True)
+    }
+    times = results.set_index("Abbreviation")
+    wet = laps["Compound"].isin(_COMPOUNDS[3:])
+    return {
+        "red_flag": bool(laps["TrackStatus"].astype(str).str.contains("5").any()),
+        "wet_cars": int(laps.loc[wet, "Driver"].nunique()),
+        "no_time": [
+            driver for driver, part in last_part.items() if pd.isna(times.loc[driver, part])
+        ],
+    }
 
 
 def top_speed(laps: pd.DataFrame, results: pd.DataFrame) -> dict[str, float]:
@@ -235,25 +267,27 @@ def top_speed(laps: pd.DataFrame, results: pd.DataFrame) -> dict[str, float]:
 
     The mean of its cars. A car without a real qualifying lap is left out.
     """
-    timed = _real_times(results).dropna(how="all").index
+    timed = real_times(results).dropna(how="all").index
     cars = laps[laps["Driver"].isin(timed)].groupby("Driver")
     best = cars.agg(team=("Team", "first"), speed=("SpeedST", "max")).dropna()
     teams = (best["speed"] - best["speed"].median()).groupby(best["team"]).mean()
     return {str(team): round(float(speed), 1) for team, speed in teams.items()}
 
 
-def _race_gap(
-    laps: pd.DataFrame, weather: pd.DataFrame, first: str, second: str
-) -> tuple[float | None, int]:
-    """Return the median gap over laps two teammates drove alike, and how many there were."""
-    own = laps[laps["Driver"].isin([first, second])]
-    if own["Driver"].nunique() < 2:
-        return None, 0
-    prepared = _prepare_laps(own, weather_data=weather, session_status=pd.DataFrame())
+def _clean_laps(laps: pd.DataFrame, weather: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """Return each driver's green race laps, without stops and laps far off the rest."""
+    prepared = _prepare_laps(laps, weather_data=weather, session_status=pd.DataFrame())
     clean = _valid_race_laps(prepared, weather_mode="mixed", config=MatchedLapConfig())
-    both = clean[clean["Driver"] == first].merge(
-        clean[clean["Driver"] == second], on=["LapNumber", "Compound"]
-    )
+    return {str(driver): own for driver, own in clean.groupby("Driver")}
+
+
+def _race_gap(
+    clean: Mapping[str, pd.DataFrame], first: str, second: str
+) -> tuple[float | None, int]:
+    """Return the median gap over laps two drivers drove alike, and how many there were."""
+    if first not in clean or second not in clean:
+        return None, 0
+    both = clean[first].merge(clean[second], on=["LapNumber", "Compound"])
     both = both[(both["TyreLife_x"] - both["TyreLife_y"]).abs() <= _PAIR_TYRE_AGE]
     if len(both) < _PAIR_LAPS:
         return None, len(both)
@@ -279,14 +313,15 @@ def teammate_gaps(
     compound, on tyres within five laps of age, so fuel and track are equal. Traffic is not
     removed. Qualifying is the last part in which both set a real lap.
     """
-    times = _real_times(qualifying)
+    times = real_times(qualifying)
+    clean = _clean_laps(laps, weather)
     pairs = []
     for team, cars in results.groupby("TeamName"):
         drivers = sorted(cars["Abbreviation"])
         if len(drivers) != 2:
             continue
         first, second = drivers
-        race, count = _race_gap(laps, weather, first, second)
+        race, count = _race_gap(clean, first, second)
         pairs.append(
             {
                 "team": str(team),
@@ -300,8 +335,20 @@ def teammate_gaps(
     return pairs
 
 
+def driver_gaps(laps: pd.DataFrame, weather: pd.DataFrame) -> dict[str, float]:
+    """Return the race gap between any two drivers, as ``{"HAM-LEC": seconds a lap}``.
+
+    The rule of ``teammate_gaps``, for every pair with enough laps driven alike. Between two teams
+    it is car and driver together. Over 2026 one half of the season gives the other at 0.95.
+    """
+    clean = _clean_laps(laps, weather)
+    pairs = combinations(sorted(clean), 2)
+    gaps = {f"{first}-{second}": _race_gap(clean, first, second)[0] for first, second in pairs}
+    return {pair: gap for pair, gap in gaps.items() if gap is not None}
+
+
 def _neutral_laps(own: pd.DataFrame) -> list[int]:
-    """Return a car's laps under a safety car or red flag. A slower car meets it on another lap."""
+    """Return a car's laps under a (virtual) safety car or red flag. A slower car meets it on another lap."""
     flagged = own["TrackStatus"].astype(str).str.contains(_NEUTRALISED)
     return [int(lap) for lap in own.index[flagged]]
 
@@ -351,7 +398,7 @@ def race_trace(laps: pd.DataFrame, account: Mapping[str, Any]) -> dict[str, Any]
 _PIT_COLUMNS = ("PitInTime", "PitOutTime")
 _WHERE = {
     "opening": "on the opening lap",
-    "stops_s": "on laps with a stop or safety car",
+    "stops_s": "on laps with a stop or a (virtual) safety car",
     "racing": "over the racing laps",
 }
 
@@ -359,7 +406,7 @@ _WHERE = {
 def _listed(parts: list[tuple[str, float]], red_flag: bool) -> str:
     where = dict(_WHERE)
     if red_flag:
-        where["stops_s"] = "on laps with a stop, safety car or red flag"
+        where["stops_s"] = "on laps with a stop, a (virtual) safety car or a red flag"
     items = [f"{abs(seconds):.1f} s {where[name]}" for name, seconds in parts]
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 

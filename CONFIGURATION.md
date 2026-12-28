@@ -93,6 +93,14 @@ Sign in on the `redirect_uri` host: the login cookie is set there only. A signed
 
 The `RENDER_*` variables are optional. Without them the two Render buttons are disabled and say which variable is missing. "Clear dashboard caches" always works. Precompute never runs in the web process: the button starts the cron service, and a new trigger cancels a run in progress.
 
+**Public site.** Set on the cron only, except the last one. Setup: `site/README.md`, "Put it online".
+
+| Variable | Used for |
+|---|---|
+| `SITE_BUCKET` | Public Supabase bucket the hourly run uploads the site's data to. Unset: the site is not updated |
+| `SITE_DEPLOY_HOOK` | Address that starts a build of the site. Secret. Needed once `SITE_BUCKET` is set |
+| `SITE_DATA_URL` | Public address of that bucket. Set on Cloudflare, where the site is built |
+
 ## Validation
 
 Startup checks the config in two layers and raises on any failure:

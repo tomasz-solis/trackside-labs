@@ -19,7 +19,7 @@ Exit code 0 means success, nothing to do, or checkpoint not ready. Anything else
 
 ## What a run does
 
-1. Picks the next race as the anchor and builds a 3-race horizon.
+1. Picks the next race as the anchor and builds a 3-race horizon. Dates come from FastF1, or from `data/calendars/YEAR.json` while FastF1 has none.
 2. Checks which checkpoints have real session data. Normal weekend: PRE, FP1, FP2, FP3, Q. Sprint weekend: PRE, FP1, SQ, Sprint, Q.
 3. If the expected data is not ready, writes a small status and exits.
 4. Otherwise, for each race: computes the base features once, then only the missing weather scenarios (`dry`, `rain`). Each race uses its own checkpoint key.
@@ -29,11 +29,25 @@ Exit code 0 means success, nothing to do, or checkpoint not ready. Anything else
 
 Each served payload, newly computed or reused, is also offered to `forecast_record` ([persistence](PERSISTENCE_SUPABASE.md)), one row per target still forecast, unless it is past its information cutoff. A failed write logs a warning and counts `forecast_record_write_failed_total`; it never stops the run.
 
-Before computing, each run learns from finished races and refreshes three measured inputs: team race pace, the strength to seconds mapping and car traits. A slow first run after a deploy is a full recompute, not a stale lock.
+Before computing, each run learns from finished races and refreshes three measured inputs: team race pace, the strength to seconds mapping and car traits. Until the first race it also measures each finished testing day, once: about 90 seconds and 40 MB a day, read from OpenF1 one car at a time (`src/extractors/testing_traits.py`). A slow first run after a deploy is a full recompute, not a stale lock.
 
 PRE forecasts are computed on the first run. A logged PRE forecast is replaced when the model version changes, another race finishes or its inputs change (artifact hash), until the weekend's first session starts.
 
 A sprint or race that has finished but has no published classification yet shows as pending and does not block the checkpoint. The payload is recomputed each run until the result is there. Once qualifying is done, qualifying is no longer forecast, and the race forecast uses the actual grid.
+
+## After the forecasts: finished races and the public site
+
+`bash scripts/start_cron.sh 2027` runs the forecasts, measures every finished race that is not measured yet, and updates the public site. A measured race holds results, gaps, tyres, team and driver pace, corner times, full throttle and braking. It is not live yet: Render still runs `warmup_precompute.py` alone until the cron's command is changed in its dashboard.
+
+1. A race is measured from three hours after its scheduled start. On the 2027 calendar every race falls inside the Thursday to Sunday schedule on its own Sunday; Miami, Austin and Mexico City get one run (23:05 UTC) before the pause until Thursday.
+2. Each race is kept once in the `artifacts` table as `race_account`, key `2027::01`, because the disk of a cron run is thrown away. `scripts/export_site_data.py` reads it from there.
+3. A closed OpenF1 makes the race wait for the next run. A race without a full set of laps or without a result fails, is not kept and is tried again.
+4. The three parts are separate processes. None stops another, none holds another's memory, and the run's exit code is the worst of the three. The log gives the peak memory of each measured race and of the site update. On a Windows PC a cold run used 219 MB, 119 MB of it before any work; Render's limit is 512 MB and its own figure is not known yet.
+5. Race laps come from FastF1 when the F1 TV login works, else from OpenF1. The two agree closely in the dry; in the wet São Paulo race of 2026 OpenF1 moved a team's race pace by up to 0.4 s a lap and missed one pit stop.
+
+The log also counts the qualifying laps without speed or pedal data, which the site shows as "data not available".
+
+The site update (`scripts/export_site_data.py --publish`) builds every season since 2026, uploads the pages that changed to the public bucket, then the manifest that names them, and asks the site's host for one build. Without `SITE_BUCKET` it is skipped and the log says so. A rehearsal on a Windows PC with all of 2026 took 2 s and 175 MB. Setup and failure cases: `site/README.md`, "Put it online".
 
 ## Data sources
 

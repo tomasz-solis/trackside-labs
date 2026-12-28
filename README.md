@@ -56,9 +56,11 @@ Where it stands on the leak-free replay of 3.6, rounds 5 to 17, last checkpoint 
 The dashboard only reads. Background workers write:
 
 - `scripts/warmup_precompute.py`: precomputes forecasts for each checkpoint (production)
+- `scripts/build_race_accounts.py`: measures each finished race for the public site (`scripts/start_cron.sh` runs it after the forecasts, then updates the site with `scripts/export_site_data.py --publish`)
 - `scripts/run_session_automation.py`: updates after each session and attaches actuals
 - `scripts/update_from_race.py`: manual race update
 - `scripts/update_from_testing.py`: manual testing and practice update
+- `scripts/measure_testing.py`: rough order of the pack from testing, by cornering speed (warmup also runs it)
 
 Storage goes through `ArtifactStore`:
 

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
 
 import pandas as pd
 import pytest
+from scripts import build_race_accounts
 
 from src.data.circuit_registry import resolve_circuit
 from src.pipeline import warmup
@@ -59,6 +61,14 @@ def test_a_2027_run_without_fastf1_targets_bahrain(monkeypatch, fastf1_answer):
     targets = warmup._resolve_warmup_targets(2027, now_utc=now, horizon_races=2)
     assert targets.anchor_race_name == "Bahrain Grand Prix" and targets.anchor_is_sprint
     assert targets.target_races == ("Bahrain Grand Prix", "Saudi Arabian Grand Prix")
+
+
+def test_the_next_race_comes_from_the_calendar(monkeypatch):
+    monkeypatch.setattr(build_race_accounts.fastf1, "get_event_schedule", _nothing)
+    (race,) = build_race_accounts.races_to_next(2027, datetime(2027, 1, 1, tzinfo=UTC))
+    assert (race["round"], race["race"]) == (1, "Bahrain Grand Prix")
+    assert race["sessions"]["SQ"] == "2027-03-12T15:30:00+00:00"
+    json.dumps(race)
 
 
 def test_fastf1_comes_first_once_every_race_has_a_start_time():

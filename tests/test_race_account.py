@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import re
+import subprocess
+import sys
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -10,6 +15,9 @@ from scripts import build_race_accounts
 
 from src.analysis.race_account import (
     account_line,
+    completed_laps,
+    driver_gaps,
+    qualifying_events,
     qualifying_pace,
     race_account,
     race_trace,
@@ -73,7 +81,7 @@ def test_the_gap_splits_into_opening_lap_stops_and_racing_laps():
     assert car["gap"] == pytest.approx(4.5)
     assert account_line(car) == (
         "Ant gained 4.5 s over the racing laps, but lost 4.0 s on the opening lap and "
-        "5.0 s on laps with a stop or safety car."
+        "5.0 s on laps with a stop or a (virtual) safety car."
     )
 
 
@@ -96,7 +104,7 @@ def test_a_red_flag_is_named():
 
     assert account["red_flag"] is True
     line = account_line(_car(account), red_flag=True)
-    assert "stop, safety car or red flag" in line
+    assert "stop, a (virtual) safety car or a red flag" in line
 
 
 def test_uneven_wet_laps_still_split():
@@ -116,6 +124,21 @@ def test_lapped_and_retired_cars_get_places_only():
         assert "racing" not in car
         assert account_line(car) == ""
         assert car["after_lap_1"] is not None
+
+
+def test_the_lap_a_car_retired_on_is_not_counted():
+    laps = pd.DataFrame(
+        {
+            "Driver": ["RUS", "RUS", "VER", "ANT", "ANT", "GAS"],
+            "LapNumber": [1.0, 2.0, 1.0, 1.0, 2.0, 1.0],
+        }
+    )
+    results = pd.DataFrame({"Abbreviation": ["RUS", "ANT", "VER"], "Laps": [2.0, 1.0, 0.0]})
+
+    kept = completed_laps(laps, results)
+
+    # Out on lap 1 leaves nothing; a car the result does not list keeps its laps.
+    assert list(kept["Driver"]) == ["RUS", "RUS", "ANT", "GAS"]
 
 
 def test_time_added_by_the_official_result_is_shown_apart():
@@ -223,6 +246,224 @@ def test_one_failed_race_does_not_stop_the_others(patcher, tmp_path):
     assert [path.name for path in tmp_path.iterdir()] == ["2026_02.json"]
 
 
+def test_a_race_says_which_laps_have_no_data(patcher, tmp_path, caplog):
+    whole = {"gap": 0.0, "straights": 0.0, "braking": 17.0}
+    laps = {"Q1": {"ANT": whole, "RUS": {"gap": 0.1}}, "Q2": {"ANT": {"gap": 0, "straights": 0}}}
+    patcher.setattr(build_race_accounts, "enable_fastf1_cache", lambda: None)
+    patcher.setattr(
+        build_race_accounts,
+        "build_race",
+        lambda _year, number: {"qualifying_parts": laps if number == 1 else {"Q1": {"ANT": whole}}},
+    )
+
+    assert (
+        build_race_accounts.main(["--year", "2026", "--rounds", "1", "2", "--out", str(tmp_path)])
+        == 0
+    )
+    assert [record.getMessage() for record in caplog.records] == [
+        "Round 1, qualifying laps without data: straights in 1 of 3, braking in 2 of 3"
+    ]
+
+
+def test_a_measured_race_is_kept_unless_asked_and_a_bad_one_never_replaces_it(patcher, tmp_path):
+    new = {"round": 2, "cars": [{"driver": "ANT"}]}
+    patcher.setattr(build_race_accounts, "enable_fastf1_cache", lambda: None)
+    patcher.setattr(build_race_accounts, "build_race", lambda *_args: new)
+    path = tmp_path / "2026_02.json"
+    path.write_text('{"cars": [{"driver": "RUS"}]}', encoding="utf-8")
+    order = ["--year", "2026", "--rounds", "2", "--out", str(tmp_path)]
+
+    assert build_race_accounts.main(order) == 0
+    assert "RUS" in path.read_text(encoding="utf-8")
+
+    new["team_pace"] = {"Mercedes": float("nan")}
+    assert build_race_accounts.main([*order, "--rebuild"]) == 1
+    assert "RUS" in path.read_text(encoding="utf-8")
+
+    del new["team_pace"]
+    assert build_race_accounts.main([*order, "--rebuild"]) == 0
+    assert "ANT" in path.read_text(encoding="utf-8")
+
+
+def test_races_without_a_result_are_written_with_their_times_and_never_over_a_result(
+    patcher, tmp_path
+):
+    def _event(number, name, start):
+        row = {f"Session{index}": "None" for index in range(1, 6)}
+        row |= {f"Session{index}DateUtc": pd.NaT for index in range(1, 6)}
+        row |= {
+            "Session4": "Qualifying",
+            "Session4DateUtc": pd.Timestamp(start) - pd.Timedelta("1D"),
+        }
+        row |= {"Session5": "Race", "Session5DateUtc": pd.Timestamp(start)}
+        return {"RoundNumber": number, "EventName": f"{name} Grand Prix", **row}
+
+    past, future = pd.Timestamp("2020-03-15 15:00"), pd.Timestamp("2199-03-14 15:00")
+    schedule = pd.DataFrame(
+        [_event(1, "Past", past), _event(2, "Next", future), _event(3, "Later", future)]
+    )
+    patcher.setattr(build_race_accounts, "enable_fastf1_cache", lambda: None)
+    patcher.setattr(
+        build_race_accounts.fastf1, "get_event_schedule", lambda *_args, **_kwargs: schedule
+    )
+    order = ["--year", "2199", "--next", "--out", str(tmp_path)]
+
+    assert build_race_accounts.main(order) == 0
+    # A race that has begun keeps its page until it is measured.
+    begun, path = sorted(tmp_path.iterdir())
+    assert json.loads(begun.read_text(encoding="utf-8"))["race"] == "Past Grand Prix"
+    race = json.loads(path.read_text(encoding="utf-8"))
+    assert (path.name, race["race"]) == ("2199_02.json", "Next Grand Prix")
+    assert race["sessions"]["R"] == "2199-03-14T15:00:00+00:00"
+
+    path.write_text('{"cars": [{}]}', encoding="utf-8")
+    assert build_race_accounts.main(order) == 0
+    assert path.read_text(encoding="utf-8") == '{"cars": [{}]}'
+
+    schedule = schedule.iloc[:1]
+    assert build_race_accounts.main(order) == 0
+    schedule = schedule.iloc[:0]
+    assert build_race_accounts.main(order) == 1
+
+
+class _Database:
+    """Stands in for the artifact store in database mode."""
+
+    def __init__(self, *kept):
+        self.kept, self.down, self.refuses = dict.fromkeys(kept), False, False
+
+    def __call__(self):
+        return self
+
+    def list_artifacts(self, kind, *, key_prefix, strict, **_more):
+        assert (kind, strict) == ("race_account", True)
+        if self.down:
+            raise RuntimeError("the database is down")
+        return [{"artifact_key": key} for key in self.kept if key.startswith(key_prefix)]
+
+    def save_artifact(self, _kind, key, data):
+        if self.refuses:
+            return {"storage": "file_only"}
+        self.kept[key] = data
+        return {"id": "1"}
+
+
+@pytest.fixture
+def hourly(monkeypatch, tmp_path):
+    """Run the hourly job on a season of three finished races and one to come."""
+    database, measured = _Database("2027::01"), []
+
+    def _build(_year, number):
+        measured.append(number)
+        return {"year": 2027, "round": number, "cars": [{"driver": "ANT"}]}
+
+    now = datetime.now(UTC)
+    starts = {1: -400, 2: -200, 3: -3.1, 4: -2.9}
+    races = [
+        {"round": number, "sessions": {"R": (now + timedelta(hours=hours)).isoformat()}}
+        for number, hours in starts.items()
+    ]
+    monkeypatch.setenv("USE_DB_STORAGE", "dual_write")
+    for name, stand_in in {
+        "enable_fastf1_cache": lambda: None,
+        "install_archive_guard": lambda: None,
+        "restore_f1tv_token": lambda: None,
+        "save_f1tv_token": lambda _token: None,
+        "ArtifactStore": database,
+        "_calendar": lambda _year: races,
+        "build_race": _build,
+    }.items():
+        monkeypatch.setattr(build_race_accounts, name, stand_in)
+    order = ["--year", "2027", "--finished", "--store", "--next", "--out", str(tmp_path)]
+    return lambda: build_race_accounts.main(order), database, measured
+
+
+def _results(folder):
+    """Name the files with a result; the others only hold the times of a race."""
+    return [path.name for path in folder.iterdir() if "cars" in json.loads(path.read_bytes())]
+
+
+def test_the_hourly_job_measures_each_finished_race_once(hourly, tmp_path):
+    run, database, measured = hourly
+    assert run() == 0
+    # Round 1 is kept already, and round 4 may still be running.
+    assert measured == [2, 3]
+    assert database.kept["2027::03"]["cars"] == [{"driver": "ANT"}]
+    # Round 4 keeps its page meanwhile, and round 1 needs none: the database has it.
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "2027_02.json",
+        "2027_03.json",
+        "2027_04.json",
+    ]
+    assert _results(tmp_path) == ["2027_02.json", "2027_03.json"]
+
+    # The next run starts on an empty disk and has only the database.
+    for path in tmp_path.iterdir():
+        path.unlink()
+    assert run() == 0
+    assert measured == [2, 3]
+
+
+def test_a_race_the_database_did_not_take_is_tried_again(hourly, tmp_path):
+    run, database, measured = hourly
+    database.refuses = True
+    assert run() == 1
+    assert _results(tmp_path) == []
+
+    database.refuses = False
+    assert run() == 0
+    assert measured == [2, 3, 2, 3]
+
+
+def test_nothing_is_measured_without_the_list_of_kept_races(hourly, monkeypatch):
+    run, database, measured = hourly
+    database.down = True
+    assert run() == 1
+    monkeypatch.setenv("USE_DB_STORAGE", "file_only")
+    assert run() == 2
+    assert measured == []
+
+
+def test_a_live_session_makes_a_race_wait_and_is_no_failure(hourly, monkeypatch, tmp_path):
+    def _closed(*_args):
+        raise build_race_accounts.openf1.OpenF1LiveSession("closed")
+
+    run, _database, _measured = hourly
+    monkeypatch.setattr(build_race_accounts, "build_race", _closed)
+    assert run() == 0
+    assert _results(tmp_path) == []
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the hourly run is on Linux")
+@pytest.mark.parametrize(
+    ("forecasts", "races", "site", "code"),
+    [(0, 0, 0, 0), (1, 0, 0, 1), (0, 1, 0, 1), (0, 0, 2, 2), (2, 1, 1, 2), (137, 0, 1, 137)],
+)
+def test_a_failure_of_one_part_shows_and_stops_no_other(tmp_path, forecasts, races, site, code):
+    stub = tmp_path / "python"
+    stub.write_text(
+        f'#!/bin/sh\necho "$@"\ncase "$1" in *warmup*) exit {forecasts};; '
+        f"*accounts*) exit {races};; *) exit {site};; esac\n"
+    )
+    stub.chmod(0o755)
+    script = Path(build_race_accounts.__file__).with_name("start_cron.sh")
+    path = {"PATH": f"{tmp_path}:/usr/bin:/bin"}
+    run = {"args": ["bash", str(script), "2027"], "capture_output": True, "text": True}
+    done = subprocess.run(env={**path, "SITE_BUCKET": "site"}, **run)
+    assert done.returncode == code
+    assert done.stdout.splitlines() == [
+        "scripts/warmup_precompute.py --year 2027 --require-db",
+        "scripts/build_race_accounts.py --year 2027 --finished --store --next "
+        "--out data/processed/race_accounts",
+        "scripts/export_site_data.py --year 2026 2027 --publish",
+    ]
+
+    # Without a bucket the public site is left alone.
+    done = subprocess.run(env=path, **run)
+    assert done.returncode == max(forecasts, races)
+    assert "export_site_data" not in done.stdout
+
+
 def _laps(driver, stops=(), compounds=("SOFT",), laps=10, lost=0.0, late=0, status=None):
     """One car's laps. ``late`` moves every stint start, as the feeds sometimes do."""
     starts = [1, *(lap + 1 + late for lap in stops)]
@@ -326,6 +567,46 @@ def test_qualifying_pace_is_the_best_lap_of_either_car_in_any_segment():
     assert qualifying_pace(times) == {"A": 0.0, "B": 0.9}
 
 
+def test_qualifying_events_name_the_flag_the_rain_and_who_set_no_time_when_it_counted():
+    # 14 cars: ten reach the last part, two of the other four the second.
+    drivers = [f"D{place}" for place in range(1, 15)]
+    lap = pd.Timedelta(seconds=80)
+    results = pd.DataFrame({"Abbreviation": drivers, "Position": range(1, 15)})
+    results["Q1"] = [lap] * 13 + [pd.NaT]
+    results["Q2"] = [lap] * 11 + [pd.NaT] * 3
+    results["Q3"] = [lap] * 9 + [pd.NaT] * 5
+    laps = pd.DataFrame(
+        {"Driver": ["D1", "D1", "D2"], "Compound": ["SOFT", "WET", "HARD"], "TrackStatus": "1"}
+    )
+
+    dry = qualifying_events(laps.iloc[:1], results)
+    assert dry == {"red_flag": False, "wet_cars": 0, "no_time": ["D10", "D12", "D14"]}
+    stopped = qualifying_events(laps.assign(TrackStatus=["1", "25", "1"]), results)
+    assert (stopped["red_flag"], stopped["wet_cars"]) == (True, 1)
+
+
+def test_the_last_practice_that_ran_gives_the_order(patcher):
+    ran = {"FP2": [{"driver": "NOR"}, {"driver": "VER"}]}
+
+    def _results(_year, _race, code):
+        if code not in ran:
+            raise build_race_accounts.openf1.OpenF1Unavailable(code)
+        return ran[code]
+
+    patcher.setattr(build_race_accounts.openf1, "fetch_session_results", _results)
+    order = build_race_accounts._practice_order
+    assert order(2026, "Italian Grand Prix", {"FP3": ""}) == ["NOR", "VER"]
+    assert order(2026, "Italian Grand Prix", {"SQ": ""}) == []
+
+    def _down(*_args):
+        raise build_race_accounts.openf1.OpenF1TransportError("down")
+
+    # An outage must fail the race, not save it without a practice.
+    patcher.setattr(build_race_accounts.openf1, "fetch_session_results", _down)
+    with pytest.raises(build_race_accounts.openf1.OpenF1TransportError):
+        order(2026, "Italian Grand Prix", {"FP3": ""})
+
+
 def _pair(lost_a, lost_b, *, laps=14, age_b=0, stops_b=(), final=None):
     """Return two teammates' laps, dry weather, and matching race and qualifying results."""
     cars = []
@@ -359,6 +640,20 @@ def test_too_few_laps_alike_give_no_race_gap(change):
 
     assert gap["race"] is None and gap["race_laps"] < 8
     assert gap["qualifying"] == -0.2
+
+
+def test_any_two_drivers_are_compared_by_the_teammate_rule():
+    laps, weather, *_ = _pair(0.2, 0.5)
+    rival = laps[laps["Driver"] == "BBB"].assign(Driver="CCC", Team="U")
+    rival["LapTime"] += pd.Timedelta(seconds=1)
+
+    assert driver_gaps(pd.concat([laps, rival], ignore_index=True), weather) == {
+        "AAA-BBB": -0.3,
+        "AAA-CCC": -1.3,
+        "BBB-CCC": -1.0,
+    }
+    # Too few laps driven alike: the pair is left out, not shown as level.
+    assert driver_gaps(*_pair(0.2, 0.5, age_b=6)[:2]) == {}
 
 
 def test_a_driver_missing_from_a_session_leaves_that_gap_empty():

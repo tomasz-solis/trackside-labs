@@ -65,7 +65,7 @@ flowchart TD
 | `src/dashboard/team_comparison.py` | Team comparison tab |
 | `src/dashboard/accuracy.py` | Accuracy scores from saved forecasts and actuals |
 | `src/dashboard/accuracy_view.py` | Accuracy tab charts and KPIs |
-| `src/pipeline/site_data.py` | Data files for the public site: schema, build, hashed writer. Run by `scripts/export_site_data.py` |
+| `src/pipeline/site_data.py` | Data files for the public site: schema, build, hashed writer, and the check that an export loses nothing. Run by `scripts/export_site_data.py`, which writes to a folder or, through `src/persistence/site_bucket.py`, to the public bucket |
 
 ## Core components
 
@@ -81,9 +81,13 @@ flowchart TD
 
 **Practice blending.** `src/utils/fp_blending.py`. Builds the qualifying forecast from whatever sessions exist. More and cleaner sessions get more weight. Falls back to the testing profile, then to the model alone. See `docs/FP_BLENDING_SYSTEM.md`.
 
+**Calendar.** `src/utils/season_calendar.py`. Every lookup of a season or a race goes through it. FastF1 comes first; while it lists no season with a start time for every race, the committed `data/calendars/YEAR.json` stands in, and FastF1 is asked again an hour later. When a race moves, change that file too. A season without a file is FastF1's alone.
+
 **Race updates.** `src/utils/auto_updater.py`, `src/systems/updater.py`, `scripts/update_from_race.py`. Detects finished races and updates `current_season_performance`. Baseline and testing data stay separate.
 
 **Testing and practice updates.** `src/systems/testing_updater.py`, `scripts/update_from_testing.py`. Extracts car metrics from testing and practice and writes them to car characteristics. The dashboard captures practice sessions automatically.
+
+**Pre-season testing.** `src/extractors/testing_traits.py`. Measures each finished testing day once, by how the cars are driven and not by lap time, and gives a rough order of the pack with a range for every team. Warmup runs it until the first race; `scripts/measure_testing.py` runs it by hand. It is stored as `testing_traits` and no forecast reads it.
 
 **Persistence.** `src/persistence/` (`artifact_store.py`, `config.py`, `db.py`, `runtime_state_store.py`) and `src/utils/operational_observability.py`. One load and save interface for all storage modes, runtime locks so practice updates are not applied twice, and event counters in `operational_events`.
 
@@ -91,17 +95,18 @@ flowchart TD
 
 **Promotion and diagnostics.** `src/analysis/promotion_gate.py`, `src/analysis/component_diagnostics.py`, `src/models/shadow_challenger.py` and the `scripts/audit_*` and `scripts/generate_evaluation_report.py` scripts. A candidate model must lower MAE without hurting winner or top 3 accuracy or degrading many weekends. The gate writes `production_gate` to `data/evaluation/2026_evaluation_report.json`. See `docs/MODEL_PROMOTION.md`.
 
-The public site is a separate app in `site/` (Next.js, static). It reads only the files `scripts/export_site_data.py` writes. See `site/README.md`.
+The public site is a separate app in `site/` (Next.js, static). It reads only the files `scripts/export_site_data.py` writes; its public build copies them from a Supabase bucket. See `site/README.md`.
 
 ## Data
 
 | File | Holds |
 |---|---|
+| `data/calendars/2027.json` | The 2027 races, sprint weekends, testing and local start times, with their sources. Used while FastF1 has no calendar |
 | `data/processed/car_characteristics/2026_car_characteristics.json` | Per team: baseline performance, testing metrics, in-season results, uncertainty, compound pace and wear by circuit |
 | `data/processed/track_characteristics/2026_track_characteristics.json` | Track profile, overtaking difficulty and rate, pit loss, safety car odds |
 | `data/processed/driver_characteristics.json` | Pre-season driver ratings: racecraft, pace, experience, DNF inputs |
 | `data/processed/team_race_pace/2026_team_race_pace.json` | Per-race team pace gaps from green-flag laps. Seeds the `team_race_pace` store artifact, which warmup refreshes after each race (`src/extractors/team_race_pace.py`) |
-| `data/processed/race_accounts/2026_NN.json` | Per finished race: session starts, official results, team pace, and each car's gap, tyres and time lost by part. Written by `scripts/build_race_accounts.py`, read only by `scripts/export_site_data.py` |
+| `data/processed/race_accounts/2026_NN.json` | The next race: name and session starts. Per finished race: session starts, official results, the last practice order, what disturbed qualifying, team pace, each car's gap, tyres and time lost by part, the race gap of every two drivers, where on the lap each one lost time in qualifying, and what the track's lap is made of. Written by `scripts/build_race_accounts.py`, which the hourly run also keeps as the `race_account` store artifact, read only by `scripts/export_site_data.py` |
 | `data/processed/car_track_traits/2026_car_track_traits.json` | Per race: team traits (top speed, slow/medium/fast corner apex speed, braking, tyre deg) and track composition. Seeds the `car_track_traits` store artifact, refreshed in warmup (`src/extractors/car_track_traits.py`) |
 | `data/processed/team_strength_seconds_mapping/latest.json` | Team strength to seconds conversion, fitted on 2026. Seeds the `team_strength_seconds_mapping` store artifact, which warmup refits after every Q and R (`src/models/team_strength_refresh.py`) |
 

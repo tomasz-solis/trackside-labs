@@ -208,13 +208,15 @@ def test_warmup_cycle_persists_payload_that_dashboard_serves(monkeypatch, tmp_pa
     monkeypatch.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="Q",
-            expected_checkpoint="Q",
-            latest_ready_checkpoint="Q",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature=boundary_signature,
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="Q",
+                expected_checkpoint="Q",
+                latest_ready_checkpoint="Q",
+                checkpoint_ready=True,
+                reason="ready",
+                boundary_signature=boundary_signature,
+            )
         ),
     )
     monkeypatch.setattr(warmup, "get_artifact_versions", lambda year=2026: dict(artifact_versions))

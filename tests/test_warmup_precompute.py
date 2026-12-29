@@ -90,13 +90,15 @@ def test_run_warmup_precompute_cycle_is_idempotent(patcher):
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="PRE",
-            expected_checkpoint="PRE",
-            latest_ready_checkpoint="PRE",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature="boundary_sig",
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="PRE",
+                expected_checkpoint="PRE",
+                latest_ready_checkpoint="PRE",
+                checkpoint_ready=True,
+                reason="ready",
+                boundary_signature="boundary_sig",
+            )
         ),
     )
     patcher.setattr(warmup, "get_artifact_versions", lambda year=2026: {"k": (1, "ts")})
@@ -220,13 +222,15 @@ def test_run_warmup_precompute_cycle_refreshes_practice_before_hashing(patcher):
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="FP1",
-            expected_checkpoint="FP1",
-            latest_ready_checkpoint="FP1",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature="sig_fp1",
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="FP1",
+                expected_checkpoint="FP1",
+                latest_ready_checkpoint="FP1",
+                checkpoint_ready=True,
+                reason="ready",
+                boundary_signature="sig_fp1",
+            )
         ),
     )
     patcher.setattr(warmup, "is_sprint_weekend", lambda year, race_name: True)
@@ -335,13 +339,15 @@ def test_run_warmup_precompute_cycle_learns_completed_races_before_hashing(patch
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="PRE",
-            expected_checkpoint="PRE",
-            latest_ready_checkpoint="PRE",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature="sig_pre",
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="PRE",
+                expected_checkpoint="PRE",
+                latest_ready_checkpoint="PRE",
+                checkpoint_ready=True,
+                reason="ready",
+                boundary_signature="sig_pre",
+            )
         ),
     )
     patcher.setattr(warmup, "is_sprint_weekend", lambda year, race_name: False)
@@ -561,6 +567,50 @@ def test_session_data_is_overdue_four_hours_after_the_start(patcher, hours, reas
     assert (context.checkpoint_ready, context.reason) == (False, reason)
 
 
+def test_the_run_saves_the_start_times_scoring_reads(patcher, tmp_path):
+    """Only a Streamlit page view saved them, so scoring lost its deadline without one."""
+    from src.pipeline import update_flow
+    from src.utils import accuracy_targets
+
+    state_file = tmp_path / "boundary.json"
+    patcher.setattr(update_flow, "_EVENT_BOUNDARY_STATE_FILE", state_file)
+    patcher.setattr(accuracy_targets, "_EVENT_BOUNDARY_STATE_PATH", state_file)
+    start = datetime(2027, 3, 13, 16, 0, tzinfo=UTC)
+    snapshot = {
+        "has_schedule_data": True,
+        "session_schedule": {"Q": start.isoformat()},
+        "session_completion": {"Q": False},
+    }
+    patcher.setattr(warmup, "build_event_boundary_snapshot", lambda **kwargs: snapshot)
+
+    def resolve(summary):
+        warmup._resolve_checkpoint_context(
+            year=2027,
+            race_name="Bahrain Grand Prix",
+            is_sprint=True,
+            now_utc=start - timedelta(days=30),
+            session_detector=object(),
+            summary=summary,
+        )
+        return accuracy_targets._scheduled_session_start(
+            year=2027, race_name="Bahrain Grand Prix", session_name="Q"
+        )
+
+    summary = warmup.WarmupSummary(year=2027, status="success")
+    assert resolve(None) is None  # a dry run writes nothing
+    assert resolve(summary) == start
+    snapshot = {**snapshot, "session_schedule": {"Q": ""}}
+    assert resolve(summary) == start  # an empty schedule keeps the saved times
+
+    def save_fails(*args):
+        raise RuntimeError("store down")
+
+    snapshot = {**snapshot, "session_schedule": {"Q": start.isoformat()}}
+    patcher.setattr(warmup, "save_event_boundary", save_fails)
+    resolve(summary)
+    assert summary.errors == ["Bahrain Grand Prix [session start times]: store down"]
+
+
 @pytest.mark.parametrize(
     ("reason", "status"),
     [
@@ -632,13 +682,15 @@ def test_run_warmup_precompute_cycle_reconciles_accuracy_when_enabled(patcher):
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="PRE",
-            expected_checkpoint="PRE",
-            latest_ready_checkpoint="PRE",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature="boundary_sig",
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="PRE",
+                expected_checkpoint="PRE",
+                latest_ready_checkpoint="PRE",
+                checkpoint_ready=True,
+                reason="ready",
+                boundary_signature="boundary_sig",
+            )
         ),
     )
     patcher.setattr(warmup, "get_artifact_versions", lambda year=2026: {"k": (1, "ts")})
@@ -741,13 +793,15 @@ def test_run_warmup_precompute_cycle_skips_target_with_unknown_weekend_type(patc
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="PRE",
-            expected_checkpoint="PRE",
-            latest_ready_checkpoint="PRE",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature=f"{race_name}-sig",
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="PRE",
+                expected_checkpoint="PRE",
+                latest_ready_checkpoint="PRE",
+                checkpoint_ready=True,
+                reason="ready",
+                boundary_signature=f"{race_name}-sig",
+            )
         ),
     )
     patcher.setattr(warmup, "get_artifact_versions", lambda year=2026: {"k": (1, "ts")})
@@ -802,13 +856,15 @@ def test_run_warmup_precompute_cycle_returns_quickly_when_checkpoint_not_ready(p
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="FP1",
-            expected_checkpoint="FP1",
-            latest_ready_checkpoint="PRE",
-            checkpoint_ready=False,
-            reason="FP1_not_ready",
-            boundary_signature="boundary_sig",
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="FP1",
+                expected_checkpoint="FP1",
+                latest_ready_checkpoint="PRE",
+                checkpoint_ready=False,
+                reason="FP1_not_ready",
+                boundary_signature="boundary_sig",
+            )
         ),
     )
 
@@ -869,8 +925,8 @@ def test_run_warmup_precompute_cycle_uses_target_race_boundary_signatures(patche
         ),
     )
 
-    def _checkpoint_context(year, race_name, is_sprint, now_utc, session_detector):
-        del year, is_sprint, now_utc, session_detector
+    def _checkpoint_context(year, race_name, is_sprint, now_utc, session_detector, summary):
+        del year, is_sprint, now_utc, session_detector, summary
         if race_name == "Bahrain Grand Prix":
             return warmup.CheckpointContext(
                 checkpoint="FP1",
@@ -970,13 +1026,15 @@ def test_run_warmup_precompute_cycle_uses_checkpoint_overlay_predictor_for_targe
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="FP1",
-            expected_checkpoint="FP1",
-            latest_ready_checkpoint="FP1",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature="sig_anchor",
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="FP1",
+                expected_checkpoint="FP1",
+                latest_ready_checkpoint="FP1",
+                checkpoint_ready=True,
+                reason="ready",
+                boundary_signature="sig_anchor",
+            )
         ),
     )
     patcher.setattr(warmup, "get_artifact_versions", lambda year=2026: {"k": (1, "ts")})
@@ -1058,13 +1116,15 @@ def test_run_warmup_precompute_cycle_dry_run_plans_without_writes(patcher):
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="PRE",
-            expected_checkpoint="PRE",
-            latest_ready_checkpoint="PRE",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature="boundary_sig",
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="PRE",
+                expected_checkpoint="PRE",
+                latest_ready_checkpoint="PRE",
+                checkpoint_ready=True,
+                reason="ready",
+                boundary_signature="boundary_sig",
+            )
         ),
     )
     patcher.setattr(warmup, "get_artifact_versions", lambda year=2026: {"k": (1, "ts")})
@@ -1153,13 +1213,15 @@ def test_run_warmup_precompute_cycle_reports_db_verification_warning_on_missing_
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="PRE",
-            expected_checkpoint="PRE",
-            latest_ready_checkpoint="PRE",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature="boundary_sig",
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="PRE",
+                expected_checkpoint="PRE",
+                latest_ready_checkpoint="PRE",
+                checkpoint_ready=True,
+                reason="ready",
+                boundary_signature="boundary_sig",
+            )
         ),
     )
     patcher.setattr(warmup, "get_artifact_versions", lambda year=2026: {"k": (1, "ts")})
@@ -1243,13 +1305,15 @@ def test_run_warmup_precompute_cycle_backfills_prediction_logger_from_reused_pre
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="FP1",
-            expected_checkpoint="FP1",
-            latest_ready_checkpoint="FP1",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature="boundary_sig",
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="FP1",
+                expected_checkpoint="FP1",
+                latest_ready_checkpoint="FP1",
+                checkpoint_ready=True,
+                reason="ready",
+                boundary_signature="boundary_sig",
+            )
         ),
     )
     patcher.setattr(warmup, "get_artifact_versions", lambda year=2026: {"k": (1, "ts")})
@@ -1365,13 +1429,15 @@ def test_run_warmup_precompute_cycle_returns_locked_when_another_worker_holds_lo
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="PRE",
-            expected_checkpoint="PRE",
-            latest_ready_checkpoint="PRE",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature="boundary_sig",
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="PRE",
+                expected_checkpoint="PRE",
+                latest_ready_checkpoint="PRE",
+                checkpoint_ready=True,
+                reason="ready",
+                boundary_signature="boundary_sig",
+            )
         ),
     )
     patcher.setattr(
@@ -1748,13 +1814,15 @@ def test_practice_refresh_failure_still_saves_forecasts(patcher):
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="PRE",
-            expected_checkpoint="PRE",
-            latest_ready_checkpoint="PRE",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature="sig_pre",
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="PRE",
+                expected_checkpoint="PRE",
+                latest_ready_checkpoint="PRE",
+                checkpoint_ready=True,
+                reason="ready",
+                boundary_signature="sig_pre",
+            )
         ),
     )
     patcher.setattr(warmup, "is_sprint_weekend", lambda year, race_name: False)
@@ -1850,13 +1918,15 @@ def test_warmup_lock_is_taken_over_only_from_an_earlier_cron_run(
     patcher.setattr(
         warmup,
         "_resolve_checkpoint_context",
-        lambda year, race_name, is_sprint, now_utc, session_detector: warmup.CheckpointContext(
-            checkpoint="PRE",
-            expected_checkpoint="PRE",
-            latest_ready_checkpoint="PRE",
-            checkpoint_ready=True,
-            reason="ready",
-            boundary_signature="sig_pre",
+        lambda year, race_name, is_sprint, now_utc, session_detector, summary: (
+            warmup.CheckpointContext(
+                checkpoint="PRE",
+                expected_checkpoint="PRE",
+                latest_ready_checkpoint="PRE",
+                checkpoint_ready=True,
+                reason="ready",
+                boundary_signature="sig_pre",
+            )
         ),
     )
 

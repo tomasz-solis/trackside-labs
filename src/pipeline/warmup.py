@@ -52,6 +52,7 @@ from src.pipeline.update_flow import (
     auto_update_practice_characteristics_if_needed,
     boundary_signature,
     build_event_boundary_snapshot,
+    save_event_boundary,
 )
 from src.utils.accuracy_targets import legacy_target_keys_for_prediction, weekend_format_name
 from src.utils.model_version import get_model_version
@@ -302,8 +303,13 @@ def _resolve_checkpoint_context(
     is_sprint: bool,
     now_utc: datetime,
     session_detector: SessionDetector,
+    summary: WarmupSummary | None = None,
 ) -> CheckpointContext:
-    """Resolve expected and ready checkpoint labels using schedule and session readiness."""
+    """Resolve expected and ready checkpoint labels using schedule and session readiness.
+
+    With ``summary``, also save the race's session start times; a failed save is reported
+    there and does not stop the forecasts.
+    """
     snapshot = build_event_boundary_snapshot(
         year=year,
         race_name=race_name,
@@ -311,6 +317,12 @@ def _resolve_checkpoint_context(
         session_detector=session_detector,
         now_utc=now_utc,
     )
+    # A schedule without any start time must not replace the times already saved.
+    if summary is not None and any(snapshot.get("session_schedule", {}).values()):
+        try:
+            save_event_boundary(year, race_name, snapshot)
+        except _WARMUP_ERRORS as exc:
+            summary.errors.append(f"{race_name} [session start times]: {exc}")
     has_schedule_data = bool(snapshot.get("has_schedule_data"))
     current_boundary_signature = boundary_signature(snapshot) if has_schedule_data else ""
 
@@ -891,6 +903,7 @@ def _resolve_race_checkpoint(
             is_sprint=target_is_sprint,
             now_utc=ctx.run_now,
             session_detector=ctx.detector,
+            summary=None if ctx.dry_run else ctx.summary,
         )
 
     if not target_checkpoint_context.checkpoint_ready:
@@ -1488,6 +1501,7 @@ def run_warmup_precompute_cycle(
         is_sprint=targets.anchor_is_sprint,
         now_utc=run_now,
         session_detector=detector,
+        summary=None if dry_run else summary,
     )
     summary.checkpoint = checkpoint_context.checkpoint
     summary.expected_checkpoint = checkpoint_context.expected_checkpoint

@@ -239,6 +239,38 @@ def boundary_signature(snapshot: dict) -> str:
     return digest
 
 
+def save_event_boundary(
+    year: int, race_name: str, snapshot: dict, state: dict | None = None
+) -> None:
+    """Save a race's session start times; scoring reads them to reject late forecasts.
+
+    Raises RuntimeError when the database refuses the write.
+    """
+    if state is None:
+        state = _load_event_boundary_state()
+    state["races"][f"{year}::{race_name}"] = {
+        **snapshot,
+        "updated_at": datetime.now(UTC).isoformat(),
+    }
+    try:
+        _save_event_boundary_state(state)
+    except _UPDATE_ERRORS as exc:
+        logger.warning("Could not persist event-boundary refresh state: %s", exc)
+        record_counter(
+            "event_boundary_state_persist_failure_total",
+            labels={"year": year, "race_name": race_name},
+        )
+        record_alert(
+            "event_boundary_state_persist_failure",
+            f"Could not persist event-boundary refresh state for {race_name} {year}: {exc}",
+            labels={"year": year, "race_name": race_name},
+        )
+        if should_write_to_db():
+            raise RuntimeError(
+                f"Supabase event-boundary state persistence failed for {race_name} {year}: {exc}"
+            ) from exc
+
+
 def detect_event_boundary_refresh_if_needed(
     year: int,
     race_name: str,
@@ -319,27 +351,7 @@ def detect_event_boundary_refresh_if_needed(
             reason = "first_seen_after_boundary"
             new_sessions = list(current_elapsed)
 
-    state["races"][race_key] = {
-        **snapshot,
-        "updated_at": datetime.now(UTC).isoformat(),
-    }
-    try:
-        _save_event_boundary_state(state)
-    except _UPDATE_ERRORS as exc:
-        logger.warning("Could not persist event-boundary refresh state: %s", exc)
-        record_counter(
-            "event_boundary_state_persist_failure_total",
-            labels={"year": year, "race_name": race_name},
-        )
-        record_alert(
-            "event_boundary_state_persist_failure",
-            f"Could not persist event-boundary refresh state for {race_name} {year}: {exc}",
-            labels={"year": year, "race_name": race_name},
-        )
-        if should_write_to_db():
-            raise RuntimeError(
-                f"Supabase event-boundary state persistence failed for {race_name} {year}: {exc}"
-            ) from exc
+    save_event_boundary(year, race_name, snapshot, state=state)
 
     return {
         "refresh_needed": refresh_needed,

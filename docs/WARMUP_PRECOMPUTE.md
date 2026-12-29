@@ -35,14 +35,16 @@ PRE forecasts are computed on the first run. A logged PRE forecast is replaced w
 
 A sprint or race that has finished but has no published classification yet shows as pending and does not block the checkpoint. The payload is recomputed each run until the result is there. Once qualifying is done, qualifying is no longer forecast, and the race forecast uses the actual grid.
 
+Each run also saves the session start times of the races it forecasts. Scoring uses them to reject a forecast made after the next session had started.
+
 ## After the forecasts: finished races and the public site
 
-`bash scripts/start_cron.sh 2027` runs the forecasts, measures every finished race that is not measured yet, and updates the public site. A measured race holds results, gaps, tyres, team and driver pace, corner times, full throttle and braking. It is not live yet: Render still runs `warmup_precompute.py` alone until the cron's command is changed in its dashboard.
+`bash scripts/start_cron.sh 2027` runs the forecasts, measures every finished race that is not measured yet, and updates the public site. A measured race holds results, gaps, tyres, team and driver pace, corner times, full throttle and braking. Render runs it since 2026-12-29.
 
 1. A race is measured from three hours after its scheduled start. On the 2027 calendar every race falls inside the Thursday to Sunday schedule on its own Sunday; Miami, Austin and Mexico City get one run (23:05 UTC) before the pause until Thursday.
 2. Each race is kept once in the `artifacts` table as `race_account`, key `2027::01`, because the disk of a cron run is thrown away. `scripts/export_site_data.py` reads it from there.
 3. A closed OpenF1 makes the race wait for the next run. A race without a full set of laps or without a result fails, is not kept and is tried again.
-4. The three parts are separate processes. None stops another, none holds another's memory, and the run's exit code is the worst of the three. The log gives the peak memory of each measured race and of the site update. On a Windows PC a cold run used 219 MB, 119 MB of it before any work; Render's limit is 512 MB and its own figure is not known yet.
+4. The three parts are separate processes. None stops another, none holds another's memory, and the run's exit code is the worst of the three. The log gives the peak memory of each measured race and of the site update. On a Windows PC a cold run used 219 MB, 119 MB of it before any work. On Render the site update used 301 MB of the 512 MB limit; measuring a race there is not known yet.
 5. Race laps come from FastF1 when the F1 TV login works, else from OpenF1. The two agree closely in the dry; in the wet São Paulo race of 2026 OpenF1 moved a team's race pace by up to 0.4 s a lap and missed one pit stop.
 
 The log also counts the qualifying laps without speed or pedal data, which the site shows as "data not available".

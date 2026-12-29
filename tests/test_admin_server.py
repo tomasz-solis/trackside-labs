@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
+import sys
 import time
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -429,9 +432,30 @@ def test_entry_lists_are_asked_for_only_on_the_race_weekend(
         asked.append(checkpoint_session)
         return _LINEUPS
 
-    monkeypatch.setattr("src.utils.lineups.get_lineups", lineups)
+    monkeypatch.setattr(panel, "get_lineups", lineups)
     panel._lineups.clear()
     today = datetime.now(UTC).date()
     for name, days in (("Far", 30), ("Near", 2), ("Near", 2)):
         panel._race_lineups(2027, panel.Race(name, 1, today + timedelta(days=days)), {})
     assert asked == [None, "Q"]
+
+
+def test_the_page_imports_nothing_new_while_its_readers_run_side_by_side() -> None:
+    """Two threads importing one module for the first time deadlocked on the first live load."""
+    code = """
+import sys
+from datetime import date
+from src.admin import panel
+before = {name for name in sys.modules if name.startswith("src.")}
+panel.race_inputs(2027, panel.Race("Bahrain Grand Prix", 1, date(2099, 3, 14)))
+panel.health(2027)
+print("new:", sorted({name for name in sys.modules if name.startswith("src.")} - before))
+"""
+    done = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        check=True,
+        env={**os.environ, "USE_DB_STORAGE": "file_only"},
+    )
+    assert "new: []" in done.stdout

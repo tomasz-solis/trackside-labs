@@ -1,7 +1,8 @@
 """What the admin page shows and saves: the race, its penalties and stand-ins, runs and health.
 
 No web code here. Every function blocks on the database or the Render API, so the server calls
-them from a worker thread.
+them from a worker thread. Several run side by side, so everything they use is imported here: two
+threads importing the same module for the first time can deadlock, and one read then comes back empty.
 """
 
 from __future__ import annotations
@@ -13,10 +14,22 @@ from collections.abc import Mapping, Sequence
 from datetime import UTC, date, datetime
 from typing import Any, NamedTuple
 
+import fastf1
+
+import src.persistence.artifact_store  # noqa: F401 - the penalty and stand-in readers import it late
+import src.persistence.runtime_state_store  # noqa: F401 - so do the forecast status and the count
 from src.pipeline import render_ops
+from src.pipeline.cache import get_artifact_versions
+from src.pipeline.precomputed_predictions import (
+    compute_artifact_hash,
+    load_precompute_horizon_index,
+)
 from src.utils.driver_name_mapper import DriverNameMapper
 from src.utils.driver_substitutions import load_configured_substitutions, save_substitutions
 from src.utils.grid_penalties import load_configured_penalties, save_penalties
+from src.utils.lineups import get_lineups, load_current_lineups
+from src.utils.operational_observability import count_recent_events
+from src.utils.season_calendar import season_schedule
 
 logger = logging.getLogger(__name__)
 
@@ -89,10 +102,6 @@ def penalty_label(penalty: Any) -> str:
 
 
 def _races(year: int) -> list[Race]:
-    import fastf1
-
-    from src.utils.season_calendar import season_schedule
-
     schedule = season_schedule(year, fastf1.get_event_schedule)
     races = [
         Race(str(row["EventName"]).strip(), int(row["RoundNumber"]), row["EventDate"].date())
@@ -121,8 +130,6 @@ def load_season(today: date | None = None) -> Season:
 
 
 def _base_lineups(year: int) -> dict[str, list[str]]:
-    from src.utils.lineups import load_current_lineups
-
     return load_current_lineups(year=year) or {}
 
 
@@ -132,8 +139,6 @@ def _race_lineups(year: int, race: Race, swaps: Mapping[str, str]) -> dict[str, 
     Asking for an entry list loads up to five sessions. That waits until the race weekend, and
     the answer is kept for ten minutes. ``swaps`` are the saved stand-ins; new ones ask again.
     """
-    from src.utils.lineups import get_lineups
-
     key = (year, race.name, _seen(swaps))
     kept = _lineups.get(key)
     if kept and time.monotonic() - kept[0] < _LINEUP_SECONDS:
@@ -280,13 +285,6 @@ def _said(moment: datetime | None) -> str:
 
 def health(year: int) -> dict[str, Any]:
     """Return which races have a forecast that matches the saved data and the live code."""
-    from src.pipeline.cache import get_artifact_versions
-    from src.pipeline.precomputed_predictions import (
-        compute_artifact_hash,
-        load_precompute_horizon_index,
-    )
-    from src.utils.operational_observability import count_recent_events
-
     result: dict[str, Any] = {"state": "unknown", "races": [], "made": "", "refused": None}
     result["refused"] = count_recent_events("admin_access_denied", days=7)
     try:

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}{{ race.short }} {{ season.year }}, admin{% end %}
+{% block account %}
+<form method="post" action="/sign-out">{% module xsrf_form_html() %}<button class="plain">Sign out</button></form>
+{% end %}
+{% block main %}
+{% set ready = [name for name, done_ in health["races"] if done_] %}
+<div class="opening">
+  <div>
+    {% if runs["running"] %}<h1>An update is running</h1>
+    {% elif runs["failed"] %}<h1>The last update failed</h1>
+    {% elif health["state"] == "ready" %}<h1>Forecasts are up to date</h1>
+    {% elif health["state"] == "unknown" %}<h1>Forecast status not available</h1>
+    {% else %}<h1>Forecasts need an update</h1>{% end %}
+    <p class="lead">
+      {% if runs["running"] %}Started {{ runs["rows"][0]["when"] }}. It takes about 6 minutes. Reload the page to see the result.
+      {% elif health["state"] == "ready" %}{{ len(ready) }} races have a forecast that uses everything saved here.
+      {% elif health["state"] == "outdated" %}Something changed since the last update: an entry on this page, the data or the code. The public site shows the earlier forecasts until the next one.
+      {% elif health["state"] == "partial" %}{{ len(ready) }} of {{ len(health["races"]) }} races have a forecast.
+      {% else %}The database did not answer. Reload the page in a minute.{% end %}
+    </p>
+  </div>
+  <form method="post" action="/update" class="update">
+    {% module xsrf_form_html() %}
+    <input type="hidden" name="race" value="{{ race.name }}">
+    <button class="button">{% if runs["running"] %}Start again{% else %}Update forecasts{% end %}</button>
+    <p class="note">{% if runs["running"] %}Stops the running update and begins a new one.{% else %}Rebuilds the forecasts, then the public site.{% end %}</p>
+    {% if error and at == "update" %}<p class="error" role="alert">{{ error }}</p>{% end %}
+  </form>
+</div>
+{% if done %}<p class="done" role="status">{{ done }}</p>{% end %}
+
+<nav class="picker" aria-label="Races">
+  <span aria-hidden="true">Race</span>
+  <button type="button" popovertarget="races" class="box">
+    <span class="sr">Race: </span>{{ race.short }}
+    <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>
+  </button>
+  <ol id="races" popover="auto">
+    {% for one in season.races %}
+    <li><a href="/?race={{ url_escape(one.name) }}"{% if one.name == race.name %} aria-current="page"{% end %}><span>{{ one.round }}</span> {{ one.short }}</a></li>
+    {% end %}
+  </ol>
+  <p>{{ race.day.day }} {{ race.day.strftime("%B %Y") }}</p>
+</nav>
+
+<section class="pair inputs">
+  <div id="penalties">
+    <h2>Grid penalties</h2>
+    {% if error and at == "penalties" %}<p class="error" role="alert">{{ error }}</p>{% end %}
+    <form method="post" action="/penalties">
+      {% module xsrf_form_html() %}
+      <input type="hidden" name="race" value="{{ race.name }}">
+      <input type="hidden" name="seen" value="{{ penalties_seen }}">
+      <div class="row">
+        <label><span>Driver</span>
+          <select name="driver" autocomplete="off">
+            <option value="">Choose</option>
+            {% for code, name in racing %}<option value="{{ code }}"{% if typed.get("driver") == code %} selected{% end %}>{{ name }}</option>{% end %}
+          </select>
+        </label>
+        <label><span>Penalty</span>
+          <select name="penalty" autocomplete="off">
+            <option value="">Choose</option>
+            {% for value, label in choices %}<option value="{{ value }}"{% if typed.get("penalty") == value %} selected{% end %}>{{ label }}</option>{% end %}
+          </select>
+        </label>
+        <button class="button">Save penalty</button>
+      </div>
+      {% if penalties %}
+      <ul class="saved">
+        {% for code, name, label in penalties %}
+        <li><b>{{ name }}</b> <span>{{ label }}</span> <button name="remove" value="{{ code }}">Remove<span class="sr"> the penalty of {{ name }}</span></button></li>
+        {% end %}
+      </ul>
+      {% if len(penalties) > 1 %}<button name="clear" value="1" class="plain">Remove all {{ len(penalties) }}</button>{% end %}
+      {% else %}<p class="note">No penalties for this race.</p>{% end %}
+    </form>
+  </div>
+
+  <div id="stand-ins">
+    <h2>Stand-in drivers</h2>
+    {% if error and at == "stand-ins" %}<p class="error" role="alert">{{ error }}</p>{% end %}
+    <form method="post" action="/stand-ins">
+      {% module xsrf_form_html() %}
+      <input type="hidden" name="race" value="{{ race.name }}">
+      <input type="hidden" name="seen" value="{{ swaps_seen }}">
+      {% set rows = typed.get("pairs") or [*swaps, ("", ""), *([] if swaps else [("", "")])] %}
+      {% for number, (out, into) in enumerate(rows, 1) %}
+      <div class="row">
+        <label><span>Out<span class="sr">, row {{ number }}</span></span>
+          <select name="out" autocomplete="off">
+            <option value="">Nobody</option>
+            {% for code, name in regulars %}<option value="{{ code }}"{% if out == code %} selected{% end %}>{{ name }}</option>{% end %}
+          </select>
+        </label>
+        <label><span>Drives instead<span class="sr">, row {{ number }}</span></span>
+          <select name="in" autocomplete="off">
+            <option value="">Nobody</option>
+            <optgroup label="Not in a car now">
+              {% for code, name in others %}<option value="{{ code }}"{% if into == code %} selected{% end %}>{{ name }}</option>{% end %}
+              <option value="other"{% if into == "other" %} selected{% end %}>Another driver</option>
+            </optgroup>
+            <optgroup label="Regular drivers">
+              {% for code, name in regulars %}<option value="{{ code }}"{% if into == code %} selected{% end %}>{{ name }}</option>{% end %}
+            </optgroup>
+          </select>
+        </label>
+      </div>
+      {% end %}
+      <div class="row">
+        <label><span>Code, for "Another driver" only</span>
+          <input name="other" value="{{ typed.get("other", "") }}" maxlength="3" pattern="[A-Za-z]{3}" title="Three letters, as on the timing screen" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        </label>
+        <button class="button">Save stand-ins</button>
+      </div>
+      <p class="note">When a regular driver moves to another car, use the next row for who takes that seat. To remove a stand-in, set both boxes to Nobody. From second practice, or sprint qualifying, the official entry list is used by itself; an entry here wins over it.</p>
+    </form>
+  </div>
+</section>
+
+<section class="part">
+  <h2>Line-up for {{ race.short }}</h2>
+  {% if teams %}
+  <ul class="teams">
+    {% for team in teams %}
+    <li><h3>{{ team["name"] }}</h3>
+      {% for seat in team["seats"] %}<p>{{ seat["name"] }}{% if seat["instead_of"] %} <span>for {{ seat["instead_of"] }}</span>{% end %}{% if seat["penalty"] %} <span>{{ seat["penalty"] }}</span>{% end %}</p>{% end %}
+    </li>
+    {% end %}
+  </ul>
+  {% else %}<p class="note">No line-up could be read.</p>{% end %}
+</section>
+
+<section class="part pair">
+  <div>
+    <h2>Last updates</h2>
+    {% if not runs["known"] %}<p class="note">The list of updates could not be read from Render.</p>
+    {% elif not runs["rows"] %}<p class="note">No updates yet.</p>
+    {% else %}
+    <table>
+      <thead><tr><th scope="col">Started</th><th scope="col">Result</th><th scope="col">Took</th></tr></thead>
+      <tbody>{% for run in runs["rows"] %}<tr><td>{{ run["when"] }}</td><td>{{ run["result"] }}</td><td>{{ run["took"] }}</td></tr>{% end %}</tbody>
+    </table>{% end %}
+    <p class="note">Runs by itself every hour from Thursday to Sunday.</p>
+  </div>
+  <div>
+    <h2>Forecasts</h2>
+    {% if health["races"] %}
+    <table>
+      <thead><tr><th scope="col">Race</th><th scope="col">Forecast</th></tr></thead>
+      <tbody>{% for name, done_ in health["races"] %}<tr><td>{{ name.removesuffix(" Grand Prix") }}</td><td>{% if done_ %}Ready{% else %}Missing{% end %}</td></tr>{% end %}</tbody>
+    </table>
+    <p class="note">Saved {{ health["made"] }}.</p>
+    {% elif health["state"] == "outdated" %}<p class="note">None uses everything saved here yet. Update the forecasts.</p>
+    {% else %}<p class="note">Not available.</p>{% end %}
+    <p class="note">{% if health["refused"] is None %}Refused sign-ins could not be counted.{% elif health["refused"] == 0 %}No refused sign-ins in the last 7 days.{% else %}Refused sign-ins in the last 7 days: {{ health["refused"] }}.{% end %}</p>
+  </div>
+</section>
+{% end %}

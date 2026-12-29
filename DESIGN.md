@@ -197,6 +197,15 @@ Each team name leads to that team's page, which is about that team only. It open
 
 `/accuracy/2026` opens with how far off predictions were, and says in the lead which simple guess was still closer. Then the two verdicts, the season trend, the sessions furthest off and why, both sessions against simple guesses and over the weekend, the predicted winners, and every race in numbers, folded. Qualifying is always on the left and the race on the right, as in a weekend. It shows the predictions as saved, from every version of the model that season.
 
+## Admin page
+
+It lives in `src/admin`, on its own address, and loads the public site's stylesheet, so a colour or a type size changes in one place. It has no scripts.
+
+- The headline is the state of the forecasts, and the button to update them stands beside it.
+- One race dropdown steers the entries and the line-up below it. It lists only races still to come.
+- Penalties on the left, stand-in drivers on the right, then the line-up with every change marked in words, then the last updates and the forecasts.
+- An error stands at the form it belongs to, says that nothing was saved and keeps what was chosen.
+
 ## Before a race
 
 The page of a race without a result opens with the predicted winner, second and third, and when the race starts. Then the predicted order in qualifying on the left and in the race on the right, and when each session starts, in UTC. Without a prediction it says that none has been saved yet. It gives no win chance in the headline and never says "gained" about a race that has not been run.

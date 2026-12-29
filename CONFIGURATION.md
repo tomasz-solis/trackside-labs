@@ -91,7 +91,17 @@ Sign in on the `redirect_uri` host: the login cookie is set there only. A signed
 | `RENDER_PRECOMPUTE_CRON_ID` | The `trackside-labs-warmup` cron job, for "Trigger precompute run" |
 | `RENDER_WEB_SERVICE_ID` | The web service, for "Restart web service" |
 
-The `RENDER_*` variables are optional. Without them the two Render buttons are disabled and say which variable is missing. "Clear dashboard caches" always works. Precompute never runs in the web process: the button starts the cron service, and a new trigger cancels a run in progress.
+**Admin page.** `python -m src.admin.server` serves the admin page in the public site's look: grid penalties, stand-in drivers, the update button, the last updates and forecast status. It is built to replace the panel above on the same address; until the service's start command is changed, the panel is what runs.
+
+It reads the same `secrets.toml` and `RENDER_*` variables, and it does not start when a setting is missing. Every request must carry Cloudflare Access's signature and a Google sign-in under 12 hours old. With a `redirect_uri` on localhost it skips the Cloudflare check and listens to this computer only.
+
+| Variable | Used for |
+|---|---|
+| `TL_ADMIN_EMAILS` | Accounts allowed in, by both locks |
+| `TL_ACCESS_TEAM` | The Cloudflare team name, the part before `.cloudflareaccess.com` |
+| `TL_ACCESS_AUD` | The Application Audience (AUD) tag of the Access application |
+
+The `RENDER_*` variables are optional for the operator panel. Without them the two Render buttons are disabled and say which variable is missing. "Clear dashboard caches" always works. Precompute never runs in the web process: the button starts the cron service, and a new trigger cancels a run in progress.
 
 **Public site.** Set on the cron only, except the last one. Setup: `site/README.md`, "Put it online".
 

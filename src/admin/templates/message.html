@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% end %}
+{% block main %}
+<section class="alone">
+  <h1>{{ title }}</h1>
+  <p class="lead">{{ text }}</p>
+  {% if sign_in %}<a class="button" href="/sign-in">Sign in with Google</a>
+  {% else %}<a class="button" href="/">Back to the start</a>{% end %}
+</section>
+{% end %}

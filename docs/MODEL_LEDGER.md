@@ -3120,9 +3120,9 @@ Before race 1 the forecast reads `preseason_overall_performance`. The rollover c
 
 Now the rollover sets the field to `overall_performance`, last season's end state. The largest moves: Aston Martin 0.47 to 0.12, Cadillac 0.35 to 0.06, Williams 0.55 to 0.28, Ferrari 0.70 to 0.88, Mercedes 0.75 to 0.90, McLaren 0.85 to 0.80.
 
-In a file-only trial Verstappen stays the predicted Bahrain winner. Norris and Piastri drop from second and third to sixth and eighth, Antonelli and Hamilton take their places, and Alonso drops from tenth to 18th.
+On the site Verstappen stays the predicted Bahrain Grand Prix winner. Norris and Piastri drop from second and third to sixth and eighth, Leclerc and Russell take their places, and Alonso drops from tenth to 18th.
 
-No replay was run: replays of 2026 do not pass through the rollover, and accuracy on 2027 cannot be measured yet. The version stays 3.11. The three PRE forecasts saved on 2026-12-29 at 08:43 to 08:46 UTC used the old ratings.
+No replay was run: replays of 2026 do not pass through the rollover, and accuracy on 2027 cannot be measured yet. The version stays 3.11. The three PRE forecasts saved on 2026-12-29 at 08:43 to 08:46 UTC used the old ratings; the run at 15:48 UTC replaced them, with version 2 of the car state.
 
 Rollback trigger: before race 1, a 2027 team's `preseason_overall_performance` differs from its 2026 end state. Then save version 1 of `2027::car_characteristics` again and revert the commit.
 

@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from src.data.actual_results_fetcher import _result_row_is_dnf
+from src.persistence.config import should_write_to_db
 
 CharacteristicPayload = dict[str, Any]
 RacePaceMap = dict[str, float]
@@ -352,6 +353,20 @@ def _create_backup_if_needed(*, characteristics_file: Path, logger: logging.Logg
         logger.debug("Created backup at %s", backup_file)
 
 
+def save_season_state(
+    store: Any, artifact_type: str, artifact_key: str, data: dict[str, Any], version: int
+) -> None:
+    """Save learned state, and raise when the database should have it but does not.
+
+    Reads take the database first, so a file alone loses the race once it is marked learned.
+    """
+    saved = store.save_artifact(
+        artifact_type=artifact_type, artifact_key=artifact_key, data=data, version=version
+    )
+    if should_write_to_db() and (saved or {}).get("storage") == "file_only":
+        raise RuntimeError(f"The database did not save {artifact_key} version {version}")
+
+
 def _save_characteristics_payload(
     *,
     store: Any,
@@ -360,9 +375,9 @@ def _save_characteristics_payload(
     characteristics_file: Path,
     logger: logging.Logger,
 ) -> None:
-    """Persist characteristics via artifact store with file fallback.
+    """Persist characteristics via artifact store.
 
-    Raises when the store holds a newer version than the one learned from: readers take the
+    Raises when the database does not take the save, so the race stays unlearned, and when the store holds a newer version than the one learned from: readers take the
     highest, so the race would be lost (Spain 2026 was).
     """
     current_version = char_data.get("version", 0)
@@ -377,14 +392,17 @@ def _save_characteristics_payload(
 
     _create_backup_if_needed(characteristics_file=characteristics_file, logger=logger)
     try:
-        store.save_artifact(
-            artifact_type="car_characteristics",
-            artifact_key=f"{year}::car_characteristics",
-            data=char_data,
-            version=new_version,
+        save_season_state(
+            store,
+            "car_characteristics",
+            f"{year}::car_characteristics",
+            char_data,
+            new_version,
         )
         logger.info("Updated team characteristics (v%s) via ArtifactStore", new_version)
     except (RuntimeError, OSError, TypeError, ValueError) as exc:
+        if should_write_to_db():
+            raise
         logger.error("ArtifactStore save failed: %s, falling back to file", exc)
         with open(characteristics_file, "w") as f:
             json.dump(char_data, f, indent=2)

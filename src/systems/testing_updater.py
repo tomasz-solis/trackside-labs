@@ -111,6 +111,7 @@ from src.systems.testing_updater_sessions import (
 from src.systems.testing_updater_sessions import (
     testing_session_has_started as _testing_session_has_started_impl,
 )
+from src.systems.updater_flow import save_season_state
 from src.utils.car_snapshot_history import (
     SNAPSHOT_ARTIFACT_TYPE,
     build_car_characteristics_snapshot_payload,
@@ -1146,19 +1147,14 @@ def update_from_testing_sessions(
     )
 
     if should_write_to_db() and not dry_run:
-        try:
-            artifact_store.save_artifact(
-                artifact_type="car_characteristics",
-                artifact_key=artifact_key,
-                data=characteristics,
-                version=int(characteristics.get("version", 1)),
-            )
-        except (APIError, AttributeError, OSError, RuntimeError, TypeError, ValueError) as exc:
-            logger.warning(
-                "Could not persist testing/practice characteristics to ArtifactStore (%s): %s",
-                artifact_key,
-                exc,
-            )
+        # Not caught: the caller marks the session done, so a lost save would lose its laps.
+        save_season_state(
+            artifact_store,
+            "car_characteristics",
+            artifact_key,
+            characteristics,
+            int(characteristics.get("version", 1)),
+        )
 
     snapshot_keys: list[str] = []
     if not dry_run:

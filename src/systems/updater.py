@@ -25,6 +25,7 @@ from src.models.driver_seconds_state import (
     update_driver_seconds_from_teammate_aggregates,
 )
 from src.persistence.artifact_store import ArtifactStore
+from src.persistence.config import should_write_to_db
 from src.systems.compound_analyzer import (
     aggregate_compound_samples,
     extract_compound_metrics,
@@ -38,6 +39,7 @@ from src.systems.driver_update_trace import (
 from src.systems.updater_flow import (
     event_already_applied,
     record_applied_event,
+    save_season_state,
 )
 from src.systems.updater_flow import (
     extract_dnf_drivers as _extract_dnf_drivers,
@@ -121,7 +123,7 @@ def _persist_driver_characteristics_payload(
     payload: dict,
     year: int,
 ) -> None:
-    """Save driver characteristics to the store and JSON file."""
+    """Save driver characteristics to the store and JSON file. Raises when the database fails."""
     artifact_key = f"{year}::driver_characteristics"
     processed_root = Path(store.data_root) / "processed"
     fallback_file = _driver_characteristics_fallback_paths(processed_root, year)[0]
@@ -150,14 +152,11 @@ def _persist_driver_characteristics_payload(
             json.dump(payload, f, indent=2)
 
     try:
-        store.save_artifact(
-            artifact_type="driver_characteristics",
-            artifact_key=artifact_key,
-            data=payload,
-            version=new_version,
-        )
+        save_season_state(store, "driver_characteristics", artifact_key, payload, new_version)
         _write_fallback_file()
     except (RuntimeError, OSError, TypeError, ValueError) as exc:
+        if should_write_to_db():
+            raise
         logger.warning(
             "ArtifactStore save failed for driver characteristics: %s. "
             "Falling back to season-scoped file %s.",

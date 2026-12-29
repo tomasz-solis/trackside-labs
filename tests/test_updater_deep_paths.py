@@ -10,7 +10,7 @@ import pytest
 from fastf1.exceptions import DataNotLoadedError
 
 from src.data import openf1_session
-from src.systems import updater
+from src.systems import updater, updater_flow
 from src.systems.updater_flow import extract_dnf_drivers
 
 
@@ -1590,3 +1590,40 @@ def test_update_team_characteristics_refuses_to_learn_from_an_old_version(patche
         updater.update_team_characteristics(race_results, session, characteristics_file)
 
     assert characteristics_file.read_text() == before
+
+
+@pytest.mark.parametrize("answer", ["file_only", "raises"])
+def test_a_race_the_database_did_not_save_is_not_learned(patcher, tmp_path, answer):
+    """In production a file copy vanishes with the run, so the save must fail loudly."""
+
+    class Store:
+        data_root = tmp_path
+
+        def get_latest_version(self, *_args):
+            return 5
+
+        def save_artifact(self, **_kwargs):
+            if answer == "raises":
+                raise RuntimeError("db down")
+            return {"storage": "file_only"}
+
+    for module in (updater, updater_flow):
+        patcher.setattr(module, "should_write_to_db", lambda: True)
+    file = tmp_path / "2026_car_characteristics.json"
+    file.write_text("{}")
+    with pytest.raises(RuntimeError):
+        updater_flow._save_characteristics_payload(
+            store=Store(),
+            year="2026",
+            char_data={"version": 5},
+            characteristics_file=file,
+            logger=updater.logger,
+        )
+    with pytest.raises(RuntimeError):
+        updater._persist_driver_characteristics_payload(
+            Store(), {"version": 5, "drivers": {}}, 2026
+        )
+
+    for module in (updater, updater_flow):
+        patcher.setattr(module, "should_write_to_db", lambda: False)
+    updater._persist_driver_characteristics_payload(Store(), {"version": 5, "drivers": {}}, 2026)

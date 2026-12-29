@@ -11,6 +11,7 @@ import pytest
 
 from src.systems import testing_updater as tu
 from src.systems import testing_updater_sessions as tus
+from src.systems import updater_flow
 
 
 class _Event(dict):
@@ -652,6 +653,14 @@ def test_update_from_testing_sessions_persists_to_artifact_store_when_db_enabled
     # Snapshots auto-increment (version=None) so a re-extraction supersedes the latest
     # version the reader (load_artifact version="latest") picks up.
     assert second_call["version"] is None
+
+    # A save that never reached the database must fail, or the session counts as learned.
+    patcher.setattr(updater_flow, "should_write_to_db", lambda: True)
+    store_instance.save_artifact.return_value = {"storage": "file_only"}
+    with pytest.raises(RuntimeError, match="did not save"):
+        tu.update_from_testing_sessions(
+            year=2026, events=["Bahrain Grand Prix"], data_dir=str(tmp_path / "processed")
+        )
 
 
 def test_backfill_session_snapshot_history_writes_only_snapshots(tmp_path, patcher):

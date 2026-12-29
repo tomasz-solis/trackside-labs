@@ -86,7 +86,7 @@ FastF1 allows 500 calls an hour per process, and a refused session load spends u
 Production runs it hourly at minute 5, Thursday to Sunday UTC (`5 * * * 4,5,6,0` on the Render cron `trackside-labs-warmup`). The example below is a 5-minute schedule for a self-hosted worker:
 
 ```bash
-*/5 * * * * cd /path/to/trackside-labs && .venv/bin/python scripts/warmup_precompute.py --year 2026 --require-db >> /tmp/f1_warmup.log 2>&1
+*/5 * * * * cd /path/to/trackside-labs && .venv/bin/python scripts/warmup_precompute.py --year 2027 --require-db >> /tmp/f1_warmup.log 2>&1
 ```
 
 Writes are idempotent, so several workers can share the schedule. With more than one instance (Render web plus worker), use a database-backed `USE_DB_STORAGE` mode; `file_only` does not share state.

@@ -40,9 +40,9 @@ The hourly run (`scripts/start_cron.sh`) uploads new data to a public Supabase b
 2. Cloudflare, Workers & Pages, Create application, From Git repository: pick this repository. Set the path to `site` and the build command to `npm run build:live`; keep the deploy command `npx wrangler deploy`. Add the variables `NODE_VERSION` = `24` and `SITE_DATA_URL` = `https://PROJECT.supabase.co/storage/v1/object/public/site`. Protect with Cloudflare Access is optional: it asks every visitor of the test address to sign in. The first build fails, because the bucket is still empty.
 3. Cloudflare, the new Worker, Settings, Builds, Deploy Hooks: add one for `master`. Its address is a secret: whoever has it can start builds.
 4. Render, the cron's environment: set `SITE_BUCKET` to `site` and `SITE_DEPLOY_HOOK` to that address.
-5. Render, the cron's command: `bash scripts/start_cron.sh 2027`. Not before the 2026 season state is repaired: its first run starts 2027 from that state.
+5. Render, the cron's command: `bash scripts/start_cron.sh 2027`.
 
-Steps 1 to 3 are done. Until 4 and 5 are, nothing updates the site by itself. To fill the bucket by hand, set the database variables, `SITE_BUCKET` and `SITE_DEPLOY_HOOK`, then run `python scripts/export_site_data.py --year 2026 2027 --publish`.
+All five steps are done since 2026-12-29. To fill the bucket by hand, set the database variables, `SITE_BUCKET` and `SITE_DEPLOY_HOOK`, then run `python scripts/export_site_data.py --year 2026 2027 --publish`.
 
 | When | What happens |
 |---|---|

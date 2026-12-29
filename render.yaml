@@ -37,7 +37,7 @@ services:
     # Hourly at minute 5, Thursday to Sunday UTC. Some weekends start on a Thursday.
     schedule: "5 * * * 4,5,6,0"
     buildCommand: "pip install -r requirements.txt"
-    startCommand: "python scripts/warmup_precompute.py --year 2026 --require-db"
+    startCommand: "bash scripts/start_cron.sh 2027"
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.14"
@@ -51,6 +51,11 @@ services:
       - key: F1_USERNAME
         sync: false
       - key: F1_PASSWORD
+        sync: false
+      # The public site: its data bucket, and the secret address that starts a new build.
+      - key: SITE_BUCKET
+        value: site
+      - key: SITE_DEPLOY_HOOK
         sync: false
     autoDeploy: true
     # The public site in site/ is built elsewhere; its changes must not restart the app.

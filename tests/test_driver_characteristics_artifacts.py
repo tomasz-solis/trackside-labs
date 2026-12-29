@@ -20,12 +20,12 @@ def _load_driver_payload() -> dict:
 
 
 def test_all_lineup_drivers_have_characteristics():
-    """Every driver in the current lineup should exist in the artifact."""
+    """Every driver in the 2026 lineup should exist in the 2026 preseason artifact."""
     if not _LINEUP_FILE.exists():
         pytest.skip("Current lineup artifact not present")
 
     with open(_LINEUP_FILE) as handle:
-        lineups = json.load(handle).get("current_lineups", {})
+        lineups = json.load(handle)["past_lineups"]["2026"]
     drivers = _load_driver_payload().get("drivers", {})
 
     lineup_drivers = {driver for team_drivers in lineups.values() for driver in team_drivers}

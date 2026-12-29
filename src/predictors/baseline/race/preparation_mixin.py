@@ -66,7 +66,8 @@ class BaselineRacePreparationMixin:
         try:
             from src.utils.lineups import load_current_lineups
 
-            current_lineups = load_current_lineups() or {}
+            season_year = int(getattr(self, "season_year", getattr(self, "year", 2026)))
+            current_lineups = load_current_lineups(year=season_year) or {}
         except (FileNotFoundError, OSError, ValueError, TypeError) as e:
             logger.warning("Could not load current lineups for race preparation: %s", e)
             current_lineups = {}

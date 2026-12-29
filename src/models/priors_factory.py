@@ -117,7 +117,7 @@ class PriorsFactory:
 
         from src.utils.lineups import load_current_lineups
 
-        lineups = load_current_lineups()
+        lineups = load_current_lineups(year=self.season_year)
         if lineups is None:
             raise ValueError("Current lineups could not be loaded")
 

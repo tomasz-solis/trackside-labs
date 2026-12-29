@@ -455,7 +455,7 @@ def test_update_bayesian_driver_ratings_prefers_teammate_relative_updates(patche
     )
     patcher.setattr(
         "src.utils.lineups.load_current_lineups",
-        lambda config_path="data/current_lineups.json": {"Ferrari": ["LEC", "HAM"]},
+        lambda config_path="data/current_lineups.json", year=None: {"Ferrari": ["LEC", "HAM"]},
     )
 
     class _Store:
@@ -613,7 +613,7 @@ def test_update_bayesian_driver_ratings_reuses_saved_posteriors_and_cleans_stale
     patcher.setattr("src.models.priors_factory.PriorsFactory.create_priors", lambda self: priors)
     patcher.setattr(
         "src.utils.lineups.load_current_lineups",
-        lambda config_path="data/current_lineups.json": {"Ferrari": ["LEC", "HAM"]},
+        lambda config_path="data/current_lineups.json", year=None: {"Ferrari": ["LEC", "HAM"]},
     )
 
     seen_initial_ratings: dict[str, tuple[float, float]] = {}
@@ -898,7 +898,7 @@ def test_update_bayesian_driver_ratings_persists_post_qualifying_session_state(p
         ),
     }
     patcher.setattr("src.models.priors_factory.PriorsFactory.create_priors", lambda self: priors)
-    patcher.setattr("src.utils.lineups.load_current_lineups", lambda: None)
+    patcher.setattr("src.utils.lineups.load_current_lineups", lambda year: None)
 
     class _Store:
         def __init__(self, data_root):
@@ -990,7 +990,7 @@ def test_update_bayesian_driver_ratings_updates_dnf_rate_from_statuses(patcher, 
         ),
     }
     patcher.setattr("src.models.priors_factory.PriorsFactory.create_priors", lambda self: priors)
-    patcher.setattr("src.utils.lineups.load_current_lineups", lambda: None)
+    patcher.setattr("src.utils.lineups.load_current_lineups", lambda year: None)
 
     class _Store:
         def __init__(self, data_root):
@@ -1294,7 +1294,7 @@ def test_sprint_race_updates_race_pace_ema(patcher, tmp_path):
     )
     patcher.setattr(
         "src.utils.lineups.load_current_lineups",
-        lambda config_path="data/current_lineups.json": {
+        lambda config_path="data/current_lineups.json", year=None: {
             "Red Bull": ["VER", "PER"],
             "McLaren": ["NOR", "PIA"],
             "Ferrari": ["LEC", "HAM"],
@@ -1423,7 +1423,7 @@ def test_sprint_update_moves_race_and_qualifying_seconds_with_half_evidence(patc
     )
     patcher.setattr(
         "src.utils.lineups.load_current_lineups",
-        lambda config_path="data/current_lineups.json": {"Example": ["AAA", "BBB"]},
+        lambda config_path="data/current_lineups.json", year=None: {"Example": ["AAA", "BBB"]},
     )
     patcher.setattr(
         "src.models.priors_factory.PriorsFactory.create_priors",

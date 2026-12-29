@@ -709,7 +709,7 @@ def update_bayesian_driver_ratings(
     qualifying_updates_dry_state = qualifying_weather_key != "rain"
     from src.utils.lineups import load_current_lineups
 
-    lineups = load_current_lineups()
+    lineups = load_current_lineups(year=season_year)
 
     # Build driver->team mapping once; shared by both pace update blocks below.
     driver_to_team: dict[str, str] = {}
@@ -1347,7 +1347,7 @@ def update_from_sprint_race(
     session_name = f"Sprint_{race_name}"
     from src.utils.lineups import load_current_lineups
 
-    lineups = load_current_lineups()
+    lineups = load_current_lineups(year=season_year)
     if sprint_weather_key != "rain":
         if lineups:
             bayesian.update_teammate_relative(

@@ -48,6 +48,13 @@ def test_load_current_lineups_handles_missing_and_existing_files(tmp_path):
     assert loaded == {"McLaren": ["NOR", "PIA"]}
 
 
+def test_a_past_season_keeps_its_own_lineup():
+    """2027 seats CAM for OCO at Haas; a 2026 race must not."""
+    assert lineups.load_current_lineups(year=2026)["Haas F1 Team"] == ["OCO", "BEA"]
+    assert lineups.load_current_lineups(year=2027)["Haas F1 Team"] == ["BEA", "CAM"]
+    assert lineups.load_current_lineups() == lineups.load_current_lineups(year=2027)
+
+
 def test_get_lineups_historical_prefers_session_data(patcher):
     patcher.setattr(
         lineups,
@@ -62,7 +69,7 @@ def test_get_lineups_historical_prefers_session_data(patcher):
 def test_get_lineups_falls_back_to_config(patcher):
     patcher.setattr(lineups, "get_lineups_from_session", lambda year, race, session_type: None)
     patcher.setattr(
-        lineups, "load_current_lineups", lambda config_path: {"McLaren": ["NOR", "PIA"]}
+        lineups, "load_current_lineups", lambda config_path, year: {"McLaren": ["NOR", "PIA"]}
     )
 
     result = lineups.get_lineups(2025, "Monaco Grand Prix")
@@ -71,7 +78,7 @@ def test_get_lineups_falls_back_to_config(patcher):
 
 def test_get_lineups_raises_without_any_data(patcher):
     patcher.setattr(lineups, "get_lineups_from_session", lambda year, race, session_type: None)
-    patcher.setattr(lineups, "load_current_lineups", lambda config_path: None)
+    patcher.setattr(lineups, "load_current_lineups", lambda config_path, year: None)
 
     with pytest.raises(ValueError, match="No lineup data available"):
         lineups.get_lineups(2026, "Bahrain Grand Prix")

@@ -1,6 +1,6 @@
 {
-  "last_updated": "2026-01-28",
-  "notes": "2026 season: 11 teams (22 drivers) with Cadillac joining the grid",
+  "last_updated": "2026-12-29",
+  "notes": "2027 season: 11 teams (22 drivers), CAM replaces OCO at Haas; formula1.com, 2026-11-26",
   "current_lineups": {
     "Red Bull Racing": ["VER", "HAD"],
     "McLaren": ["NOR", "PIA"],
@@ -8,14 +8,30 @@
     "Mercedes": ["RUS", "ANT"],
     "Aston Martin": ["ALO", "STR"],
     "Alpine": ["GAS", "COL"],
-    "Haas F1 Team": ["OCO", "BEA"],
+    "Haas F1 Team": ["BEA", "CAM"],
     "RB": ["LAW", "LIN"],
     "Williams": ["SAI", "ALB"],
     "Audi": ["HUL", "BOR"],
     "Cadillac F1": ["PER", "BOT"]
   },
+  "past_lineups": {
+    "2026": {
+      "Red Bull Racing": ["VER", "HAD"],
+      "McLaren": ["NOR", "PIA"],
+      "Ferrari": ["LEC", "HAM"],
+      "Mercedes": ["RUS", "ANT"],
+      "Aston Martin": ["ALO", "STR"],
+      "Alpine": ["GAS", "COL"],
+      "Haas F1 Team": ["OCO", "BEA"],
+      "RB": ["LAW", "LIN"],
+      "Williams": ["SAI", "ALB"],
+      "Audi": ["HUL", "BOR"],
+      "Cadillac F1": ["PER", "BOT"]
+    }
+  },
   "update_instructions": {
-    "when_driver_changes": "Just edit the driver abbreviations above",
+    "when_driver_changes": "Edit the driver abbreviations in current_lineups",
+    "when_a_season_ends": "Copy current_lineups to past_lineups under its year, then edit current_lineups",
     "example": "When Cadillac announces drivers, change TBD1 to actual driver code",
     "no_dates_needed": "System extracts actual participants from 2024-2025 session data automatically"
   }

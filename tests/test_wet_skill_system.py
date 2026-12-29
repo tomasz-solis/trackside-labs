@@ -462,7 +462,7 @@ def _run_sprint_wet_skill_update(
     )
     patcher.setattr(
         "src.utils.lineups.load_current_lineups",
-        lambda config_path="data/current_lineups.json": {"Ferrari": ["LEC", "HAM"]},
+        lambda config_path="data/current_lineups.json", year=None: {"Ferrari": ["LEC", "HAM"]},
     )
 
     priors = {

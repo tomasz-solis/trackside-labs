@@ -172,8 +172,9 @@ def seat_entered_drivers(
 
 def load_current_lineups(
     config_path: str = "data/current_lineups.json",
+    year: int | None = None,
 ) -> dict[str, list[str]] | None:
-    """Load the current lineup config used for future events and fallbacks."""
+    """Load the configured line-up: that of ``year`` when it is a past season, else the current."""
     config_file = Path(config_path)
 
     if not config_file.exists():
@@ -189,7 +190,8 @@ def load_current_lineups(
     if not isinstance(data, dict):
         return None
 
-    current_lineups = data.get("current_lineups", {})
+    past_lineups = data.get("past_lineups", {})
+    current_lineups = past_lineups.get(str(year)) or data.get("current_lineups", {})
     if not isinstance(current_lineups, dict):
         return None
 
@@ -222,7 +224,7 @@ def get_lineups(
         # If session data failed, fall through to config
 
     # For future seasons or fallback, use current config
-    current_lineups = load_current_lineups(config_path)
+    current_lineups = load_current_lineups(config_path, year=year)
 
     if current_lineups:
         admin_swaps = driver_substitutions.load_configured_substitutions(

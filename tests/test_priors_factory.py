@@ -49,7 +49,7 @@ def test_priors_factory_resolves_second_year_driver_from_debut_year(tmp_path, pa
     )
     patcher.setattr(
         "src.utils.lineups.load_current_lineups",
-        lambda: {"Mercedes": ["ANT"]},
+        lambda year: {"Mercedes": ["ANT"]},
     )
 
     priors = PriorsFactory(data_dir=data_dir, season_year=2026).create_priors()

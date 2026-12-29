@@ -95,7 +95,7 @@ def save_substitutions(
     if lineups is None:
         from src.utils.lineups import load_current_lineups
 
-        lineups = load_current_lineups() or {}
+        lineups = load_current_lineups(year=int(year)) or {}
     if lineups:
         _validate_against_lineups(cleaned, lineups)
 

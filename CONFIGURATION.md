@@ -60,48 +60,38 @@ Any mode other than `file_only` needs `SUPABASE_URL` (an `https://` URL) and `SU
 
 **Paths and overrides.** `F1_CONFIG` (another config file), `F1_DATA_DIR` (predictor data root), `F1_CACHE_DIR` (auto-updater FastF1 cache), `TEAM_STRENGTH_SECONDS_MAPPING_PATH` (another seconds mapping file; the historical replay uses it).
 
-**Operator panel.** The dashboard is public, so the Admin tab shows only for an operator. Open `https://<host>/?admin` and sign in. Sign-in uses Streamlit's `st.login` (OpenID Connect): the account's verified email must be in `TL_ADMIN_EMAILS`, and admin lapses 12 hours after sign-in. The Admin tab has the grid penalty and driver substitution editors, precompute status, recent Render events, three buttons and a count of refused attempts.
+**Admin page.** `python -m src.admin.server` is the Render web service's start command. It serves grid penalties, stand-in drivers, the update button, the last updates and the forecast status. It does not start when a setting is missing. Every request must carry Cloudflare Access's signature and a Google sign-in under 12 hours old, and the account's verified email must be in `TL_ADMIN_EMAILS`.
 
-Set up sign-in once, with Google:
+Set up sign-in once:
 
-1. In Google Cloud, create an OAuth client of type Web application. Authorised redirect URI: `https://<host>/oauth2callback`, where `<host>` is the address visitors use (`www.tracksidelabs.com`). The bare domain redirects to www and drops the path and query, so a callback sent there loses the sign-in code and the operator lands signed out.
-2. On the Render web service, add a secret file named `secrets.toml` (it lands in `/etc/secrets/`), with your client ID and secret and a new random `cookie_secret` (`python -c "import secrets; print(secrets.token_hex(32))"`):
+1. In Cloudflare Access, create an application for the whole admin host, with a policy that allows your email only. Disable the service's `onrender.com` address on Render.
+2. In Google Cloud, create an OAuth client of type Web application. Authorised redirect URI: `https://<admin host>/oauth2callback`.
+3. On the Render web service, add a secret file named `secrets.toml` (it lands in `/etc/secrets/`), with your client ID and secret and a new random `cookie_secret` of 32 characters or more (`python -c "import secrets; print(secrets.token_hex(32))"`):
 
 ```toml
 [auth]
-redirect_uri = "https://<host>/oauth2callback"
+redirect_uri = "https://<admin host>/oauth2callback"
 cookie_secret = "<64 random hex characters>"
 client_id = "<client ID>"
 client_secret = "<client secret>"
 server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
 ```
 
-3. Add `TL_ADMIN_EMAILS` (comma-separated), deploy, open `/?admin` and sign in.
-4. Once sign-in works, delete `TL_ADMIN_TOKEN` from the service. Until then `?admin=<TL_ADMIN_TOKEN>` still opens the panel, and the token sits in browser history.
+4. Add the variables below, deploy, open the admin host and sign in.
 
-Locally, the same block goes in `.streamlit/secrets.toml` (gitignored) with `http://localhost:8501/oauth2callback`.
-
-Sign in on the `redirect_uri` host: the login cookie is set there only. A signed-in viewer without access sees why on the page, and the web log gets one `Admin sign-in check:` line per decision, with the status, the deciding check (for example `email_not_listed` or `sign_in_too_old`), both hosts, whether a login cookie came and which claim names arrived. It holds no email, token or claim value.
+Locally, the same block goes in `.streamlit/secrets.toml` (gitignored) with `http://localhost:8503/oauth2callback`. On localhost the page skips the Cloudflare check and listens to this computer only.
 
 | Variable | Used for |
 |---|---|
-| `TL_ADMIN_EMAILS` | Accounts allowed to sign in as operator |
-| `TL_ADMIN_TOKEN` | Old URL token; delete it once sign-in works |
-| `RENDER_API_KEY` | Render API token |
-| `RENDER_PRECOMPUTE_CRON_ID` | The `trackside-labs-warmup` cron job, for "Trigger precompute run" |
-| `RENDER_WEB_SERVICE_ID` | The web service, for "Restart web service" |
-
-**Admin page.** `python -m src.admin.server` serves the admin page in the public site's look: grid penalties, stand-in drivers, the update button, the last updates and forecast status. It is built to replace the panel above on the same address; until the service's start command is changed, the panel is what runs.
-
-It reads the same `secrets.toml` and `RENDER_*` variables, and it does not start when a setting is missing. Every request must carry Cloudflare Access's signature and a Google sign-in under 12 hours old. With a `redirect_uri` on localhost it skips the Cloudflare check and listens to this computer only.
-
-| Variable | Used for |
-|---|---|
-| `TL_ADMIN_EMAILS` | Accounts allowed in, by both locks |
+| `TL_ADMIN_EMAILS` | Accounts allowed in, comma-separated |
 | `TL_ACCESS_TEAM` | The Cloudflare team name, the part before `.cloudflareaccess.com` |
 | `TL_ACCESS_AUD` | The Application Audience (AUD) tag of the Access application |
+| `RENDER_API_KEY` | Render API token, for the update button and the list of updates |
+| `RENDER_PRECOMPUTE_CRON_ID` | The `trackside-labs-warmup` cron job the button starts |
 
-The `RENDER_*` variables are optional for the operator panel. Without them the two Render buttons are disabled and say which variable is missing. "Clear dashboard caches" always works. Precompute never runs in the web process: the button starts the cron service, and a new trigger cancels a run in progress.
+The update button starts the cron job; forecasts never run in the web process, and a new start cancels a run in progress.
+
+**Streamlit dashboard.** `streamlit run app.py` still works locally, but it is no longer online. To bring it back, set the web service's start command to `mkdir -p .streamlit && cp /etc/secrets/secrets.toml .streamlit/secrets.toml && streamlit run app.py --server.port $PORT --server.address 0.0.0.0`. Its Admin tab opens at `/?admin` with the same sign-in, and its restart button also needs `RENDER_WEB_SERVICE_ID`.
 
 **Public site.** Set on the cron only, except the last one. Setup: `site/README.md`, "Put it online".
 

@@ -1,12 +1,12 @@
-# Render does not sync this file; live config is set in the dashboard. Matched to live 2026-10-17,
-# except the web startCommand: live runs `streamlit run app.py` directly.
+# Render does not sync this file; live config is set in the dashboard. Web start command
+# matched to live 2026-12-29.
 services:
   - type: web
     name: tracksidelabs
     env: python
     plan: starter
     buildCommand: "pip install -r requirements.txt"
-    startCommand: "bash scripts/start_render.sh"
+    startCommand: "python -m src.admin.server"
     envVars:
       - key: PYTHON_VERSION
         value: "3.11.14"
@@ -18,7 +18,12 @@ services:
         sync: false
       - key: TL_ADMIN_EMAILS
         sync: false
-      # Let the operator panel trigger a precompute run and restart this service.
+      # Cloudflare Access, which stands in front of the admin page.
+      - key: TL_ACCESS_TEAM
+        sync: false
+      - key: TL_ACCESS_AUD
+        sync: false
+      # Let the admin page start an update. The last one is for the old dashboard only.
       - key: RENDER_API_KEY
         sync: false
       - key: RENDER_PRECOMPUTE_CRON_ID

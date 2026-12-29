@@ -380,6 +380,10 @@ def cross_season_team_proxy(data: dict, *, source_year: int, target_year: int) -
             team_payload["current_season_performance"] = []
             team_payload.pop("current_season_performance_rounds", None)
             team_payload["races_completed"] = 0
+            # Forecasts start from the preseason rating, so it must be last season's end
+            # state, not the rating last season itself started from.
+            if team_payload.get("overall_performance") is not None:
+                team_payload["preseason_overall_performance"] = team_payload["overall_performance"]
             team_payload.pop("testing_reset", None)
             # A session's blend weight is 0.25 / sqrt(sessions so far + 1). Kept at the
             # 2026 count (~110), new-season testing would move the car profile by ~2%.

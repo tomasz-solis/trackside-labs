@@ -3114,6 +3114,18 @@ No replay was run, so the effect on accuracy is not measured. The version stays 
 
 Rollback trigger: a 2027 driver who raced in 2026 gets `prior_source: new_driver`, or a run fails in `src/systems/new_drivers.py`. Then revert the commit. A profile already saved stays until the previous version of the driver state is saved again.
 
+## 2026-12-29: fix, 2027 started from the ratings of before 2026
+
+Before race 1 the forecast reads `preseason_overall_performance`. The rollover copied that field from 2026 unchanged, so the first 2027 forecasts used the ratings 2026 itself started from and ignored the end state. The 2026-11-22 entry, which says the seed carries 2026 car state into 2027, was wrong on this point.
+
+Now the rollover sets the field to `overall_performance`, last season's end state. The largest moves: Aston Martin 0.47 to 0.12, Cadillac 0.35 to 0.06, Williams 0.55 to 0.28, Ferrari 0.70 to 0.88, Mercedes 0.75 to 0.90, McLaren 0.85 to 0.80.
+
+In a file-only trial Verstappen stays the predicted Bahrain winner. Norris and Piastri drop from second and third to sixth and eighth, Antonelli and Hamilton take their places, and Alonso drops from tenth to 18th.
+
+No replay was run: replays of 2026 do not pass through the rollover, and accuracy on 2027 cannot be measured yet. The version stays 3.11. The three PRE forecasts saved on 2026-12-29 at 08:43 to 08:46 UTC used the old ratings.
+
+Rollback trigger: before race 1, a 2027 team's `preseason_overall_performance` differs from its 2026 end state. Then save version 1 of `2027::car_characteristics` again and revert the commit.
+
 ## Adding an entry
 
 - What changed, in one line: the idea, not the code.

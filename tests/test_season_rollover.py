@@ -32,6 +32,7 @@ def _end_of_2026() -> dict[str, dict]:
             "teams": {
                 "McLaren": {
                     "overall_performance": 0.85,
+                    "preseason_overall_performance": 0.60,
                     "uncertainty": 0.12,
                     "current_season_performance": [0.80, 0.83],
                     "races_completed": 2,
@@ -73,6 +74,8 @@ def test_seed_starts_2027_from_the_2026_end_state_as_preseason_priors():
     assert "testing_reset" not in car["teams"]["McLaren"]
     mclaren = car["teams"]["McLaren"]
     assert mclaren["overall_performance"] == 0.85  # learned strength carries over
+    # The forecast reads this one: 2026's end state, not the 0.60 that 2026 started from.
+    assert mclaren["preseason_overall_performance"] == 0.85
     assert mclaren["current_season_performance"] == []
     drivers = store.artifacts["2027::driver_characteristics"]
     assert drivers["carried_over_from"] == 2026

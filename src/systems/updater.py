@@ -36,6 +36,7 @@ from src.systems.driver_update_trace import (
     legacy_ratings_from_trace_state,
     snapshot_driver_update_state,
 )
+from src.systems.new_drivers import add_new_drivers
 from src.systems.updater_flow import (
     event_already_applied,
     record_applied_event,
@@ -743,6 +744,7 @@ def update_bayesian_driver_ratings(
 
     race_seconds_summary = _update_dry_driver_seconds_path(
         drivers_payload=drivers_payload,
+        season_year=season_year,
         aggregate_rows=race_matched_lap_aggregates,
         session_kind="race",
         dry_state_route=race_updates_dry_state,
@@ -793,6 +795,7 @@ def update_bayesian_driver_ratings(
         logger.info("Skipped dry qualifying driver-state updates for fully wet %s", session_name)
     qualifying_seconds_summary = _update_dry_driver_seconds_path(
         drivers_payload=drivers_payload,
+        season_year=season_year,
         aggregate_rows=qualifying_matched_lap_aggregates,
         session_kind="qualifying",
         dry_state_route=qualifying_updates_dry_state,
@@ -1029,6 +1032,7 @@ def _restore_trace_fields(
 
 def _update_dry_driver_seconds_path(
     *,
+    season_year: int,
     drivers_payload: dict[str, Any],
     aggregate_rows: pd.DataFrame | None,
     session_kind: Literal["race", "qualifying"],
@@ -1044,6 +1048,7 @@ def _update_dry_driver_seconds_path(
             rows_skipped_missing_state=0,
         )
 
+    add_new_drivers(drivers_payload, aggregate_rows, season_year=season_year)
     summary = update_driver_seconds_from_teammate_aggregates(
         drivers_payload=drivers_payload,
         aggregate_rows=aggregate_rows,
@@ -1304,6 +1309,7 @@ def update_from_sprint_race(
     )
     sprint_qualifying_seconds_summary = _update_dry_driver_seconds_path(
         drivers_payload=drivers_payload,
+        season_year=season_year,
         aggregate_rows=sprint_qualifying_matched_lap_aggregates,
         session_kind="qualifying",
         dry_state_route=sprint_qualifying_weather_key != "rain",
@@ -1369,6 +1375,7 @@ def update_from_sprint_race(
         touched_bayesian = 0
     sprint_race_seconds_summary = _update_dry_driver_seconds_path(
         drivers_payload=drivers_payload,
+        season_year=season_year,
         aggregate_rows=sprint_matched_lap_aggregates,
         session_kind="race",
         dry_state_route=sprint_weather_key != "rain",

@@ -3102,6 +3102,18 @@ Now it also needs the race to be in rounds 1 to 4 of the calendar. In a later ro
 
 With a full history nothing changes: the 8 practice checkpoints of `C41_practice_start` are Australia, China, Japan and Miami, rounds 1 to 4 of 2026. So the version stays 3.11 and no replay was run.
 
+## 2026-12-28: fix, a driver without a profile was never learned
+
+A driver who joined during a season had no profile, so every teammate gap of that pair was skipped. Câmara drove the last four races of 2026 for Haas and neither Haas learned from them.
+
+Now the first dry race or qualifying with a usable teammate gap adds a profile. Pace, racecraft and retirement risk are what the forecast already assumed for a missing driver. The seconds start at the committed rookie fallback (race -0.191 s, sigma 0.529; qualifying -0.031 s, sigma 0.530), then the same gap is learned.
+
+On the live 2026 state, files only, the four races move Câmara to -0.412 s a lap in races (sigma 0.081) and Bearman from +0.021 to +0.030. None of the four qualifying sessions gave a usable gap, so Câmara's qualifying stays at the fallback.
+
+No replay was run, so the effect on accuracy is not measured. The version stays 3.11: no stored forecast changes, and a season without a new driver gives the same state.
+
+Rollback trigger: a 2027 driver who raced in 2026 gets `prior_source: new_driver`, or a run fails in `src/systems/new_drivers.py`. Then revert the commit. A profile already saved stays until the previous version of the driver state is saved again.
+
 ## Adding an entry
 
 - What changed, in one line: the idea, not the code.

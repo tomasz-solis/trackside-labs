@@ -42,11 +42,16 @@ export default function Layout({ children }: { children: ReactNode }) {
         </header>
         <main id="main">{children}</main>
         <footer className="bottom">
-          {isSample && <p>Sample data: a few races of 2026 and a made-up next race.</p>}
-          <p>
-            Trackside Labs is unofficial and not associated in any way with the Formula 1 companies. Timing data from{" "}
-            <a href="https://openf1.org">OpenF1</a> (CC BY-NC-SA 4.0) and FastF1.
-          </p>
+          <div>
+            {isSample && <p>Sample data: a few races of 2026 and a made-up next race.</p>}
+            <p>
+              Trackside Labs is unofficial and not associated in any way with the Formula 1 companies. Timing data from{" "}
+              <a href="https://openf1.org">OpenF1</a> (CC BY-NC-SA 4.0) and FastF1.
+            </p>
+          </div>
+          <a className="admin" href="https://app.tracksidelabs.com/?admin" rel="nofollow">
+            Admin login
+          </a>
         </footer>
       </body>
     </html>

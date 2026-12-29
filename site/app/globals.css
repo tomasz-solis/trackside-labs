@@ -291,6 +291,11 @@ summary:hover {
 }
 
 .bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 40px;
+  align-items: center;
+  justify-content: space-between;
   margin-top: 80px;
   padding: 22px var(--page) 40px;
   border-top: 1px solid var(--hairline);
@@ -298,8 +303,30 @@ summary:hover {
   font-size: 15px;
 }
 
+.bottom div {
+  flex: 1 1 420px;
+}
+
 .bottom p + p {
   margin-top: 6px;
+}
+
+/* The same box as the dropdowns. */
+.bottom .admin {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--rule);
+  border-bottom-width: 4px;
+  color: var(--chalk);
+  font: 700 21px / 1 var(--condensed);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bottom .admin:hover {
+  background: var(--band);
 }
 
 @media (max-width: 820px) {

@@ -261,6 +261,7 @@ WCAG 2.1 AA is the floor: 4.5:1 for text, 3:1 for chart marks.
 - Rule and the tyre colours are for marks, never for text.
 - Keyboard focus is a 2 px pink outline, offset 2 px.
 - Buttons are at least 48 px tall on a phone.
+- The admin login is a button at the end of the footer on every page, drawn like the dropdown boxes. It leads to the app's own address; the login never lives on the site itself.
 - Every chart has a text description, and its numbers are also on the page as text.
 
 ## Voice

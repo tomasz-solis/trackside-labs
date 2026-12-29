@@ -364,3 +364,10 @@ test("every page for readers names its own address, and the sitemap lists exactl
   assert.deepEqual(listed, expected.map((path) => (path === "/index" ? host : host + path)).sort());
   assert.ok(readFileSync("out/robots.txt", "utf8").includes(`Sitemap: ${host}/sitemap.xml`));
 });
+
+test("every page ends with one admin button, which leads to the app and not to a login on the site", () => {
+  const button = '<a class="admin" href="https://app.tracksidelabs.com/?admin" rel="nofollow">Admin login</a></footer>';
+  for (const file of globSync("out/**/*.html").filter((file) => !/_not-found/.test(file))) {
+    assert.equal(readFileSync(file, "utf8").split(button).length, 2, file);
+  }
+});

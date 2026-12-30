@@ -1,0 +1,495 @@
+{
+ "metadata": {
+  "year": 2026,
+  "race_name": "Japanese Grand Prix",
+  "session_name": "FP2",
+  "predicted_at": "2026-03-27T19:26:24.480350+00:00",
+  "weather": "dry",
+  "model_version": null,
+  "source": "recovered_precomputed_prediction",
+  "weekend_format": "normal",
+  "recovered_from_precompute": true,
+  "recovered_at": "2026-12-30T14:04:06+00:00",
+  "recovery_note": "The last dry prediction the hourly run computed before the next session began, from Supabase runtime_state precomputed_predictions. A rebuild on 2026-04-12 overwrote the saved one."
+ },
+ "targets": {
+  "main_qualifying": {
+   "target_session": "Q",
+   "predicted_order": [
+    {
+     "p5": 1,
+     "p95": 7,
+     "team": "Mercedes",
+     "driver": "RUS",
+     "position": 1,
+     "confidence": 50.3,
+     "median_position": 2
+    },
+    {
+     "p5": 1,
+     "p95": 8,
+     "team": "Ferrari",
+     "driver": "LEC",
+     "position": 2,
+     "confidence": 48.8,
+     "median_position": 3
+    },
+    {
+     "p5": 1,
+     "p95": 8,
+     "team": "Ferrari",
+     "driver": "HAM",
+     "position": 3,
+     "confidence": 47.8,
+     "median_position": 3
+    },
+    {
+     "p5": 2,
+     "p95": 11,
+     "team": "McLaren",
+     "driver": "NOR",
+     "position": 4,
+     "confidence": 44.7,
+     "median_position": 6
+    },
+    {
+     "p5": 2,
+     "p95": 12,
+     "team": "Red Bull Racing",
+     "driver": "VER",
+     "position": 5,
+     "confidence": 45.0,
+     "median_position": 6
+    },
+    {
+     "p5": 2,
+     "p95": 12,
+     "team": "Mercedes",
+     "driver": "ANT",
+     "position": 6,
+     "confidence": 43.6,
+     "median_position": 6
+    },
+    {
+     "p5": 2,
+     "p95": 12,
+     "team": "McLaren",
+     "driver": "PIA",
+     "position": 7,
+     "confidence": 44.2,
+     "median_position": 7
+    },
+    {
+     "p5": 3,
+     "p95": 13,
+     "team": "Red Bull Racing",
+     "driver": "HAD",
+     "position": 8,
+     "confidence": 44.0,
+     "median_position": 7
+    },
+    {
+     "p5": 4,
+     "p95": 14,
+     "team": "Williams",
+     "driver": "ALB",
+     "position": 9,
+     "confidence": 43.1,
+     "median_position": 9
+    },
+    {
+     "p5": 4,
+     "p95": 14,
+     "team": "Williams",
+     "driver": "SAI",
+     "position": 10,
+     "confidence": 43.9,
+     "median_position": 9
+    },
+    {
+     "p5": 5,
+     "p95": 15,
+     "team": "Audi",
+     "driver": "HUL",
+     "position": 11,
+     "confidence": 44.3,
+     "median_position": 11
+    },
+    {
+     "p5": 6,
+     "p95": 16,
+     "team": "Audi",
+     "driver": "BOR",
+     "position": 12,
+     "confidence": 44.7,
+     "median_position": 12
+    },
+    {
+     "p5": 6,
+     "p95": 16,
+     "team": "Alpine",
+     "driver": "GAS",
+     "position": 13,
+     "confidence": 45.4,
+     "median_position": 12
+    },
+    {
+     "p5": 7,
+     "p95": 16,
+     "team": "Alpine",
+     "driver": "COL",
+     "position": 14,
+     "confidence": 45.6,
+     "median_position": 14
+    },
+    {
+     "p5": 8,
+     "p95": 16,
+     "team": "RB",
+     "driver": "LAW",
+     "position": 15,
+     "confidence": 47.5,
+     "median_position": 14
+    },
+    {
+     "p5": 10,
+     "p95": 17,
+     "team": "RB",
+     "driver": "LIN",
+     "position": 16,
+     "confidence": 49.2,
+     "median_position": 15
+    },
+    {
+     "p5": 16,
+     "p95": 20,
+     "team": "Haas F1 Team",
+     "driver": "OCO",
+     "position": 17,
+     "confidence": 53.6,
+     "median_position": 17
+    },
+    {
+     "p5": 16,
+     "p95": 21,
+     "team": "Haas F1 Team",
+     "driver": "BEA",
+     "position": 18,
+     "confidence": 53.1,
+     "median_position": 18
+    },
+    {
+     "p5": 17,
+     "p95": 21,
+     "team": "Cadillac F1",
+     "driver": "BOT",
+     "position": 19,
+     "confidence": 53.2,
+     "median_position": 19
+    },
+    {
+     "p5": 18,
+     "p95": 22,
+     "team": "Cadillac F1",
+     "driver": "PER",
+     "position": 20,
+     "confidence": 53.6,
+     "median_position": 20
+    },
+    {
+     "p5": 18,
+     "p95": 22,
+     "team": "Aston Martin",
+     "driver": "ALO",
+     "position": 21,
+     "confidence": 54.0,
+     "median_position": 21
+    },
+    {
+     "p5": 19,
+     "p95": 22,
+     "team": "Aston Martin",
+     "driver": "STR",
+     "position": 22,
+     "confidence": 54.7,
+     "median_position": 22
+    }
+   ],
+   "result_mode": "PREDICTED",
+   "grid_source": "PREDICTED",
+   "eligible_at_save": true
+  },
+  "grand_prix_race": {
+   "target_session": "R",
+   "predicted_order": [
+    {
+     "p5": 1,
+     "p95": 8,
+     "team": "Mercedes",
+     "driver": "RUS",
+     "position": 1,
+     "confidence": 41.4,
+     "dnf_probability": 0.11,
+     "median_position": 1,
+     "podium_probability": 82.0,
+     "position_blend_score": 2.344
+    },
+    {
+     "p5": 1,
+     "p95": 13,
+     "team": "Ferrari",
+     "driver": "LEC",
+     "position": 2,
+     "confidence": 40.0,
+     "dnf_probability": 0.11,
+     "median_position": 5,
+     "podium_probability": 40.4,
+     "position_blend_score": 5.42
+    },
+    {
+     "p5": 1,
+     "p95": 12,
+     "team": "Ferrari",
+     "driver": "HAM",
+     "position": 3,
+     "confidence": 40.0,
+     "dnf_probability": 0.12,
+     "median_position": 6,
+     "podium_probability": 37.1,
+     "position_blend_score": 5.804
+    },
+    {
+     "p5": 1,
+     "p95": 13,
+     "team": "McLaren",
+     "driver": "NOR",
+     "position": 4,
+     "confidence": 45.6,
+     "dnf_probability": 0.08,
+     "median_position": 5,
+     "podium_probability": 37.1,
+     "position_blend_score": 5.972
+    },
+    {
+     "p5": 1,
+     "p95": 15,
+     "team": "Mercedes",
+     "driver": "ANT",
+     "position": 5,
+     "confidence": 40.0,
+     "dnf_probability": 0.16,
+     "median_position": 4,
+     "podium_probability": 37.1,
+     "position_blend_score": 6.036
+    },
+    {
+     "p5": 2,
+     "p95": 14,
+     "team": "Red Bull Racing",
+     "driver": "VER",
+     "position": 6,
+     "confidence": 47.3,
+     "dnf_probability": 0.02,
+     "median_position": 6,
+     "podium_probability": 23.6,
+     "position_blend_score": 6.636
+    },
+    {
+     "p5": 3,
+     "p95": 14,
+     "team": "McLaren",
+     "driver": "PIA",
+     "position": 7,
+     "confidence": 45.9,
+     "dnf_probability": 0.08,
+     "median_position": 7,
+     "podium_probability": 13.4,
+     "position_blend_score": 7.456
+    },
+    {
+     "p5": 2,
+     "p95": 18,
+     "team": "Williams",
+     "driver": "ALB",
+     "position": 8,
+     "confidence": 40.0,
+     "dnf_probability": 0.19,
+     "median_position": 7,
+     "podium_probability": 13.4,
+     "position_blend_score": 8.056
+    },
+    {
+     "p5": 3,
+     "p95": 17,
+     "team": "Williams",
+     "driver": "SAI",
+     "position": 9,
+     "confidence": 40.0,
+     "dnf_probability": 0.15,
+     "median_position": 8,
+     "podium_probability": 10.8,
+     "position_blend_score": 8.676
+    },
+    {
+     "p5": 4,
+     "p95": 16,
+     "team": "Audi",
+     "driver": "HUL",
+     "position": 10,
+     "confidence": 46.8,
+     "dnf_probability": 0.07,
+     "median_position": 10,
+     "podium_probability": 1.6,
+     "position_blend_score": 9.996
+    },
+    {
+     "p5": 5,
+     "p95": 16,
+     "team": "Red Bull Racing",
+     "driver": "HAD",
+     "position": 11,
+     "confidence": 48.5,
+     "dnf_probability": 0.12,
+     "median_position": 10,
+     "podium_probability": 1.1,
+     "position_blend_score": 10.248
+    },
+    {
+     "p5": 5,
+     "p95": 18,
+     "team": "Alpine",
+     "driver": "GAS",
+     "position": 12,
+     "confidence": 45.0,
+     "dnf_probability": 0.12,
+     "median_position": 10,
+     "podium_probability": 1.1,
+     "position_blend_score": 10.944
+    },
+    {
+     "p5": 6,
+     "p95": 20,
+     "team": "Audi",
+     "driver": "BOR",
+     "position": 13,
+     "confidence": 46.4,
+     "dnf_probability": 0.16,
+     "median_position": 12,
+     "podium_probability": 1.1,
+     "position_blend_score": 12.0
+    },
+    {
+     "p5": 7,
+     "p95": 19,
+     "team": "Alpine",
+     "driver": "COL",
+     "position": 14,
+     "confidence": 47.6,
+     "dnf_probability": 0.08,
+     "median_position": 13,
+     "podium_probability": 0.4,
+     "position_blend_score": 12.512
+    },
+    {
+     "p5": 7,
+     "p95": 21,
+     "team": "RB",
+     "driver": "LAW",
+     "position": 15,
+     "confidence": 47.3,
+     "dnf_probability": 0.17,
+     "median_position": 15,
+     "podium_probability": 0.0,
+     "position_blend_score": 14.52
+    },
+    {
+     "p5": 9,
+     "p95": 20,
+     "team": "RB",
+     "driver": "LIN",
+     "position": 16,
+     "confidence": 47.0,
+     "dnf_probability": 0.17,
+     "median_position": 16,
+     "podium_probability": 0.0,
+     "position_blend_score": 15.32
+    },
+    {
+     "p5": 11,
+     "p95": 20,
+     "team": "Haas F1 Team",
+     "driver": "OCO",
+     "position": 17,
+     "confidence": 46.7,
+     "dnf_probability": 0.1,
+     "median_position": 15,
+     "podium_probability": 0.0,
+     "position_blend_score": 15.54
+    },
+    {
+     "p5": 12,
+     "p95": 21,
+     "team": "Haas F1 Team",
+     "driver": "BEA",
+     "position": 18,
+     "confidence": 47.0,
+     "dnf_probability": 0.16,
+     "median_position": 17,
+     "podium_probability": 0.0,
+     "position_blend_score": 16.912
+    },
+    {
+     "p5": 15,
+     "p95": 22,
+     "team": "Aston Martin",
+     "driver": "ALO",
+     "position": 19,
+     "confidence": 43.5,
+     "dnf_probability": 0.1,
+     "median_position": 18,
+     "podium_probability": 0.0,
+     "position_blend_score": 18.068
+    },
+    {
+     "p5": 17,
+     "p95": 22,
+     "team": "Aston Martin",
+     "driver": "STR",
+     "position": 20,
+     "confidence": 43.6,
+     "dnf_probability": 0.14,
+     "median_position": 19,
+     "podium_probability": 0.0,
+     "position_blend_score": 19.448
+    },
+    {
+     "p5": 17,
+     "p95": 22,
+     "team": "Cadillac F1",
+     "driver": "BOT",
+     "position": 21,
+     "confidence": 54.4,
+     "dnf_probability": 0.1,
+     "median_position": 21,
+     "podium_probability": 0.0,
+     "position_blend_score": 20.304
+    },
+    {
+     "p5": 18,
+     "p95": 22,
+     "team": "Cadillac F1",
+     "driver": "PER",
+     "position": 22,
+     "confidence": 54.0,
+     "dnf_probability": 0.13,
+     "median_position": 21,
+     "podium_probability": 0.0,
+     "position_blend_score": 20.788
+    }
+   ],
+   "result_mode": "PREDICTED",
+   "grid_source": "PREDICTED",
+   "eligible_at_save": true
+  }
+ }
+}

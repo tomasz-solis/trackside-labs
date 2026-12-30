@@ -1,0 +1,95 @@
+.off li {
+  position: relative;
+  height: 30px;
+}
+
+.off li a {
+  line-height: 30px;
+}
+
+.bar {
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 0;
+  background: var(--pink);
+}
+
+.average {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--chalk);
+  box-shadow: 0 0 0 1px var(--petrol);
+}
+
+.none,
+.version {
+  color: var(--muted);
+  font: var(--number);
+  line-height: 30px;
+}
+
+/* Only when the reader asks for the model versions. */
+.version {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: none;
+  padding-left: 6px;
+  background: var(--petrol);
+}
+
+[data-models] .version {
+  display: block;
+}
+
+/* No room beside a long bar. */
+.inside {
+  right: auto;
+  left: 0;
+  background: none;
+  color: var(--petrol);
+}
+
+[data-models] .off .changed::before {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--chalk);
+  content: "";
+}
+
+@media (max-width: 820px) {
+  .version span {
+    display: none;
+  }
+
+  .off li {
+    height: 36px;
+  }
+
+  .off li a,
+  .none,
+  .version {
+    line-height: 36px;
+  }
+
+  .bar {
+    top: 9px;
+    bottom: 9px;
+  }
+}
+
+/* The two charts start at the same height, also when one text above them is longer. */
+@media (min-width: 821px) {
+  .session {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}

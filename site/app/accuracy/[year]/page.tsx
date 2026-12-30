@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Checked } from "../../../components/Checked.tsx";
 import { Covered } from "../../../components/Covered.tsx";
 import { Favourites } from "../../../components/Favourites.tsx";
 import { Misses } from "../../../components/Misses.tsx";
-import { Trend } from "../../../components/Trend.tsx";
+import { Moments } from "../../../components/Moments.tsx";
+import { Off } from "../../../components/Off.tsx";
+import { Versions } from "../../../components/Versions.tsx";
 import { Weekend } from "../../../components/Weekend.tsx";
 import { Worst } from "../../../components/Worst.tsx";
-import { accuracyStory, change, favouriteFinding, named } from "../../../lib/accuracy.ts";
-import { season, years } from "../../../lib/data.ts";
+import { accuracyOf, accuracyStory, favouriteFinding, madeAt, MOMENTS, named, type Moment } from "../../../lib/accuracy.ts";
+import { race, season, years } from "../../../lib/data.ts";
+import type { SeasonPage } from "../../../lib/schema.ts";
 
 type Props = { params: Promise<{ year: string }> };
 
@@ -30,9 +34,65 @@ const SESSIONS = [
   ["race", "Race"],
 ] as const;
 
+/** Everything about the predictions made at one moment. `all` is the season with every moment in it. */
+function View({ all, season, name, high }: { all: SeasonPage; season: SeasonPage; name: string; high: number }) {
+  return (
+    <>
+      <section className="pair only">
+        {SESSIONS.map(([session]) => (
+          <Off key={session} season={season} session={session} high={high} />
+        ))}
+      </section>
+      <Versions season={season} />
+      <section className="pair">
+        <Worst season={season} session="qualifying" />
+        <Worst season={season} session="race" />
+      </section>
+      <section className="pair">
+        <div>
+          <h2>Did the predicted winner win?</h2>
+          <p className="finding">{favouriteFinding(season)}</p>
+        </div>
+        <Favourites races={named(season)} />
+      </section>
+      <section className="pair">
+        {SESSIONS.map(([session, title]) => (
+          <div key={session}>
+            <h2>{title} predictions as practice goes on</h2>
+            <Weekend season={all} session={session} picked={name} />
+          </div>
+        ))}
+      </section>
+      <details>
+        <summary>Against simple guesses</summary>
+        <div className="inside pair">
+          {SESSIONS.map(([session, title]) => (
+            <div key={session}>
+              <h3>{title}</h3>
+              <Misses season={season} session={session} />
+            </div>
+          ))}
+        </div>
+      </details>
+      <details>
+        <summary>Every race in numbers</summary>
+        <div className="inside">
+          <Checked season={season} />
+        </div>
+      </details>
+    </>
+  );
+}
+
 export default async function AccuracyPage(props: Props) {
   const all = await find(props);
-  const { headline, lead } = accuracyStory(all);
+  const pages = all.races.map(({ slug }) => race(slug));
+  const at = MOMENTS.map(([key, name]) => ({ key, name, season: madeAt(all, pages, key) }));
+  const { headline, lead } = accuracyStory(at[0]!.season);
+  // One scale for every moment and both sessions, so a new pick moves the bars and not the axis.
+  const values = at.flatMap(({ season }) => SESSIONS.flatMap(([session]) => Object.values(accuracyOf(season, session).ours)));
+  const high = Math.ceil(Math.max(1, ...values));
+  const views = Object.fromEntries(at.map(({ key, name, season }) => [key, <View key="view" all={all} season={season} name={name} high={high} />]));
   return (
     <>
       <div className="opening">
@@ -42,51 +102,7 @@ export default async function AccuracyPage(props: Props) {
           <Covered season={all} page={(year) => `/accuracy/${year}`} />
         </div>
       </div>
-      <section className="pair">
-        {SESSIONS.map(([session]) => {
-          const { title, text } = change(all, session);
-          return (
-            <div key={session}>
-              <h2>{title}</h2>
-              <p className="finding">{text}</p>
-            </div>
-          );
-        })}
-      </section>
-      <Trend season={all} />
-      <section className="pair">
-        <Worst season={all} session="qualifying" />
-        <Worst season={all} session="race" />
-      </section>
-      <section className="pair">
-        {SESSIONS.map(([session, name]) => (
-          <div key={session}>
-            <h2>{name} against simple guesses</h2>
-            <Misses season={all} session={session} />
-          </div>
-        ))}
-      </section>
-      <section className="pair">
-        {SESSIONS.map(([session, name]) => (
-          <div key={session}>
-            <h2>{name} prediction progression over the weekend</h2>
-            <Weekend season={all} session={session} />
-          </div>
-        ))}
-      </section>
-      <section className="pair">
-        <div>
-          <h2>Did the predicted winner win?</h2>
-          <p className="finding">{favouriteFinding(all)}</p>
-        </div>
-        <Favourites races={named(all)} />
-      </section>
-      <details>
-        <summary>Every race in numbers</summary>
-        <div className="inside">
-          <Checked season={all} />
-        </div>
-      </details>
+      <Moments views={views as Record<Moment, ReactNode>} />
     </>
   );
 }

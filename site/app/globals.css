@@ -238,6 +238,11 @@ summary:hover {
   padding: 12px var(--page) 32px;
 }
 
+/* Two charts need the room. */
+.inside.pair {
+  max-width: none;
+}
+
 .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

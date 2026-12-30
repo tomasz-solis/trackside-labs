@@ -1,44 +1,137 @@
-import type { Accuracy, Miss, ScoredForecast, SeasonPage } from "./schema.ts";
+import type { Accuracy, Miss, RacePage, ScoredForecast, SeasonPage } from "./schema.ts";
 import { listed } from "./findings.ts";
 import { ordinal } from "./story.ts";
 import { isClear } from "./teams.ts";
 import { VERSIONS } from "./versions.ts";
 
-// How far off the last predictions were, in places a driver, beside guesses anyone could have made as the session started.
+// How far off predictions were, in places a driver, beside guesses anyone could have made at the same time.
 // The words name the prediction, never who made it, and never brag.
 
 export type Scored = "race" | "qualifying";
-type ByRound = { readonly [round: string]: number };
 
 /** Each way to predict a session: its name in the chart, and in a sentence. */
 const WAYS: Record<Scored, readonly (readonly [key: Exclude<keyof Accuracy, "by_checkpoint" | "forecasts">, name: string, said: string])[]> = {
   race: [
-    ["ours", "Last prediction", "the last prediction"],
-    ["qualifying_order", "Qualifying order", "the qualifying order"],
+    ["ours", "Prediction", "the prediction"],
     ["last_five", "Last five races", "the average of the last five races"],
     ["last_one", "Last race", "the last race"],
   ],
   qualifying: [
-    ["ours", "Last prediction", "the last prediction"],
+    ["ours", "Prediction", "the prediction"],
     ["last_practice", "Last practice", "the last practice"],
     ["last_five", "Last five", "the average of the last five"],
     ["last_one", "Last qualifying", "the last qualifying"],
   ],
 };
 
-/** When in a normal or sprint weekend a prediction was made. */
-const MADE = [
-  ["PRE", "Pre-weekend", "the prediction before the weekend"],
-  ["FP1", "After FP1", "the prediction after FP1"],
-  ["SQ", "After sprint quali", "the prediction after sprint qualifying"],
-  ["FP2", "After FP2", "the prediction after FP2"],
-  ["FP3", "After FP3", "the prediction after FP3"],
-  ["Q", "After qualifying", "the prediction after qualifying"],
+/**
+ * When a prediction was made. Practice is the most any of them has seen: predicting from that alone is the challenge
+ * (Tomasz, 2026-12-30), so predictions made after sprint qualifying or qualifying are left out.
+ */
+export const MOMENTS = [
+  ["PRE", "Pre-weekend"],
+  ["FP1", "After FP1"],
+  ["FP2", "After FP2"],
+  ["FP3", "After FP3"],
 ] as const;
+export type Moment = (typeof MOMENTS)[number][0];
 
-export const LAST = WAYS.race[0]![1];
+export const OWN = WAYS.race[0]![1];
 export const accuracyOf = (season: SeasonPage, session: Scored): Accuracy =>
   session === "race" ? season.race_accuracy : season.qualifying_accuracy;
+
+/** How far off the average of the last few results was, ranking the predicted drivers. It knows only results from before the weekend. */
+function guessed(pages: readonly RacePage[], code: "R" | "Q", page: RacePage, moment: Moment, count: number): number | null {
+  // A sprint session tells as much about the next one as its full-length twin.
+  const known = pages
+    .filter(({ round }) => round < page.round)
+    .sort((a, b) => a.round - b.round)
+    .flatMap(({ results }) => [results[code === "R" ? "SPRINT" : "SQ"], results[code]])
+    .filter((rows) => rows !== undefined)
+    .slice(-count)
+    .map((rows) => new Map(rows.map(({ driver, position }) => [driver, position])));
+  const result = new Map(page.results[code]!.map(({ driver, position }) => [driver, position]));
+  const usual = (driver: string) => {
+    const places = known.flatMap((one) => one.get(driver) ?? []);
+    return places.length ? mean(places) : Infinity;
+  };
+  // Drivers level on average, and new ones, stand in the order of the prediction.
+  const predicted = page.forecasts.find(({ session, after }) => session === code && after === moment)!.rows.toSorted((a, b) => a.position - b.position);
+  const ranked = predicted.map(({ driver }) => ({ driver, at: usual(driver) })).sort((a, b) => (a.at === b.at ? 0 : a.at - b.at));
+  const misses = ranked.flatMap(({ driver }, index) => (result.has(driver) ? [Math.abs(index + 1 - result.get(driver)!)] : []));
+  return known.length && misses.length ? Math.round(mean(misses) * 100) / 100 : null;
+}
+
+/** What a session's predictions made at one moment missed, beside the simple guesses for the same races. */
+function accuracyAt(season: SeasonPage, pages: readonly RacePage[], session: Scored, moment: Moment): Accuracy {
+  const all = accuracyOf(season, session);
+  const ours = all.by_checkpoint[moment] ?? {};
+  const code = session === "race" ? "R" : "Q";
+  const same = (guess: Record<string, number>) => Object.fromEntries(Object.entries(guess).filter(([round]) => round in ours));
+  // The published guesses may use the sprint of the same weekend, which these predictions never saw.
+  const last = (count: number) =>
+    Object.fromEntries(
+      pages.flatMap((page) => {
+        const off = String(page.round) in ours ? guessed(pages, code, page, moment, count) : null;
+        return off === null ? [] : [[String(page.round), off]];
+      }),
+    );
+  const forecasts = Object.fromEntries(
+    Object.keys(ours).map((round): [string, ScoredForecast] => {
+      const page = pages.find((one) => String(one.round) === round)!;
+      const forecast = page.forecasts.find((one) => one.session === code && one.after === moment)!;
+      const result = new Map(page.results[code]!.map(({ driver, position }) => [driver, position]));
+      const finish = new Map(page.cars.map((car) => [car.driver, car.finish]));
+      const rows = forecast.rows.flatMap(({ driver, position: predicted }) => {
+        const position = result.get(driver);
+        // Only a prediction made after the last practice could have listened to it.
+        const heard = session === "qualifying" && moment === "FP3" ? page.practice_order.indexOf(driver) + 1 : 0;
+        return position === undefined ? [] : [{ driver, predicted, position, practice: heard || null }];
+      });
+      const out = rows.flatMap((row) => {
+        const how = finish.get(row.driver);
+        return session === "race" && how && how !== "finished" && how !== "lapped" ? [{ ...row, finish: how }] : [];
+      });
+      const misses = rows
+        .filter((row) => row.predicted !== row.position && !out.some(({ driver }) => driver === row.driver))
+        .sort((a, b) => Math.abs(b.predicted - b.position) - Math.abs(a.predicted - a.position))
+        .slice(0, 3);
+      return [round, { ...all.forecasts[round]!, after: moment, model_version: forecast.model_version, misses, out }];
+    }),
+  );
+  return {
+    ...all,
+    ours,
+    forecasts,
+    last_five: last(5),
+    last_one: last(1),
+    // Nobody knew the order of the last practice before it was over.
+    last_practice: moment === "FP3" ? same(all.last_practice) : {},
+  };
+}
+
+/** The season as the predictions made at one moment saw it. Every rule below then speaks of those predictions only. */
+export function madeAt(season: SeasonPage, pages: readonly RacePage[], moment: Moment): SeasonPage {
+  const races = season.races.map((race) => {
+    const forecast = pages.find(({ round }) => round === race.round)?.forecasts.find((one) => one.session === "R" && one.after === moment);
+    const favourite = forecast?.rows.find(({ position }) => position === 1)?.driver ?? null;
+    return {
+      ...race,
+      favourite,
+      favourite_won: favourite && race.winner ? favourite === race.winner : null,
+      no_forecast_reason:
+        race.no_forecast_reason ?? (race.sprint && (moment === "FP2" || moment === "FP3") ? "Sprint weekends have no FP2 or FP3." : null),
+    };
+  });
+  return {
+    ...season,
+    races,
+    favourites_won: races.filter(({ favourite_won }) => favourite_won).length,
+    favourites_named: races.filter(({ favourite_won }) => favourite_won !== null).length,
+    race_accuracy: accuracyAt(season, pages, "race", moment),
+    qualifying_accuracy: accuracyAt(season, pages, "qualifying", moment),
+  };
+}
 
 const capital = (words: string) => words[0]!.toUpperCase() + words.slice(1);
 const roundsOf = (...all: { readonly [round: string]: unknown }[]) =>
@@ -67,19 +160,13 @@ export function average(values: readonly number[]): Average | null {
   return values.length < 6 ? null : around(mean(values), student(values.length - 1) * Math.sqrt(doubt(values)));
 }
 
-/** How much an average moved from one set of races to another, by Welch's t. Give at least six of each. */
-export function moved(from: readonly number[], to: readonly number[]): Average {
-  const [a, b] = [doubt(from), doubt(to)];
-  const df = (a + b) ** 2 / (a ** 2 / (from.length - 1) + b ** 2 / (to.length - 1));
-  return around(mean(to) - mean(from), a + b ? student(df) * Math.sqrt(a + b) : 0);
-}
-
 /** One row per way to predict, best first, with the number to show: the average, or the last race's before there is one. */
 export function ways(season: SeasonPage, session: Scored) {
   const accuracy = accuracyOf(season, session);
   const last = lastScored(season, session)?.round;
   const settled = average(Object.values(accuracy.ours));
   return WAYS[session]
+    .filter(([key]) => key === "ours" || Object.keys(accuracy[key]).length > 0)
     .map(([key, name]) => {
       const typical = average(Object.values(accuracy[key]));
       const value = settled ? typical?.at : accuracy[key][String(last)];
@@ -98,7 +185,7 @@ export const oneScale = (rows: (session: Scored) => readonly { by_round: Readonl
 export const lastScored = (season: SeasonPage, session: Scored) =>
   season.races.findLast((race) => String(race.round) in accuracyOf(season, session).ours);
 
-/** Which guesses the last prediction clearly beat, lost to or cannot be told apart from, race for race. */
+/** Which guesses the predictions clearly beat, lost to or cannot be told apart from, race for race. */
 export function verdict(season: SeasonPage, session: Scored) {
   const accuracy = accuracyOf(season, session);
   const sides = { better: [] as string[], worse: [] as string[], level: [] as string[] };
@@ -118,16 +205,16 @@ export function accuracyFinding(season: SeasonPage, session: Scored): string {
   const { better, worse, level } = verdict(season, session);
   if (!better.length && !worse.length) {
     const [best] = ways(season, session);
-    if (best!.name === LAST) return "The last prediction was the closest, but too close to separate from the simple guesses.";
+    if (best!.name === OWN) return "The prediction was the closest, but too close to separate from the simple guesses.";
     const said = WAYS[session].find(([, name]) => name === best!.name)![2];
-    return `${capital(said)} was ${best!.number} places off and the last prediction ${ours.at.toFixed(1)}, too close to separate.`;
+    return `${capital(said)} was ${best!.number} places off and the prediction ${ours.at.toFixed(1)}, too close to separate.`;
   }
   const parts = [
     better.length && `clearly closer than ${listed(better)}`,
     worse.length && `clearly further off than ${listed(worse)}`,
     level.length && `too close to separate from ${listed(level)}`,
   ].filter((part) => typeof part === "string");
-  return `The last prediction was ${listed(parts)}.`;
+  return `The prediction was ${listed(parts)}.`;
 }
 
 /** The races with a predicted winner. */
@@ -139,18 +226,6 @@ export function favouriteFinding(season: SeasonPage): string {
   if (races.length === 0) return "No predicted winner to check yet.";
   const fastest = races.filter((race) => race.fastest_in_qualifying === race.winner).length;
   return `The predicted winner won ${season.favourites_won} of ${races.length} ${races.length === 1 ? "race" : "races"}. The driver fastest in qualifying won ${fastest}.`;
-}
-
-/** One line of the season chart: its name, how it reads in a sentence, and places off by round. */
-export type Track = { key: string; name: string; said: string; by_round: ByRound };
-
-const isSprint = (season: SeasonPage, round: string) => season.races.find((race) => String(race.round) === round)?.sprint ?? false;
-
-/** Whether a later session could still have informed the last prediction, but none made then was saved. */
-export function madeEarly(season: SeasonPage, session: Scored, round: string): boolean {
-  const step = (code: string) => MADE.findIndex(([key]) => key === code);
-  const made = step(accuracyOf(season, session).forecasts[round]?.after ?? "Q");
-  return made >= 0 && made < step(session === "race" ? "Q" : isSprint(season, round) ? "SQ" : "FP3");
 }
 
 /** The races without a prediction to score, by the reason. */
@@ -165,99 +240,32 @@ export function missing(season: SeasonPage, session: Scored): string | undefined
   return [...byReason].map(([reason, places]) => `${listed(places)}: ${reason[0]!.toLowerCase()}${reason.slice(1)}`).join(" ") || undefined;
 }
 
-/** Everything the season chart can show: the last prediction, the earlier ones, then the simple guesses. */
-export function tracks(season: SeasonPage, session: Scored): Track[] {
-  const accuracy = accuracyOf(season, session);
-  const [ours, ...guesses] = WAYS[session].map(([key, name, said]) => ({ key, name, said, by_round: accuracy[key] }));
-  const earlier = MADE.flatMap(([key, name, said]) => {
-    const by_round = accuracy.by_checkpoint[key];
-    // A race prediction made after qualifying is always the last one, so it is there already.
-    return by_round && key !== "Q" ? [{ key, name, said, by_round }] : [];
-  });
-  return [ours!, ...earlier, ...guesses];
-}
-
-/** The simple guess that is hardest to beat, over the season so far. */
-export const hardest = (season: SeasonPage, session: Scored): Track => {
-  const best = ways(season, session).find(({ name }) => name !== LAST)!.name;
-  return tracks(season, session).find(({ name }) => name === best)!;
-};
-
-/** The average of the last three races at each race. Nothing until there are three. */
-export const smooth = (values: readonly (number | null)[]) =>
-  values.map((_, index) => {
-    const known = values.slice(0, index + 1).filter((value) => value !== null);
-    return known.length < 3 ? null : mean(known.slice(-3));
-  });
-
-/** The straight line closest to these races, from the first to the last that is known. Nothing until there are six. */
-export function straight(values: readonly (number | null)[]): (number | null)[] {
-  const known = values.flatMap((value, index) => (value === null ? [] : [[index, value] as const]));
-  if (known.length < 6) return values.map(() => null);
-  const [x, y] = [mean(known.map(([at]) => at)), mean(known.map(([, value]) => value))];
-  const slope = known.reduce((sum, [at, value]) => sum + (at - x) * (value - y), 0) / known.reduce((sum, [at]) => sum + (at - x) ** 2, 0);
-  return values.map((_, index) => (index < known[0]![0] || index > known.at(-1)![0] ? null : y + slope * (index - x)));
-}
-
-/** In how many of their shared races one was closer to the result than the other: first half, then second. */
-export function trendFinding(first: Track, second: Track): string {
-  const both = roundsOf(first.by_round, second.by_round);
-  if (both.length === 0) return "No race to compare.";
-  const closer = (rounds: readonly string[]) => rounds.filter((round) => first.by_round[round]! < second.by_round[round]!).length || "none";
-  const start = `${capital(first.said)} was closer than ${second.said} in`;
-  if (both.length < 12) return `${start} ${closer(both)} of ${both.length} ${both.length === 1 ? "race" : "races"}.`;
-  const half = Math.floor(both.length / 2);
-  return `${start} ${closer(both.slice(0, half))} of the first ${half} races and ${closer(both.slice(half))} of the last ${both.length - half}.`;
-}
-
-/** Under this many places an average counts as steady. */
+/** Under this many places two halves of a season count as the same. */
 const STEADY = 0.2;
 
-/**
- * Whether predictions came closer from the first half of the season to the second, and why. Races are not equally
- * hard, so the test is the gap to the best simple guess on the same races; the guess also shows how hard they were.
- */
-export function change(season: SeasonPage, session: Scored): { way: "better" | "worse" | "steady"; title: string; text: string } {
-  const [ours, guess] = [tracks(season, session)[0]!.by_round, hardest(season, session)];
-  const rounds = roundsOf(ours, guess.by_round);
-  const who = capital(session);
-  const sessions = session === "race" ? "races" : "sessions";
-  if (rounds.length < 12) return { way: "steady", title: `${who}: too early for a trend`, text: "That takes twelve races." };
+/** One session's heading and the sentence under it: how far off, and whether later races were closer than earlier ones. */
+export function sessionFinding(season: SeasonPage, session: Scored): { title: string; text: string } {
+  const { ours, forecasts } = accuracyOf(season, session);
+  const [rounds, last, who] = [roundsOf(ours), lastScored(season, session), capital(session)];
+  if (!last) return { title: `${who}: no prediction yet`, text: "The first check comes with the first predicted race." };
+  if (rounds.length < 6) return { title: `${who}: ${ours[String(last.round)]!.toFixed(1)}\u00a0places off in ${last.place}`, text: "An average takes six races." };
+  const title = `${who}: ${mean(Object.values(ours)).toFixed(1)}\u00a0places off`;
+  if (rounds.length < 12) return { title, text: "Whether predictions get closer takes twelve races to say." };
   const half = Math.floor(rounds.length / 2);
-  const halves = (of: (round: string) => number) => [rounds.slice(0, half).map(of), rounds.slice(half).map(of)] as const;
-  const own = halves((round) => ours[round]!);
-  const other = halves((round) => guess.by_round[round]!);
-  const gap = moved(...halves((round) => ours[round]! - guess.by_round[round]!));
-  const [ownMove, otherMove] = [mean(own[1]) - mean(own[0]), mean(other[1]) - mean(other[0])];
-  const [way, title, why] = !isClear(gap)
-    ? (["steady", "no clear change", "too little between the two to call a trend"] as const)
-    : gap.at < 0
-      ? ownMove > -STEADY
-        ? (["steady", "steady while it got harder", "so the result got harder to predict and the predictions lost less"] as const)
-        : (["better", "closer in the second half", otherMove > -STEADY ? `so easier ${sessions} do not explain it` : `so easier ${sessions} explain part of it`] as const)
-      : ownMove < STEADY
-        ? (["steady", "steady while it got easier", "so the result got easier to predict and the predictions gained less"] as const)
-        : (["worse", "further off in the second half", otherMove < STEADY ? `so harder ${sessions} do not explain it` : `so harder ${sessions} explain part of it`] as const);
-  const said = ([from, to]: readonly [number[], number[]]) => [mean(from).toFixed(1), mean(to).toFixed(1)];
-  const [[a, b], [c, d]] = [said(own), said(other)];
   const parts = [rounds.slice(0, half), rounds.slice(half)];
-  const informed = parts.map((some) => (session === "race" ? some.filter((round) => !madeEarly(season, "race", round)).length : 0));
-  const out = parts.map((some) => mean(some.map((round) => season.race_accuracy.forecasts[round]?.out.length ?? 0)).toFixed(1));
-  const also = [
-    session === "race" && out[0] !== out[1] && `cars that retired, did not start or were disqualified went from ${out[0]} to ${out[1]} a race`,
-    // A prediction that has seen qualifying knows more, so more of them in one half is part of the reason.
-    informed[0] !== informed[1] && `races predicted after qualifying went from ${informed[0]} to ${informed[1]}`,
-  ].filter((part) => typeof part === "string");
+  const [early, late] = parts.map((some) => mean(some.map((round) => ours[round]!)));
+  const [before, after] = parts.map((some) => mean(some.map((round) => forecasts[round]!.out.length)).toFixed(1));
+  const way = Math.abs(late! - early!) < STEADY ? "About the same in both halves" : late! < early! ? "Closer in the later races" : "Further off in the later races";
   return {
-    way,
-    title: `${who}: ${title}`,
+    title,
     text:
-      `${a} places off in the first ${half} races, ${b} in the last ${rounds.length - half}. The best simple guess, ${guess.said}, went from ${c} to ${d}, ${why}.` +
-      (also.length ? ` What else changed: ${listed(also)}.` : ""),
+      `${way}: ${early!.toFixed(1)} places off in the first ${half} races, ${late!.toFixed(1)} in the last ${rounds.length - half}.` +
+      // Cars out of the race are the largest part of a miss nobody could see coming.
+      (session === "race" && before !== after ? ` Cars out of the race went from ${before} to ${after} a race.` : ""),
   };
 }
 
-/** Every model version of the season, what it changed, and the first race whose last prediction it made, if any. */
+/** Every model version of the season, what it changed, and the first race it predicted, if any. */
 export function versions(season: SeasonPage, session: Scored): { version: string; what: string; round?: string }[] {
   const { forecasts } = accuracyOf(season, session);
   const first = new Map<string, string>();
@@ -266,7 +274,7 @@ export function versions(season: SeasonPage, session: Scored): { version: string
     if (version && !first.has(version)) first.set(version, round);
   }
   const at = VERSIONS.flatMap(([version], index) => (first.has(version) ? [index] : []));
-  // Versions between two that served are part of the story, even when none of their predictions was the last one.
+  // Versions between two that served are part of the story, even when no race here used them.
   const known = at.length ? VERSIONS.slice(at[0], at.at(-1)! + 1) : [];
   const other = [...first.keys()].filter((version) => !known.some(([one]) => one === version)).map((version) => [version, ""] as const);
   return [...known, ...other].map(([version, what]) => ({ version, what, round: first.get(version) }));
@@ -289,7 +297,7 @@ function ended(out: ScoredForecast["out"]): string[] {
   return all.filter(([, count]) => count > 0).map(([finish, count], index) => `${count}${index ? "" : count === 1 ? " car" : " cars"} ${ENDED[finish][count === 1 ? 0 : 1]}`);
 }
 
-/** What happened in a session that the last prediction did not see coming. */
+/** What happened in a session that the prediction did not see coming. */
 export function why(season: SeasonPage, session: Scored, round: string): string[] {
   const { forecasts } = accuracyOf(season, session);
   const one = forecasts[round];
@@ -315,11 +323,10 @@ export function why(season: SeasonPage, session: Scored, round: string): string[
     );
     return said.filter((line) => typeof line === "string");
   }
-  const guide = isSprint(season, round) ? "sprint qualifying" : "practice";
   const shown = one.misses.filter(saw).slice(0, 2);
   shown.forEach((miss, index) =>
     said.push(
-      `${index ? "So had" : `${capital(guide)} had shown it:`} ${name(miss)}${index ? ":" : " was"} ${ordinal(miss.practice!)} there, then qualified ${ordinal(miss.position)}. Predicted: ${ordinal(miss.predicted)}.`,
+      `${index ? "So had" : "Practice had shown it:"} ${name(miss)}${index ? ":" : " was"} ${ordinal(miss.practice!)} there, then qualified ${ordinal(miss.position)}. Predicted: ${ordinal(miss.predicted)}.`,
     ),
   );
   for (const miss of one.misses) {
@@ -328,7 +335,7 @@ export function why(season: SeasonPage, session: Scored, round: string): string[
     else if (miss === worst)
       said.push(
         `${name(miss)} qualified ${ordinal(miss.position)}. Predicted: ${ordinal(miss.predicted)}.` +
-          (miss.practice === null ? "" : ` ${capital(guide)} had ${ordinal(miss.practice)}, so ${Math.abs(miss.practice - miss.position) > 3 ? "it missed this too" : "it was closer"}.`),
+          (miss.practice === null ? "" : ` Practice had ${ordinal(miss.practice)}, so ${Math.abs(miss.practice - miss.position) > 3 ? "it missed this too" : "it was closer"}.`),
       );
   }
   said.push(one.red_flag && "A red flag interrupted it.", one.wet_cars >= WET && `Rain: ${one.wet_cars} cars used wet tyres.`);
@@ -347,14 +354,14 @@ export function worst(season: SeasonPage, session: Scored, count = 3) {
     });
 }
 
-/** The page's opening: how far off predictions were, and whether that beat a simple guess. Whether they came closer stands below it. */
+/** The page's opening: how far off predictions were, and whether that beat a simple guess. Give it one moment's season. */
 export function accuracyStory(season: SeasonPage): { headline: string; lead: string } {
   const [race, qualifying] = [season.race_accuracy.ours, season.qualifying_accuracy.ours].map((one) => average(Object.values(one)));
   const last = lastScored(season, "race");
   if (!last) return { headline: "No race prediction to check yet", lead: "The first check comes with the first predicted race." };
   if (!race) {
     return {
-      headline: `The race prediction was ${season.race_accuracy.ours[String(last.round)]!.toFixed(1)}\u00a0places off in ${last.place}`,
+      headline: `The pre-weekend race prediction was ${season.race_accuracy.ours[String(last.round)]!.toFixed(1)}\u00a0places off in ${last.place}`,
       lead: "That is the average driver. Whether it beats a simple guess takes six races to say.",
     };
   }
@@ -368,24 +375,23 @@ export function accuracyStory(season: SeasonPage): { headline: string; lead: str
   });
   return {
     headline: qualifying
-      ? `Predictions were ${qualifying.at.toFixed(1)}\u00a0places off in qualifying, ${race.at.toFixed(1)} in the race`
-      : `Race predictions were ${race.at.toFixed(1)}\u00a0places off`,
+      ? `Pre-weekend predictions were ${qualifying.at.toFixed(1)}\u00a0places off in qualifying, ${race.at.toFixed(1)} in the race`
+      : `Pre-weekend race predictions were ${race.at.toFixed(1)}\u00a0places off`,
     lead:
       "That is the average driver over the season. " +
       (lost.length
         ? `A simple guess still did better: ${listed(lost)}.`
         : beat.level.length
-          ? `For the race they have not clearly beaten a simple guess such as ${beat.level[0]} yet.`
+          ? `${qualifying ? "They" : "For the race they"} have not clearly beaten a simple guess such as ${beat.level[0]} yet.`
           : "For the race they were clearly closer than every simple guess."),
   };
 }
 
-/** Predictions as a normal weekend went on, over the races that have every one of them. */
+/** Predictions as practice went on, over the races that have every one of them. */
 export function weekend(season: SeasonPage, session: Scored) {
   const { by_checkpoint } = accuracyOf(season, session);
-  const steps = MADE.filter(([key]) => key !== "SQ" && (key !== "Q" || session === "race"));
-  const rounds = roundsOf(...steps.map(([key]) => by_checkpoint[key] ?? {}));
-  const rows = steps.map(([key, name]) => {
+  const rounds = roundsOf(...MOMENTS.map(([key]) => by_checkpoint[key] ?? {}));
+  const rows = MOMENTS.map(([key, name]) => {
     const by_round = Object.fromEntries(rounds.map((round) => [round, by_checkpoint[key]![round]!]));
     const typical = average(Object.values(by_round));
     return { name, by_round, typical, number: (typical?.at ?? by_round[rounds.at(-1)!])?.toFixed(1) ?? "–" };
@@ -393,7 +399,7 @@ export function weekend(season: SeasonPage, session: Scored) {
   return { rounds, rows };
 }
 
-/** Whether predictions got closer from the start of a weekend to its end, race for race. */
+/** Whether practice brought predictions closer, race for race. */
 export function weekendFinding(season: SeasonPage, session: Scored): string {
   const { rounds, rows } = weekend(season, session);
   const [start, end] = [rows[0]!, rows.at(-1)!];

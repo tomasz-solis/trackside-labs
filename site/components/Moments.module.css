@@ -41,11 +41,28 @@ fieldset > label.toggle {
 
 @media (max-width: 820px) {
   fieldset > label.toggle {
-    grid-column: 1 / -1;
-    min-height: 44px;
+    align-self: end;
+    min-height: 48px;
+    font-size: clamp(17px, 5.2vw, 20px);
   }
 
   .versions ol {
     columns: 1;
+  }
+}
+
+/* Only when the reader asks for the model versions. */
+.versions {
+  display: none;
+}
+
+[data-models] .versions {
+  display: block;
+}
+
+/* "Pre-weekend" is wider than a race. */
+@media (min-width: 821px) {
+  .moments fieldset select {
+    width: 190px;
   }
 }

@@ -47,7 +47,7 @@ export function Checked({ season }: { season: SeasonPage }) {
         </tbody>
       </table>
       <p className="note">
-        Predicted: the driver first in the last prediction before the race. {missing(season, "race")} These are the
+        Predicted: the driver first in the race prediction made at the chosen moment. {missing(season, "race")} These are the
         predictions as saved at the time, from every model version of that season.
       </p>
     </>

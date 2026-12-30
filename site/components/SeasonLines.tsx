@@ -14,12 +14,8 @@ export type Line = {
   /** One dot per race. Null where there is nothing to show. */
   values: readonly (number | null)[];
   line: readonly (number | null)[];
-  /** The general direction, drawn bold over a thin line and faint dots. */
-  trend?: readonly (number | null)[];
   /** False where dots would only add noise. */
   dots?: boolean;
-  /** Races whose dot is drawn open. */
-  open?: readonly boolean[];
 };
 
 type Props = {
@@ -36,10 +32,6 @@ type Props = {
   /** A race in words, for the reading and for a dot's own label. */
   read: (value: number | null) => string;
   dot: (value: number) => string;
-  /** Races from which something changed. */
-  marks?: readonly { index: number; label: string }[];
-  /** Races with nothing to show, marked at the bottom so that a gap is never silent. */
-  gaps?: readonly number[];
   /** More about the race the reader points at. */
   notes?: (index: number) => string[];
   /** The race that is read out while the reader points at none, from 1. */
@@ -48,17 +40,17 @@ type Props = {
 };
 
 /** Two lines over a season, race by race. The smallest value is on top. */
-export function SeasonLines({ races, lines, scale, unit = "", benchmark, up, down, label, read, dot, marks = [], gaps = [], notes, race, children }: Props) {
+export function SeasonLines({ races, lines, scale, unit = "", benchmark, up, down, label, read, dot, notes, race, children }: Props) {
   const last = Math.max(races.length, 2);
   const { at: pointed, setAt, pointer } = useScrub(races.length);
   const at = pointed ?? race ?? null;
   const across = { low: 1, high: last };
   const ends = [
     ...(benchmark ? [{ slot: "benchmark" as const, name: benchmark, end: 0 }] : []),
-    ...lines.map(({ slot, name, values, line, trend }) => ({
+    ...lines.map(({ slot, name, values, line }) => ({
       slot,
       name,
-      end: trend?.at(-1) ?? line.at(-1) ?? values.findLast((value) => value !== null) ?? 0,
+      end: line.at(-1) ?? values.findLast((value) => value !== null) ?? 0,
     })),
   ].sort((a, b) => a.end - b.end);
   const labels = spread(ends.map(({ end }) => parseFloat(percent(end, scale))), NAME, 98);
@@ -89,17 +81,11 @@ export function SeasonLines({ races, lines, scale, unit = "", benchmark, up, dow
               <polyline points={`1,0 ${last},0`} />
             </g>
           )}
-          {lines.map(({ slot, line, trend }) => (
+          {lines.map(({ slot, line }) => (
             <g key={slot} className={styles[slot]}>
-              {[line, ...(trend ? [trend] : [])].map((one, index) =>
-                segments(one).map((part) => (
-                  <polyline
-                    key={`${index}-${part[0]![0]}`}
-                    className={trend && index === 0 ? styles.thin : undefined}
-                    points={part.map((point) => point.join(",")).join(" ")}
-                  />
-                )),
-              )}
+              {segments(line).map((part) => (
+                <polyline key={part[0]![0]} points={part.map((point) => point.join(",")).join(" ")} />
+              ))}
             </g>
           ))}
         </svg>
@@ -124,22 +110,12 @@ export function SeasonLines({ races, lines, scale, unit = "", benchmark, up, dow
             {race.place}
           </span>
         ))}
-        {marks.map(({ index, label }, order) => (
-          <span key={label} className={`${styles.mark} ${styles[`step${order % 3}`]}`} style={{ left: percent(index + 1, across) }}>
-            <b>{label}</b>
-          </span>
-        ))}
-        {gaps.map((index) => (
-          <span key={index} className={styles.hole} style={{ left: percent(index + 1, across) }} aria-hidden="true">
-            ×
-          </span>
-        ))}
-        {lines.flatMap(({ slot, name, values, open, trend, dots = true }) =>
+        {lines.flatMap(({ slot, name, values, dots = true }) =>
           values.map((value, index) =>
             value === null || !dots ? null : (
               <span
                 key={`${slot}${index}`}
-                className={`${styles.dot} ${styles[slot]} ${open?.[index] ? styles.open : ""} ${trend ? styles.faint : ""}`}
+                className={`${styles.dot} ${styles[slot]}`}
                 style={{ left: percent(index + 1, across), top: percent(value, scale) }}
                 title={`${races[index]!.place}: ${name} ${dot(value)}`}
               />

@@ -40,11 +40,6 @@
   stroke-width: 4.5;
 }
 
-.plot .first .thin {
-  stroke-width: 1.5;
-  opacity: 0.6;
-}
-
 /* Thinner as well as another colour, so the two lines differ in greyscale. */
 .plot .second polyline {
   stroke: var(--cyan);
@@ -106,23 +101,6 @@
   background: var(--cyan);
 }
 
-.plot .dot.open {
-  border: 2px solid var(--pink);
-  background: var(--petrol);
-}
-
-.plot .dot.faint {
-  opacity: 0.6;
-}
-
-.plot .hole {
-  bottom: 0;
-  color: var(--chalk);
-  font-size: 26px;
-  line-height: 1;
-  transform: translate(-50%, 50%);
-}
-
 .plot .end {
   left: 100%;
   font-size: var(--name);
@@ -135,21 +113,6 @@
 
 .plot .end.second {
   color: var(--cyan);
-}
-
-.plot .mark {
-  top: 0;
-  bottom: 0;
-  border-left: 1px dashed var(--rule);
-  color: var(--muted);
-}
-
-/* Under the words that say what higher means. */
-.mark b {
-  position: absolute;
-  top: 34px;
-  left: 5px;
-  font-weight: 500;
 }
 
 /* On the ground colour, so that a mark behind the words does not cross them. */
@@ -214,15 +177,6 @@
   .plot .between,
   .plot .oddLap {
     display: none;
-  }
-
-  /* Three heights, since the races stand closer together than their labels are wide. */
-  .step1 b {
-    top: 54px;
-  }
-
-  .step2 b {
-    top: 74px;
   }
 
   .plot .end {

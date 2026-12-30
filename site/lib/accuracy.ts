@@ -1,4 +1,4 @@
-import type { Accuracy, Miss, RacePage, ScoredForecast, SeasonPage } from "./schema.ts";
+import type { Accuracy, Miss, RacePage, ScoredForecast, SeasonPage, SeasonRace } from "./schema.ts";
 import { listed } from "./findings.ts";
 import { ordinal } from "./story.ts";
 import { isClear } from "./teams.ts";
@@ -278,6 +278,95 @@ export function versions(season: SeasonPage, session: Scored): { version: string
   const known = at.length ? VERSIONS.slice(at[0], at.at(-1)! + 1) : [];
   const other = [...first.keys()].filter((version) => !known.some(([one]) => one === version)).map((version) => [version, ""] as const);
   return [...known, ...other].map(([version, what]) => ({ version, what, round: first.get(version) }));
+}
+
+/** The races a chart of one moment has room for: a sprint weekend has no FP2 or FP3, so nothing is missing there. */
+export const racesAt = (season: SeasonPage, moment: Moment) =>
+  season.races.filter(({ sprint }) => !(sprint && (moment === "FP2" || moment === "FP3")));
+
+/** This many races make one point of the thick line: one race alone is mostly luck. */
+const RUN = 5;
+
+/** The season as a line: what each race missed, and the average of the last five predicted ones. */
+export function trend(season: SeasonPage, session: Scored, races: readonly SeasonRace[]) {
+  const { ours } = accuracyOf(season, session);
+  const values = races.map(({ round }) => ours[round] ?? null);
+  const line = values.map((_, index) => {
+    // A race without a prediction leaves the average where it was.
+    const known = values.slice(0, index + 1).filter((value) => value !== null);
+    return known.length < RUN ? null : mean(known.slice(-RUN));
+  });
+  const from = new Map(versions(season, session).flatMap(({ version, round }) => (round ? [[round, version] as const] : [])));
+  return {
+    races: races.map(({ slug, place }) => ({ slug, place })),
+    values,
+    line,
+    notes: races.map(({ round, no_forecast_reason }, index) =>
+      values[index] === null ? [no_forecast_reason ?? "No prediction was saved in time."] : why(season, session, String(round)),
+    ),
+    marks: races.flatMap(({ round }, index) => (from.has(String(round)) ? [{ at: index + 1, text: from.get(String(round))! }] : [])),
+  };
+}
+export type TrendData = ReturnType<typeof trend>;
+
+/** Where the thick line starts and where it ends. */
+export function trendFinding({ line }: Pick<TrendData, "line">): string {
+  const known = line.filter((value) => value !== null);
+  if (known.length < 2) return "The trend starts after six predicted races.";
+  return `The average of five races went from ${known[0]!.toFixed(1)} to ${known.at(-1)!.toFixed(1)} places off.`;
+}
+
+/** One driver in one session: where predicted, where they came, and whether the car was out of the race. */
+export type Called = readonly [driver: string, predicted: number, position: number | null, out: boolean];
+/** One race: null where no prediction was saved. */
+export type Call = { place: string; rows: Called[] | null };
+
+/** Every driver's prediction and result, race by race, for the predictions made at one moment. */
+export function calls(races: readonly SeasonRace[], pages: readonly RacePage[], session: Scored, moment: Moment): Call[] {
+  const code = session === "race" ? "R" : "Q";
+  return races.map(({ round, place }) => {
+    const page = pages.find((one) => one.round === round);
+    const forecast = page?.forecasts.find((one) => one.session === code && one.after === moment);
+    const result = page?.results[code];
+    if (!forecast || !result) return { place, rows: null };
+    const position = new Map(result.map((row) => [row.driver, row.position]));
+    const out = new Set(page.cars.filter(({ finish }) => session === "race" && finish !== "finished" && finish !== "lapped").map(({ driver }) => driver));
+    const rows = forecast.rows.toSorted((a, b) => a.position - b.position);
+    return { place, rows: rows.map((row): Called => [row.driver, row.position, position.get(row.driver) ?? null, out.has(row.driver)]) };
+  });
+}
+
+/** One row per driver, the easiest to predict first. An average takes six races the car finished; drivers without one come last. */
+export function gridOf(calls: readonly Call[]) {
+  const drivers = [...new Set(calls.toReversed().flatMap(({ rows }) => rows?.map(([driver]) => driver) ?? []))];
+  return drivers
+    .map((driver) => {
+      const cells = calls.map(({ rows }) => rows?.find((row) => row[0] === driver && row[2] !== null) ?? null);
+      const misses = cells.flatMap((cell) => (cell && !cell[3] ? [Math.abs(cell[1] - cell[2]!)] : []));
+      return { driver, cells, average: misses.length < 6 ? null : mean(misses) };
+    })
+    .sort((a, b) => (a.average ?? 99) - (b.average ?? 99));
+}
+
+/** Who was the easiest to predict, and who the hardest. */
+export function gridFinding(calls: readonly Call[], names: Record<string, string>): string {
+  const known = gridOf(calls).filter(({ average }) => average !== null);
+  if (known.length < 2) return "Who is easy to predict takes six races to say.";
+  const [first, last] = [known[0]!, known.at(-1)!];
+  const said = ({ driver, average }: (typeof known)[number]) => `${names[driver] ?? driver}, ${average!.toFixed(1)}\u00a0places off on average`;
+  return `Easiest to predict: ${said(first)}. Hardest: ${said(last)}.`;
+}
+
+/** A cell of the grid in words. */
+export const places = ([, predicted, position, out]: Called) =>
+  `predicted ${ordinal(predicted)}, ${out ? "out of the race" : `came ${ordinal(position!)}`}`;
+
+/** How many drivers a prediction had nearly right. Cars out of the race say nothing about it. */
+export function closeFinding(rows: readonly Called[]): string {
+  const finished = rows.filter(([, , position, out]) => position !== null && !out);
+  const close = finished.filter(([, predicted, position]) => Math.abs(predicted - position!) <= 2).length;
+  const out = rows.filter((row) => row[3]).length;
+  return `${close} of ${finished.length} drivers within two places.${out ? ` ${out} out of the race.` : ""}`;
 }
 
 const middle = (values: readonly number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;

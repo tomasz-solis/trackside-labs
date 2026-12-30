@@ -3,15 +3,20 @@ import type { ReactNode } from "react";
 import { Checked } from "../../../components/Checked.tsx";
 import { Covered } from "../../../components/Covered.tsx";
 import { Favourites } from "../../../components/Favourites.tsx";
+import { Grid } from "../../../components/Grid.tsx";
 import { Misses } from "../../../components/Misses.tsx";
 import { Moments } from "../../../components/Moments.tsx";
 import { Off } from "../../../components/Off.tsx";
+import { OneRace } from "../../../components/OneRace.tsx";
+import { Trend } from "../../../components/Trend.tsx";
 import { Versions } from "../../../components/Versions.tsx";
 import { Weekend } from "../../../components/Weekend.tsx";
 import { Worst } from "../../../components/Worst.tsx";
-import { accuracyOf, accuracyStory, favouriteFinding, madeAt, MOMENTS, named, type Moment } from "../../../lib/accuracy.ts";
+import {
+  accuracyOf, accuracyStory, calls, favouriteFinding, madeAt, MOMENTS, named, racesAt, trend, trendFinding, type Moment,
+} from "../../../lib/accuracy.ts";
 import { race, season, years } from "../../../lib/data.ts";
-import type { SeasonPage } from "../../../lib/schema.ts";
+import type { RacePage, SeasonPage } from "../../../lib/schema.ts";
 
 type Props = { params: Promise<{ year: string }> };
 
@@ -35,15 +40,45 @@ const SESSIONS = [
 ] as const;
 
 /** Everything about the predictions made at one moment. `all` is the season with every moment in it. */
-function View({ all, season, name, high }: { all: SeasonPage; season: SeasonPage; name: string; high: number }) {
+function View({ all, season, pages, moment, name, high }: { all: SeasonPage; season: SeasonPage; pages: RacePage[]; moment: Moment; name: string; high: number }) {
+  const races = racesAt(season, moment);
+  const sides = SESSIONS.map(([session, title]) => ({ session, title, calls: calls(races, pages, session, moment) }));
   return (
     <>
       <section className="pair only">
         {SESSIONS.map(([session]) => (
-          <Off key={session} season={season} session={session} high={high} />
+          <Off key={session} season={season} session={session} races={races} high={high} />
         ))}
       </section>
+      {races.length > 0 && (
+        <section className="pair even">
+          {SESSIONS.map(([session, name]) => {
+            const [line, title] = [trend(season, session, races), `${name}: the trend`];
+            return (
+              <div key={session}>
+                <h2>{title}</h2>
+                <p className="finding">{trendFinding(line)}</p>
+                <Trend trend={line} high={high} title={title} />
+              </div>
+            );
+          })}
+        </section>
+      )}
       <Versions season={season} />
+      {races.length > 0 && (
+        <section className="pair even">
+          {sides.map(({ session, title, calls }) => (
+            <div key={session}>
+              <h2>{title}: every driver in every race</h2>
+              <Grid calls={calls} names={season.names} />
+            </div>
+          ))}
+        </section>
+      )}
+      <details>
+        <summary>One race: predicted against the real result</summary>
+        <OneRace sides={sides} names={season.names} />
+      </details>
       <section className="pair">
         <Worst season={season} session="qualifying" />
         <Worst season={season} session="race" />
@@ -92,7 +127,7 @@ export default async function AccuracyPage(props: Props) {
   // One scale for every moment and both sessions, so a new pick moves the bars and not the axis.
   const values = at.flatMap(({ season }) => SESSIONS.flatMap(([session]) => Object.values(accuracyOf(season, session).ours)));
   const high = Math.ceil(Math.max(1, ...values));
-  const views = Object.fromEntries(at.map(({ key, name, season }) => [key, <View key="view" all={all} season={season} name={name} high={high} />]));
+  const views = Object.fromEntries(at.map(({ key, name, season }) => [key, <View key="view" all={all} season={season} pages={pages} moment={key} name={name} high={high} />]));
   return (
     <>
       <div className="opening">

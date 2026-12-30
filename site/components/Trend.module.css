@@ -1,0 +1,32 @@
+/* The season chart in half a page: its own margins, and room for one number at the end of the line. */
+.trend figure {
+  --left: 34px;
+  --right: 44px;
+  --name: 26px;
+}
+
+.trend figcaption {
+  padding-inline: 0;
+  border-top: 0;
+}
+
+.race,
+.average {
+  display: inline-block;
+  width: 22px;
+  margin-right: 6px;
+  border-top: 1.5px solid var(--rule);
+  vertical-align: 5px;
+}
+
+.average {
+  border-top: 4px solid var(--pink);
+  vertical-align: 3px;
+}
+
+/* Single races step back behind the average. */
+.trend [title] {
+  width: 8px;
+  height: 8px;
+  background: var(--chalk);
+}

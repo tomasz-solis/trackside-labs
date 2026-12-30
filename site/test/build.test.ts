@@ -9,7 +9,7 @@ import { drivers, isSample, lastRace, names, race, raced, reviewed, season, seas
 import { pedalFinding, PEDALS, shareFinding, SHARES, versus } from "../lib/drivers.ts";
 import type { RacePage } from "../lib/schema.ts";
 import { raceLine, story, winsFinding } from "../lib/story.ts";
-import { accuracyOf, accuracyStory, favouriteFinding, madeAt, missing, MOMENTS, sessionFinding, weekendFinding, worst } from "../lib/accuracy.ts";
+import { accuracyOf, accuracyStory, calls, favouriteFinding, madeAt, missing, MOMENTS, sessionFinding, weekendFinding, worst } from "../lib/accuracy.ts";
 import { cornerFinding, CORNERS, gapFinding, speed, spreadFinding } from "../lib/gaps.ts";
 import { cornersFinding, driversHeadline, paceHeadline, pairFinding, teamStory } from "../lib/team.ts";
 import { against, lastRace as lastPace, middleOf, pace, qualifying as saturday, rivals, slugOf, teamOrder } from "../lib/teams.ts";
@@ -259,12 +259,13 @@ test("the accuracy page opens on the predictions made before the weekend, exactl
   for (const all of raced()) {
     const html = readFileSync(`out/accuracy/${all.year}.html`, "utf8");
     const words = text(html);
-    const early = madeAt(all, all.races.map(({ slug }) => race(slug)), "PRE");
+    const pages = all.races.map(({ slug }) => race(slug));
+    const early = madeAt(all, pages, "PRE");
     const plain = (said: string) => said.replaceAll("\u00a0", " ");
     assert.ok(words.includes(plain(accuracyStory(early).headline)));
     assert.ok(words.includes(favouriteFinding(early)));
     assert.match(html, /<option value="PRE" selected="">Pre-weekend<\/option>/);
-    assert.deepEqual([...html.matchAll(/<option value="(\w+)"/g)].map(([, key]) => key), MOMENTS.map(([key]) => key));
+    assert.deepEqual([...html.split("</fieldset>")[0]!.matchAll(/<option value="(\w+)"/g)].map(([, key]) => key), MOMENTS.map(([key]) => key));
     // Practice is the most a prediction here has seen.
     assert.doesNotMatch(words, /after (sprint )?quali/i);
     const heads = [...html.matchAll(/<h2>([\s\S]*?)<\/h2>/g)].map(([, head]) => text(head!));
@@ -272,7 +273,7 @@ test("the accuracy page opens on the predictions made before the weekend, exactl
       const { title, text: why } = sessionFinding(early, session);
       const said = [title, why, missing(early, session) ?? "", weekendFinding(all, session), ...worst(early, session).flatMap(({ race, off, reasons }) => [`${race.place} , ${off}`, ...reasons])];
       for (const one of said) assert.ok(words.includes(plain(one)), one);
-      // One row per race, with the published number.
+      // One bar per race, with the published number.
       const chart = html.split(`<h2>${title}</h2>`)[1]!.split("<ol>")[1]!.split("</ol>")[0]!;
       const rows = [...chart.matchAll(/<li[\s\S]*?<\/li>/g)].map(([row]) => text(row!).trim());
       assert.equal(rows.length, all.races.length);
@@ -281,7 +282,22 @@ test("the accuracy page opens on the predictions made before the weekend, exactl
         assert.ok(rows[index]!.startsWith(place), place);
         assert.ok(rows[index]!.endsWith(value === undefined ? "no prediction" : `${value.toFixed(1)} places off`), rows[index]);
       });
+      // One dot per race with a prediction in the trend.
+      const part = html.split(`<h2>${session === "race" ? "Race" : "Qualifying"}: the trend</h2>`)[1]!.split("</figure>")[0]!;
+      const dots = [...part.matchAll(/title="([^"]+)"/g)].map(([, one]) => one);
+      const published = accuracyOf(all, session).by_checkpoint.PRE ?? {};
+      assert.deepEqual(
+        dots,
+        all.races.flatMap(({ round, place }) => (round in published ? [`${place}: Prediction ${published[round]!.toFixed(1)} places off`] : [])),
+      );
+      // One row per driver and one cell per race in the grid.
+      const grid = html.split(": every driver in every race</h2>")[session === "race" ? 2 : 1]!.split("</table>")[0]!;
+      const made = calls(all.races, pages, session, "PRE");
+      const cells = [...grid.matchAll(/data-said="([^"]+)"/g)].map(([, one]) => one);
+      assert.equal(cells.length, made.flatMap(({ rows }) => rows?.filter((row) => row[2] !== null) ?? []).length);
     }
+    // The single race stays folded, and opens on the last one with a prediction.
+    assert.match(html, /<details><summary>One race: predicted against the real result<\/summary>/);
     // Qualifying stands left of the race in every pair, as in a weekend.
     const [quali, final] = (["qualifying", "race"] as const).map((session) => plain(sessionFinding(early, session).title));
     assert.equal(heads.indexOf(final!), heads.indexOf(quali!) + 1);

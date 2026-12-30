@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
-  accuracyFinding, accuracyOf, accuracyStory, average, favouriteFinding, madeAt, missing, MOMENTS, sessionFinding, student, versions, ways, weekend,
+  accuracyFinding, accuracyOf, accuracyStory, average, calls, closeFinding, favouriteFinding, gridFinding, gridOf, madeAt, missing, MOMENTS, racesAt,
+  sessionFinding, student, trend, trendFinding, versions, ways, weekend, type Call,
   weekendFinding, why, worst,
 } from "../lib/accuracy.ts";
 import { race, season as published } from "../lib/data.ts";
@@ -105,6 +106,47 @@ test("a moment in the weekend brings only its own predictions, and none that saw
       assert.equal(favourite, saved?.rows.find(({ position }) => position === 1)?.driver ?? null);
     }
   }
+});
+
+test("the season line averages the last five predicted races and holds still over a race without one", () => {
+  const all = season([5, 4, 3, 2, 1, 6, 0], [], []);
+  delete (all.race_accuracy.ours as Record<string, number>)["6"];
+  const { values, line, notes } = trend(all, "race", all.races);
+  assert.deepEqual(values, [5, 4, 3, 2, 1, null, 0]);
+  assert.deepEqual(line, [null, null, null, null, 3, 3, 2]);
+  assert.equal(trendFinding({ line }), "The average of five races went from 3.0 to 2.0 places off.");
+  assert.match(trendFinding({ line: line.slice(0, 5) }), /six predicted races/);
+  assert.deepEqual(notes[5], ["No prediction was saved in time."]);
+});
+
+test("sprint weekends take no room in the charts after FP2 and FP3", () => {
+  const all = { ...mixed, races: mixed.races.map((one) => ({ ...one, sprint: one.round === 2 })) };
+  assert.deepEqual(racesAt(all, "FP1").length, 6);
+  assert.deepEqual(racesAt(all, "FP3").map(({ round }) => round), [1, 3, 4, 5, 6]);
+});
+
+test("the grid puts the easiest driver first, and a car out of the race counts for nothing", () => {
+  const one = (stopped: boolean): Call => ({ place: "Spain", rows: [["VER", 1, 4, false], ["LEC", 2, stopped ? 22 : 3, stopped], ["NEW", 3, null, false]] });
+  const all = [{ place: "Monaco", rows: null }, one(true), ...Array.from({ length: 6 }, () => one(false))];
+  const rows = gridOf(all);
+  assert.deepEqual(rows.map(({ driver, average }) => [driver, average]), [["LEC", 1], ["VER", 3], ["NEW", null]]);
+  assert.equal(rows[0]!.cells[0], null);
+  assert.equal(gridFinding(all, {}), "Easiest to predict: LEC, 1.0\u00a0places off on average. Hardest: VER, 3.0\u00a0places off on average.");
+  assert.match(gridFinding(all.slice(0, 3), {}), /six races/);
+  assert.equal(closeFinding(all[1]!.rows!), "0 of 1 drivers within two places. 1 out of the race.");
+});
+
+test("every called place is the saved prediction and the published result", () => {
+  const all = published(2026);
+  const pages: RacePage[] = all.races.map(({ slug }) => race(slug));
+  for (const [moment] of MOMENTS)
+    for (const session of ["race", "qualifying"] as const)
+      calls(all.races, pages, session, moment).forEach(({ rows }, index) => {
+        const off = accuracyOf(all, session).by_checkpoint[moment]?.[String(all.races[index]!.round)];
+        if (!rows) return assert.equal(off, undefined);
+        const misses = rows.flatMap(([, predicted, position]) => (position === null ? [] : [Math.abs(predicted - position)]));
+        assert.ok(Math.abs(misses.reduce((sum, one) => sum + one, 0) / misses.length - off!) < 0.0051, all.races[index]!.place);
+      });
 });
 
 test("a simple guess knows only results from before the weekend", () => {

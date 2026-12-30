@@ -1,14 +1,14 @@
 import { accuracyOf, missing, sessionFinding, versions, type Scored } from "../lib/accuracy.ts";
 import { percent, ticks } from "../lib/chart.ts";
-import type { SeasonPage } from "../lib/schema.ts";
+import type { SeasonPage, SeasonRace } from "../lib/schema.ts";
 import styles from "./Off.module.css";
 import { RaceName } from "./RaceName.tsx";
 import rows from "./Rows.module.css";
 
-type Props = { season: SeasonPage; session: Scored; /** The end of the scale, the same for every chart the reader can pick. */ high: number };
+type Props = { season: SeasonPage; session: Scored; races: readonly SeasonRace[]; /** The end of the scale, the same for every chart the reader can pick. */ high: number };
 
 /** One bar per race, in the order they were run: how many places the average driver finished from the prediction. */
-export function Off({ season, session, high }: Props) {
+export function Off({ season, session, races, high }: Props) {
   const { ours } = accuracyOf(season, session);
   const { title, text } = sessionFinding(season, session);
   const scale = { low: 0, high };
@@ -32,7 +32,7 @@ export function Off({ season, session, high }: Props) {
           <span />
         </div>
         <ol>
-          {season.races.map((race) => {
+          {races.map((race) => {
             const round = String(race.round);
             const value = ours[round];
             const version = from.get(round);

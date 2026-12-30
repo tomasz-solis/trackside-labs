@@ -16,10 +16,14 @@ export type Line = {
   line: readonly (number | null)[];
   /** False where dots would only add noise. */
   dots?: boolean;
+  /** A thin line from dot to dot. It passes over a race without one. */
+  joined?: boolean;
+  /** What stands at the end of the line, when that is not the name. */
+  end?: string;
 };
 
 type Props = {
-  races: readonly SeasonRace[];
+  races: readonly Pick<SeasonRace, "slug" | "place">[];
   lines: readonly Line[];
   scale: Bounds;
   unit?: string;
@@ -34,22 +38,24 @@ type Props = {
   dot: (value: number) => string;
   /** More about the race the reader points at. */
   notes?: (index: number) => string[];
+  /** Words at a race, shown when the reader asks for the model versions. */
+  marks?: readonly { at: number; text: string }[];
   /** The race that is read out while the reader points at none, from 1. */
   race?: number;
   children: ReactNode;
 };
 
 /** Two lines over a season, race by race. The smallest value is on top. */
-export function SeasonLines({ races, lines, scale, unit = "", benchmark, up, down, label, read, dot, notes, race, children }: Props) {
+export function SeasonLines({ races, lines, scale, unit = "", benchmark, up, down, label, read, dot, notes, marks, race, children }: Props) {
   const last = Math.max(races.length, 2);
   const { at: pointed, setAt, pointer } = useScrub(races.length);
   const at = pointed ?? race ?? null;
   const across = { low: 1, high: last };
   const ends = [
     ...(benchmark ? [{ slot: "benchmark" as const, name: benchmark, end: 0 }] : []),
-    ...lines.map(({ slot, name, values, line }) => ({
+    ...lines.map(({ slot, name, values, line, end }) => ({
       slot,
-      name,
+      name: end ?? name,
       end: line.at(-1) ?? values.findLast((value) => value !== null) ?? 0,
     })),
   ].sort((a, b) => a.end - b.end);
@@ -81,8 +87,11 @@ export function SeasonLines({ races, lines, scale, unit = "", benchmark, up, dow
               <polyline points={`1,0 ${last},0`} />
             </g>
           )}
-          {lines.map(({ slot, line }) => (
+          {lines.map(({ slot, line, values, joined }) => (
             <g key={slot} className={styles[slot]}>
+              {joined && (
+                <polyline className={styles.joined} points={values.flatMap((value, index) => (value === null ? [] : [`${index + 1},${value}`])).join(" ")} />
+              )}
               {segments(line).map((part) => (
                 <polyline key={part[0]![0]} points={part.map((point) => point.join(",")).join(" ")} />
               ))}
@@ -122,6 +131,11 @@ export function SeasonLines({ races, lines, scale, unit = "", benchmark, up, dow
             ),
           ),
         )}
+        {marks?.map(({ at, text }, index) => (
+          <span key={text} className={styles.mark} style={{ left: percent(at, across) }}>
+            <b style={{ top: index % 2 ? 48 : 28 }}>{text}</b>
+          </span>
+        ))}
         {ends.map(({ slot, name }, index) => (
           <span key={slot} className={`${styles.end} ${styles[slot]}`} style={{ top: `${labels[index]}%` }}>
             <b>{name}</b>

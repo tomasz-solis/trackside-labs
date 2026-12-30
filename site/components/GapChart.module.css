@@ -46,6 +46,31 @@
   stroke-width: 2.25;
 }
 
+.plot g .joined {
+  stroke: var(--rule);
+  stroke-width: 1.5;
+}
+
+/* Only when the reader asks for the model versions. */
+.plot .mark {
+  top: 0;
+  bottom: 0;
+  display: none;
+  border-left: 1px solid var(--rule);
+}
+
+[data-models] .plot .mark {
+  display: block;
+}
+
+.mark b {
+  position: absolute;
+  left: 3px;
+  background: var(--petrol);
+  color: var(--chalk);
+  font-size: 16px;
+}
+
 .plot > span {
   position: absolute;
   font: var(--number);

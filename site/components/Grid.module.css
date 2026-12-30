@@ -1,0 +1,141 @@
+.grid {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2px;
+  touch-action: pan-y;
+}
+
+.grid tbody th {
+  width: 96px;
+  height: 24px;
+  overflow: hidden;
+  font: var(--number);
+  white-space: nowrap;
+}
+
+.grid td,
+.key i {
+  position: relative;
+  padding: 0;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.grid tbody td:hover:not(.average) {
+  outline: 2px solid var(--chalk);
+}
+
+.grid .right,
+.key .right {
+  background: var(--chalk);
+  box-shadow: none;
+}
+
+.grid .near,
+.key .near {
+  background: var(--muted);
+  box-shadow: none;
+}
+
+.grid .far,
+.key .far {
+  background: #3c6b72;
+  box-shadow: none;
+}
+
+.grid .wrong,
+.key .wrong {
+  background: var(--worse);
+  box-shadow: none;
+}
+
+/* A cross, so that a car that stopped reads as neither right nor wrong. */
+.grid .out,
+.key .out {
+  background:
+    linear-gradient(45deg, transparent calc(50% - 1px), var(--rule) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    linear-gradient(-45deg, transparent calc(50% - 1px), var(--rule) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+}
+
+.grid .average,
+.grid tfoot th:last-child {
+  width: 38px;
+  box-shadow: none;
+}
+
+.grid .average {
+  font: var(--number);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.grid tfoot th {
+  position: relative;
+  height: 74px;
+  padding: 0;
+}
+
+.grid tfoot span {
+  position: absolute;
+  top: 8px;
+  right: 50%;
+  color: var(--muted);
+  font: var(--number);
+  font-size: 15px;
+  white-space: nowrap;
+  transform: rotate(-40deg);
+  transform-origin: 100% 0;
+}
+
+.said {
+  min-height: 24px;
+  font: var(--row);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.key i {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+/* Every second name, or they run into each other. */
+@media (max-width: 1240px) {
+  .grid tfoot th:nth-child(odd) span {
+    display: none;
+  }
+}
+
+@media (max-width: 820px) {
+  .grid {
+    border-spacing: 1px;
+  }
+
+  .grid tbody th {
+    width: 84px;
+    font-size: 17px;
+  }
+
+  .grid .average,
+  .grid tfoot th:last-child {
+    width: 30px;
+    font-size: 17px;
+  }
+
+  .grid tfoot th:nth-child(n) span {
+    display: none;
+  }
+
+  .grid tfoot th:nth-child(4n + 2) span {
+    display: block;
+  }
+}

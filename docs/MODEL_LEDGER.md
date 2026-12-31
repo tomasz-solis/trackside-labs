@@ -3158,3 +3158,21 @@ Rollback trigger: a published 2027 lap count differs from the table. Then correc
 - For `never activated` or `refused`, the reason word for word.
 
 A result without its baseline cannot be reused. That is how logs like this go stale.
+
+## 2026-12-31: after qualifying, the model overrules pole and loses (measurement, no arm)
+
+Saved replays `C40_base_s42` / `_s43` (model 3.10, 21 races, checkpoint `Q`), rescored without a new replay. "Pole first" puts the car on pole first and keeps the served order of the rest.
+
+| Order | Winners, seed 42 / 43 | Places off | Against served, 95% by race |
+|---|---|---|---|
+| Served | 8 / 9 of 21 | 3.69 / 3.69 | |
+| Pole first | 15 / 15 | 3.65 / 3.65 | -0.04 [-0.08, -0.02] / -0.03 [-0.07, 0.00] |
+| Starting grid | 15 / 15 | 3.64 / 3.64 | -0.06 [-0.25, +0.12] / -0.05 [-0.24, +0.14] |
+
+The served order put another car first in 8 / 10 races. It was right in 0 / 1 of them, and pole won 7 / 7.
+
+- The grid the model reads equals the real one, apart from cars sent to the pit lane later (Lawson in Las Vegas, Bortoleto in Monaco).
+- On seed 42 the 7 lost winners are all Mercedes (Antonelli 5, Russell 2), and 4 of the 7 fall in rounds 1 to 4. So the cause may be a rating that was too low, and not the weight of pole. `[Guessing]`
+- The rule was found on the races it is scored on, so this is no proof. A higher grid weight for the whole field (0.80 to 0.95) does not resolve.
+
+Verdict: `open`, nothing changed. A test needs races the rule has not seen: the 2027 rounds, or a replay of 2025. New arms wait until after the opener.

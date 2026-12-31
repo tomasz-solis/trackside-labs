@@ -1,4 +1,5 @@
-// Runs after `next build`. Lists every finished page that search engines may show, by the address the
+// Runs after `next build`. Sends a short address someone may type, such as /teams, to the page the main
+// menu opens, and lists every finished page that search engines may show, by the address the
 // page itself gives as its own, with the day its data last changed. A page that asks not to be indexed
 // stays out. The sample races have no such day.
 import { globSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -32,3 +33,7 @@ ${addresses.map((address) => `<url><loc>${address}</loc>${changed(address)}</url
 </urlset>
 `,
 );
+
+const [menu] = readFileSync("out/index.html", "utf8").match(/<nav aria-label="Main">.*?<\/nav>/s);
+const short = [...menu.matchAll(/href="((\/[a-z]+)\/[^"]+)"/g)].flatMap(([, page, section]) => [`${section} ${page} 302`, `${section}/ ${page} 302`]);
+writeFileSync("out/_redirects", `${short.join("\n")}\n`);

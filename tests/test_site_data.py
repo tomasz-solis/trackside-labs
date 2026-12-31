@@ -216,6 +216,9 @@ def test_a_page_says_how_current_its_forecast_is(now, saved, state):
     )
 
     assert page.state == state
+    assert ("before the race weekend" in page.state_reason) == (
+        state == "fresh" and saved == ["PRE"]
+    )
     assert page.winner is None and page.cars == []
 
 

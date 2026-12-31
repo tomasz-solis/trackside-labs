@@ -21,7 +21,7 @@ def test_run_prediction_executes_on_repeated_calls(patcher):
         "finish_order": [{"driver": "VER", "team": "Red Bull Racing", "position": 1}]
     }
 
-    patcher.setattr(prediction_flow, "get_predictor", lambda _versions: mock_predictor)
+    patcher.setattr(prediction_flow, "get_predictor", lambda _versions, year=2026: mock_predictor)
     patcher.setattr(
         prediction_flow,
         "fetch_actual_competitive_results_if_completed",
@@ -55,7 +55,7 @@ def test_run_prediction_sprint_path_only_refreshes_sq_grid(patcher):
         "finish_order": [{"driver": "NOR", "team": "McLaren", "position": 1}]
     }
 
-    patcher.setattr(prediction_flow, "get_predictor", lambda _versions: mock_predictor)
+    patcher.setattr(prediction_flow, "get_predictor", lambda _versions, year=2026: mock_predictor)
     patcher.setattr(
         prediction_flow,
         "fetch_actual_competitive_results_if_completed",
@@ -154,7 +154,7 @@ def test_run_prediction_uses_stored_checkpoint_profiles_for_qualifying(patcher):
         "finish_order": [{"driver": "VER", "team": "Red Bull Racing", "position": 1}]
     }
 
-    patcher.setattr(prediction_flow, "get_predictor", lambda _versions: mock_predictor)
+    patcher.setattr(prediction_flow, "get_predictor", lambda _versions, year=2026: mock_predictor)
     patcher.setattr(
         prediction_flow,
         "_resolve_current_checkpoint_session",
@@ -252,7 +252,7 @@ def test_run_prediction_keeps_checkpoint_profile_confidence_penalty(patcher):
         "finish_order": [{"driver": "VER", "team": "Red Bull Racing", "position": 1}]
     }
 
-    patcher.setattr(prediction_flow, "get_predictor", lambda _versions: mock_predictor)
+    patcher.setattr(prediction_flow, "get_predictor", lambda _versions, year=2026: mock_predictor)
     patcher.setattr(
         prediction_flow,
         "build_checkpoint_overlay_predictor",
@@ -291,7 +291,7 @@ def test_run_prediction_keeps_predicted_race_input_confidence_when_q_incomplete(
         "finish_order": [{"driver": "VER", "team": "Red Bull Racing", "position": 1}]
     }
 
-    patcher.setattr(prediction_flow, "get_predictor", lambda _versions: mock_predictor)
+    patcher.setattr(prediction_flow, "get_predictor", lambda _versions, year=2026: mock_predictor)
     patcher.setattr(
         prediction_flow,
         "fetch_actual_competitive_results_if_completed",
@@ -331,7 +331,7 @@ def test_run_prediction_uses_configured_dashboard_simulation_counts(patcher):
         "finish_order": [{"driver": "VER", "team": "Red Bull Racing", "position": 1}]
     }
 
-    patcher.setattr(prediction_flow, "get_predictor", lambda _versions: mock_predictor)
+    patcher.setattr(prediction_flow, "get_predictor", lambda _versions, year=2026: mock_predictor)
     patcher.setattr(
         prediction_flow,
         "get_prediction_precompute_config",
@@ -377,7 +377,7 @@ def test_run_prediction_passes_sprint_race_input_confidence_from_sq_context(patc
         "finish_order": [{"driver": "NOR", "team": "McLaren", "position": 1}]
     }
 
-    patcher.setattr(prediction_flow, "get_predictor", lambda _versions: mock_predictor)
+    patcher.setattr(prediction_flow, "get_predictor", lambda _versions, year=2026: mock_predictor)
     patcher.setattr(
         prediction_flow,
         "fetch_actual_competitive_results_if_completed",
@@ -430,7 +430,7 @@ def test_run_prediction_caps_main_race_input_confidence_by_sprint_checkpoint(pat
         "finish_order": [{"driver": "NOR", "team": "McLaren", "position": 1}]
     }
 
-    patcher.setattr(prediction_flow, "get_predictor", lambda _versions: mock_predictor)
+    patcher.setattr(prediction_flow, "get_predictor", lambda _versions, year=2026: mock_predictor)
     patcher.setattr(
         prediction_flow,
         "fetch_actual_competitive_results_if_completed",
@@ -459,44 +459,39 @@ def test_run_prediction_caps_main_race_input_confidence_by_sprint_checkpoint(pat
     assert called_kwargs["input_confidence"] == pytest.approx(0.5)
 
 
-def test_run_prediction_falls_back_when_predict_race_signature_is_legacy(patcher):
-    class _LegacyPredictor:
-        def __init__(self):
-            self.calls = 0
+def test_an_error_inside_the_race_model_is_not_hidden():
+    """A retry without the circuit once turned any TypeError into a forecast for no circuit."""
 
-        def predict_qualifying(self, **kwargs):
-            return {
-                "grid": [{"driver": "VER", "team": "Red Bull Racing", "position": 1}],
-                "data_confidence_score": 0.60,
-                "data_source": "FP2 short-stint",
-            }
+    class _Broken:
+        def predict_race(self, **_kwargs):
+            raise TypeError("a bug inside the model")
 
-        def predict_race(self, **kwargs):
-            self.calls += 1
-            if "input_confidence" in kwargs:
-                raise TypeError("unexpected keyword argument: input_confidence")
-            return {"finish_order": [{"driver": "VER", "team": "Red Bull Racing", "position": 1}]}
+        predict_sprint_race = predict_race
 
-    predictor = _LegacyPredictor()
-    patcher.setattr(prediction_flow, "get_predictor", lambda _versions: predictor)
-    patcher.setattr(
-        prediction_flow,
-        "fetch_actual_competitive_results_if_completed",
-        lambda year, race_name, session_name: (None, "INCOMPLETE"),
+    race = {"weather": "dry", "race_name": "Bahrain Grand Prix", "year": 2027}
+    with pytest.raises(TypeError, match="a bug inside the model"):
+        prediction_flow._predict_race_with_optional_confidence(
+            _Broken(), qualifying_grid=[], input_confidence=0.4, **race
+        )
+    with pytest.raises(TypeError, match="a bug inside the model"):
+        prediction_flow._predict_sprint_race_with_optional_confidence(
+            _Broken(), sprint_quali_grid=[], input_confidence=0.4, **race
+        )
+
+
+def test_the_sprint_gets_the_season_and_the_circuit(patcher):
+    predictor = MagicMock()
+    patcher.setattr("src.utils.schedule_location.location_for_race", lambda _year, _race: "Sakhir")
+    prediction_flow._predict_sprint_race_with_optional_confidence(
+        predictor,
+        sprint_quali_grid=[],
+        weather="dry",
+        race_name="Bahrain Grand Prix",
+        year=2027,
+        input_confidence=0.4,
     )
-    patcher.setattr(
-        prediction_flow,
-        "fetch_grid_if_available",
-        lambda year, race_name, session_name, predicted_grid: (predicted_grid, "PREDICTED"),
-    )
-
-    artifact_versions = {"car_characteristics::2026::car_characteristics": (1, "ts")}
-    result = prediction_flow.run_prediction(
-        "Bahrain Grand Prix", "dry", artifact_versions, is_sprint=False
-    )
-
-    assert predictor.calls == 2
-    assert result["race"]["finish_order"][0]["driver"] == "VER"
+    sent = predictor.predict_sprint_race.call_args.kwargs
+    assert (sent["year"], sent["location"]) == (2027, "Sakhir")
 
 
 def test_run_prediction_accepts_real_baseline_predictor_signatures(patcher):
@@ -565,7 +560,7 @@ def test_run_prediction_uses_completed_q_results_for_post_q_race_input(patcher):
         "finish_order": [{"driver": "NOR", "team": "McLaren", "position": 1}]
     }
 
-    patcher.setattr(prediction_flow, "get_predictor", lambda _versions: mock_predictor)
+    patcher.setattr(prediction_flow, "get_predictor", lambda _versions, year=2026: mock_predictor)
     patcher.setattr(
         prediction_flow,
         "_resolve_current_checkpoint_session",
@@ -625,7 +620,7 @@ def test_run_prediction_uses_actual_sprint_race_section_after_completion(patcher
         "finish_order": [{"driver": "NOR", "team": "McLaren", "position": 1}]
     }
 
-    patcher.setattr(prediction_flow, "get_predictor", lambda _versions: mock_predictor)
+    patcher.setattr(prediction_flow, "get_predictor", lambda _versions, year=2026: mock_predictor)
     patcher.setattr(
         prediction_flow,
         "_resolve_current_checkpoint_session",

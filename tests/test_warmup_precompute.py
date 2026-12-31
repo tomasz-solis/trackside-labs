@@ -4,6 +4,7 @@ import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -2033,3 +2034,54 @@ def test_a_race_that_cannot_be_computed_raises_an_alert(patcher):
             {"labels": {"race_name": "Las Vegas Grand Prix", "checkpoint": "FP3"}},
         )
     ]
+
+
+def _field(cars: int = 22) -> list[dict]:
+    return [
+        {"driver": f"D{number:02}", "team": f"T{(number + 1) // 2}", "position": number}
+        for number in range(1, cars + 1)
+    ]
+
+
+_PACE = SimpleNamespace(teams={f"T{n}": {"overall_performance": 0.5} for n in range(1, 12)})
+
+
+@pytest.mark.full_field
+def test_a_full_forecast_is_accepted():
+    actual = {"finish_order": [{**row, "team": "New"} for row in _field(20)]}
+    warmup.refuse_a_broken_forecast(
+        {
+            "main_quali": {"grid": _field(), "grid_source": "PREDICTED"},
+            "main_race": {"finish_order": _field(), "result_mode": "MODEL"},
+            "sprint_race": {**actual, "result_mode": "ACTUAL"},
+            "race": {"finish_order": [], "results_pending": True, "result_mode": "ACTUAL"},
+            "timing": {"total": 1.0},
+        },
+        _PACE,
+    )
+
+
+@pytest.mark.full_field
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [],
+        _field(2),
+        [*_field(21), {"driver": "D01", "team": "T1", "position": 22}],
+        [*_field(21), {"driver": "D22", "team": "T11", "position": 21}],
+    ],
+    ids=["empty", "two cars", "driver twice", "place twice"],
+)
+def test_a_forecast_with_a_broken_field_is_refused(rows):
+    with pytest.raises(RuntimeError):
+        warmup.refuse_a_broken_forecast({"race": {"finish_order": rows}}, _PACE)
+
+
+@pytest.mark.full_field
+@pytest.mark.parametrize("record", [{}, {"overall_performance": float("nan")}])
+def test_a_forecast_for_a_car_without_a_pace_is_refused(record):
+    """The model gave such a car a neutral pace, also when the grid was the real one."""
+    predictor = SimpleNamespace(teams={**_PACE.teams, "T3": record})
+    race = {"finish_order": _field(), "grid_source": "ACTUAL"}
+    with pytest.raises(RuntimeError, match="no car pace on record for T3"):
+        warmup.refuse_a_broken_forecast({"race": race}, predictor)

@@ -583,6 +583,7 @@ def _resolve_race_section_for_replay(
             weather=weather,
             race_name=race_name,
             n_simulations=_resolve_simulation_count("race"),
+            year=year,
             input_confidence=input_confidence,
             prediction_context=build_historical_prediction_context(
                 year=year,

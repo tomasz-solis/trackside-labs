@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -55,6 +56,7 @@ from src.pipeline.update_flow import (
     build_event_boundary_snapshot,
     save_event_boundary,
 )
+from src.predictors.baseline.team_strength import resolve_team_data
 from src.utils.accuracy_targets import legacy_target_keys_for_prediction, weekend_format_name
 from src.utils.model_version import get_model_version
 from src.utils.operational_observability import record_alert
@@ -705,6 +707,44 @@ class _WarmupRunState:
             raise RuntimeError("the database could not be read, so the last forecast is kept")
 
 
+# The season has 22 cars and a few can miss a race. Fewer than this means a line-up or a
+# classification that was only partly read.
+_SMALLEST_FIELD = 18
+
+
+def refuse_a_broken_forecast(prediction_results: dict[str, Any], predictor: Any) -> None:
+    """Raise when a forecast misses cars or places, or when a car has no pace on record.
+
+    The model fills such gaps with neutral values, so the result looks like any other forecast.
+    A driver without a record is fine: a stand-in gets a profile from the teammate on purpose.
+    """
+    teams: set[str] = set()
+    for name, section in prediction_results.items():
+        if not isinstance(section, dict) or section.get("results_pending"):
+            continue
+        rows = section.get("finish_order", section.get("grid"))
+        if rows is None:
+            continue
+        if len({row["driver"] for row in rows}) < max(_SMALLEST_FIELD, len(rows)):
+            raise RuntimeError(f"{name} is not a full field: {len(rows)} cars")
+        if section.get("result_mode") == "ACTUAL":
+            continue  # A disqualification can leave a gap in a real result.
+        if sorted(row["position"] for row in rows) != list(range(1, len(rows) + 1)):
+            raise RuntimeError(f"{name} does not give every car its own place")
+        teams.update(str(row["team"]) for row in rows)
+
+    known = getattr(predictor, "teams", None)
+    if not isinstance(known, dict):
+        return
+    without_pace = []
+    for team in sorted(teams):
+        pace = resolve_team_data(teams=known, team=team).get("overall_performance")
+        if not isinstance(pace, int | float) or not math.isfinite(pace):
+            without_pace.append(team)
+    if without_pace:
+        raise RuntimeError(f"no car pace on record for {', '.join(without_pace)}")
+
+
 def _stage_seed_season(ctx: _WarmupRunState) -> None:
     """Start a new season from last season's end state, once, before anything reads it."""
     if ctx.dry_run:
@@ -1080,6 +1120,7 @@ def _process_weather_scenario(
                 target_race=target_race,
             )
             ctx.refuse_after_a_failed_read()
+            refuse_a_broken_forecast(prediction_results, lazy_predictor)
             save_precomputed_prediction(
                 year=ctx.year,
                 race_name=target_race,

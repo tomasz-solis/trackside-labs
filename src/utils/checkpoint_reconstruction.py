@@ -484,6 +484,7 @@ def build_reconstructed_prediction_results(
                 weather=weather,
                 race_name=race_name,
                 n_simulations=race_runs,
+                year=year,
                 input_confidence=sprint_input_confidence,
                 prediction_context=build_historical_prediction_context(
                     year=year,

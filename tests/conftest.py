@@ -107,6 +107,13 @@ def no_team_race_pace_refresh(request, monkeypatch):
     monkeypatch.setattr("src.pipeline.warmup._stage_measure_testing", lambda ctx: None)
 
 
+@pytest.fixture(autouse=True)
+def allow_a_small_field(request, monkeypatch):
+    """Let warmup tests use a few cars. Mark a test ``full_field`` to keep the real minimum."""
+    if not request.node.get_closest_marker("full_field"):
+        monkeypatch.setattr("src.pipeline.warmup._SMALLEST_FIELD", 0)
+
+
 _LOCAL_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
 _REAL_CONNECT = socket.socket.connect
 _REAL_FASTF1_SPACING = fastf1_req._MinIntervalLimitDelay.limit

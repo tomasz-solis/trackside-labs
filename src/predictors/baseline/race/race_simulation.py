@@ -78,14 +78,11 @@ def _resolve_grand_prix_distance(
     deps: Any, *, year: int, race_name: str | None, location: str | None
 ) -> int:
     """Return the Grand Prix distance in laps at the same circuit."""
-    try:
-        return int(
-            deps.resolve_race_distance_laps(
-                year=year, race_name=race_name, is_sprint=False, location=location
-            )
+    return int(
+        deps.resolve_race_distance_laps(
+            year=year, race_name=race_name, is_sprint=False, location=location
         )
-    except TypeError:
-        return int(deps.resolve_race_distance_laps(year=year, race_name=race_name, is_sprint=False))
+    )
 
 
 def _scale_sprint_risk_to_distance(
@@ -164,15 +161,8 @@ def predict_race_core(
     _ = race_compound
 
     # ``location`` (schedule venue) makes circuit resolution authoritative; falls back to
-    # name/year when absent or when a dep predates the kwarg.
-    try:
-        track_params = deps.load_track_specific_params(race_name, year=year, location=location)
-    except TypeError:
-        try:
-            track_params = deps.load_track_specific_params(race_name, year=year)
-        except TypeError:
-            # Backward compatibility for patched/legacy callables without kwargs.
-            track_params = deps.load_track_specific_params(race_name)
+    # name/year when absent.
+    track_params = deps.load_track_specific_params(race_name, year=year, location=location)
     base_params = deps.load_race_params()
 
     race_params = {**base_params, **track_params}
@@ -287,28 +277,13 @@ def predict_race_core(
         driver: [] for driver in driver_info_map.keys()
     }
 
-    try:
-        race_distance = deps.resolve_race_distance_laps(
-            year=year,
-            race_name=race_name,
-            is_sprint=is_sprint,
-            location=location,
-        )
-    except TypeError:
-        race_distance = deps.resolve_race_distance_laps(
-            year=year,
-            race_name=race_name,
-            is_sprint=is_sprint,
-        )
-
-    try:
-        tire_stress_score = deps.get_tire_stress_score(race_name, year=year, location=location)
-    except TypeError:
-        try:
-            tire_stress_score = deps.get_tire_stress_score(race_name, year=year)
-        except TypeError:
-            # Backward compatibility for patched/legacy callables without kwargs.
-            tire_stress_score = deps.get_tire_stress_score(race_name)
+    race_distance = deps.resolve_race_distance_laps(
+        year=year,
+        race_name=race_name,
+        is_sprint=is_sprint,
+        location=location,
+    )
+    tire_stress_score = deps.get_tire_stress_score(race_name, year=year, location=location)
     # Make stress score available to the lap-by-lap simulator for per-track cliff ages.
     race_params["tire_stress_score"] = float(tire_stress_score)
     available_compounds = deps.get_available_compounds(race_name, weather=weather)

@@ -46,6 +46,16 @@ def test_resolve_race_distance_uses_known_track_mapping():
     assert resolve_race_distance_laps(2026, "British Grand Prix", is_sprint=True) == 17
 
 
+def test_resolve_race_distance_knows_the_circuits_without_track_data():
+    """They got the 60-lap fallback, because FastF1 has no lap count before the race."""
+    with patch("src.data.track_data_loader.fastf1.get_session", side_effect=ValueError):
+        laps = {
+            race: resolve_race_distance_laps(2027, race, False)
+            for race in ("Spanish Grand Prix", "Portuguese Grand Prix", "Turkish Grand Prix")
+        }
+    assert list(laps.values()) == [57, 66, 58]
+
+
 def test_resolve_race_distance_uses_fastf1_metadata_for_unknown_tracks():
     mock_session = MagicMock()
     mock_session.total_laps = 63

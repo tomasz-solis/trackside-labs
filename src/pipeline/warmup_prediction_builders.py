@@ -334,6 +334,7 @@ def compute_weather_predictions(
                 sprint_quali_grid=deepcopy(base_features["sprint_grid_for_race"]),
                 weather=normalized_weather,
                 race_name=target_race,
+                year=year,
                 input_confidence=float(base_features.get("sprint_race_input_confidence", 0.0)),
             )
         sprint_race_elapsed = time.time() - sprint_race_start

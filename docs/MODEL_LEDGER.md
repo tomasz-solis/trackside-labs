@@ -3126,6 +3126,14 @@ No replay was run: replays of 2026 do not pass through the rollover, and accurac
 
 Rollback trigger: before race 1, a 2027 team's `preseason_overall_performance` differs from its 2026 end state. Then save version 1 of `2027::car_characteristics` again and revert the commit.
 
+## 2026-12-30: fix, race length at Madrid, Portimão and Istanbul
+
+These three circuits have no track data, so their Grand Prix ran 60 laps in the simulation. Now 57, 66 and 58. The Bahrain and Saudi Arabian forecasts of 2027 are the same number for number, in the dry and in the rain, sprint included. The version stays 3.11 and no replay was run: the change reaches three races of 2027, the first on 20 June, and Spain 2026 in a replay.
+
+The same change passes the season and the circuit to the sprint, and stops a retry that dropped the circuit after any `TypeError`. Neither changes a 2026 or 2027 circuit today.
+
+Rollback trigger: a forecast for one of the three races fails or shows another lap count. Then revert the commit.
+
 ## Adding an entry
 
 - What changed, in one line: the idea, not the code.

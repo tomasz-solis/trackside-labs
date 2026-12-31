@@ -47,10 +47,10 @@ class DummyRacePredictor(BaselineRacePredictionMixin):
 
 def _stub_prediction_dependencies(stack: ExitStack):
     stack.enter_context(
-        patch.object(prediction_module, "load_track_specific_params", lambda _race_name: {})
+        patch.object(prediction_module, "load_track_specific_params", lambda _race_name, **_: {})
     )
     stack.enter_context(
-        patch.object(prediction_module, "get_tire_stress_score", lambda _race_name: 3.0)
+        patch.object(prediction_module, "get_tire_stress_score", lambda _race_name, **_: 3.0)
     )
     stack.enter_context(
         patch.object(
@@ -107,7 +107,7 @@ def _stub_prediction_dependencies(stack: ExitStack):
         patch.object(
             prediction_module,
             "resolve_race_distance_laps",
-            lambda year, race_name, is_sprint: 60,
+            lambda year, race_name, is_sprint, **_: 60,
         )
     )
     stack.enter_context(
@@ -348,11 +348,11 @@ def test_predict_race_caps_extreme_backmarker_recovery():
             patch.object(
                 prediction_module,
                 "load_track_specific_params",
-                lambda _race_name: {"track_overtaking": 0.05},
+                lambda _race_name, **_: {"track_overtaking": 0.05},
             )
         )
         stack.enter_context(
-            patch.object(prediction_module, "get_tire_stress_score", lambda _race_name: 3.0)
+            patch.object(prediction_module, "get_tire_stress_score", lambda _race_name, **_: 3.0)
         )
         stack.enter_context(
             patch.object(
@@ -365,7 +365,7 @@ def test_predict_race_caps_extreme_backmarker_recovery():
             patch.object(
                 prediction_module,
                 "resolve_race_distance_laps",
-                lambda year, race_name, is_sprint: 60,
+                lambda year, race_name, is_sprint, **_: 60,
             )
         )
         stack.enter_context(
@@ -441,10 +441,12 @@ def test_predict_race_podium_probability_matches_ranked_outcomes():
 
     with ExitStack() as stack:
         stack.enter_context(
-            patch.object(prediction_module, "load_track_specific_params", lambda _race_name: {})
+            patch.object(
+                prediction_module, "load_track_specific_params", lambda _race_name, **_: {}
+            )
         )
         stack.enter_context(
-            patch.object(prediction_module, "get_tire_stress_score", lambda _race_name: 3.0)
+            patch.object(prediction_module, "get_tire_stress_score", lambda _race_name, **_: 3.0)
         )
         stack.enter_context(
             patch.object(
@@ -457,7 +459,7 @@ def test_predict_race_podium_probability_matches_ranked_outcomes():
             patch.object(
                 prediction_module,
                 "resolve_race_distance_laps",
-                lambda year, race_name, is_sprint: 60,
+                lambda year, race_name, is_sprint, **_: 60,
             )
         )
         stack.enter_context(
@@ -558,10 +560,12 @@ def test_predict_race_widens_top_interval_when_input_confidence_is_low():
 
     with ExitStack() as stack:
         stack.enter_context(
-            patch.object(prediction_module, "load_track_specific_params", lambda _race_name: {})
+            patch.object(
+                prediction_module, "load_track_specific_params", lambda _race_name, **_: {}
+            )
         )
         stack.enter_context(
-            patch.object(prediction_module, "get_tire_stress_score", lambda _race_name: 3.0)
+            patch.object(prediction_module, "get_tire_stress_score", lambda _race_name, **_: 3.0)
         )
         stack.enter_context(
             patch.object(
@@ -574,7 +578,7 @@ def test_predict_race_widens_top_interval_when_input_confidence_is_low():
             patch.object(
                 prediction_module,
                 "resolve_race_distance_laps",
-                lambda year, race_name, is_sprint: 60,
+                lambda year, race_name, is_sprint, **_: 60,
             )
         )
         stack.enter_context(
@@ -687,11 +691,11 @@ def test_predict_race_low_confidence_blend_limits_optimistic_midfield_recovery()
             patch.object(
                 prediction_module,
                 "load_track_specific_params",
-                lambda _race_name: {"track_overtaking": 0.5},
+                lambda _race_name, **_: {"track_overtaking": 0.5},
             )
         )
         stack.enter_context(
-            patch.object(prediction_module, "get_tire_stress_score", lambda _race_name: 3.0)
+            patch.object(prediction_module, "get_tire_stress_score", lambda _race_name, **_: 3.0)
         )
         stack.enter_context(
             patch.object(
@@ -704,7 +708,7 @@ def test_predict_race_low_confidence_blend_limits_optimistic_midfield_recovery()
             patch.object(
                 prediction_module,
                 "resolve_race_distance_laps",
-                lambda year, race_name, is_sprint: 60,
+                lambda year, race_name, is_sprint, **_: 60,
             )
         )
         stack.enter_context(
@@ -825,10 +829,12 @@ def test_predict_race_samples_predicted_grid_uncertainty():
 
     with ExitStack() as stack:
         stack.enter_context(
-            patch.object(prediction_module, "load_track_specific_params", lambda _race_name: {})
+            patch.object(
+                prediction_module, "load_track_specific_params", lambda _race_name, **_: {}
+            )
         )
         stack.enter_context(
-            patch.object(prediction_module, "get_tire_stress_score", lambda _race_name: 3.0)
+            patch.object(prediction_module, "get_tire_stress_score", lambda _race_name, **_: 3.0)
         )
         stack.enter_context(
             patch.object(
@@ -841,7 +847,7 @@ def test_predict_race_samples_predicted_grid_uncertainty():
             patch.object(
                 prediction_module,
                 "resolve_race_distance_laps",
-                lambda year, race_name, is_sprint: 20,
+                lambda year, race_name, is_sprint, **_: 20,
             )
         )
         stack.enter_context(
@@ -1153,10 +1159,12 @@ def test_predict_race_applies_learned_position_adjustment():
 
     with ExitStack() as stack:
         stack.enter_context(
-            patch.object(prediction_module, "load_track_specific_params", lambda _race_name: {})
+            patch.object(
+                prediction_module, "load_track_specific_params", lambda _race_name, **_: {}
+            )
         )
         stack.enter_context(
-            patch.object(prediction_module, "get_tire_stress_score", lambda _race_name: 3.0)
+            patch.object(prediction_module, "get_tire_stress_score", lambda _race_name, **_: 3.0)
         )
         stack.enter_context(
             patch.object(
@@ -1169,7 +1177,7 @@ def test_predict_race_applies_learned_position_adjustment():
             patch.object(
                 prediction_module,
                 "resolve_race_distance_laps",
-                lambda year, race_name, is_sprint: 60,
+                lambda year, race_name, is_sprint, **_: 60,
             )
         )
         stack.enter_context(

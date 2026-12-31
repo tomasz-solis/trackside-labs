@@ -247,7 +247,7 @@ def _predict_race_with_optional_confidence(
     year: int,
     input_confidence: float,
 ) -> dict[str, Any]:
-    """Call predictor.predict_race with fallback for legacy signatures."""
+    """Call predictor.predict_race with every input the race needs."""
     from src.utils.schedule_location import location_for_race
 
     kwargs = {
@@ -260,12 +260,7 @@ def _predict_race_with_optional_confidence(
         # Authoritative circuit venue so track params resolve by physical track, not GP name.
         "location": location_for_race(year, race_name),
     }
-    try:
-        return predictor.predict_race(**kwargs)
-    except TypeError:
-        kwargs.pop("input_confidence", None)
-        kwargs.pop("location", None)
-        return predictor.predict_race(**kwargs)
+    return predictor.predict_race(**kwargs)
 
 
 def _predict_sprint_race_with_optional_confidence(
@@ -274,21 +269,22 @@ def _predict_sprint_race_with_optional_confidence(
     sprint_quali_grid: list[QualifyingGridEntry],
     weather: str,
     race_name: str,
+    year: int,
     input_confidence: float,
 ) -> dict[str, Any]:
-    """Call predictor.predict_sprint_race with fallback for legacy signatures."""
+    """Call predictor.predict_sprint_race with every input the sprint needs."""
+    from src.utils.schedule_location import location_for_race
+
     kwargs = {
         "sprint_quali_grid": sprint_quali_grid,
         "weather": weather,
         "race_name": race_name,
         "n_simulations": _resolve_dashboard_simulation_count("race"),
+        "year": year,
         "input_confidence": input_confidence,
+        "location": location_for_race(year, race_name),
     }
-    try:
-        return predictor.predict_sprint_race(**kwargs)
-    except TypeError:
-        kwargs.pop("input_confidence", None)
-        return predictor.predict_sprint_race(**kwargs)
+    return predictor.predict_sprint_race(**kwargs)
 
 
 def fetch_grid_if_available(
@@ -471,6 +467,7 @@ def _resolve_race_section(
             sprint_quali_grid=qualifying_grid,
             weather=weather,
             race_name=race_name,
+            year=year,
             input_confidence=input_confidence,
         )
     else:
@@ -511,10 +508,7 @@ def run_prediction(
     timing: dict[str, float] = {}
     overall_start = time.time()
 
-    try:
-        predictor = get_predictor(_artifact_versions, year=year)
-    except TypeError:
-        predictor = get_predictor(_artifact_versions)
+    predictor = get_predictor(_artifact_versions, year=year)
     results = {}
     checkpoint_session_name = _resolve_current_checkpoint_session(
         year=year,

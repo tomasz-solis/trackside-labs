@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -14,12 +14,13 @@ const paths = Object.values(manifest.files).map((one) => one.path);
 
 let change: (path: string, content: Buffer) => Buffer | null = (_path, content) => content;
 const asked: string[] = [];
+const changed = "Mon, 28 Dec 2026 17:44:04 GMT";
 const bucket = createServer((request, response) => {
   asked.push(request.url!);
   const path = request.url!.replace(/^\/bucket\//, "").split("?")[0]!;
   const file = join(fixtures, path);
   const content = existsSync(file) ? change(path, readFileSync(file)) : null;
-  response.writeHead(content ? 200 : 400).end(content);
+  response.writeHead(content ? 200 : 400, path === paths[0] ? { "last-modified": changed } : {}).end(content);
 });
 before(() => new Promise<void>((ready) => bucket.listen(0, "127.0.0.1", ready)));
 after(() => bucket.close());
@@ -39,6 +40,9 @@ test("the public build gets every file the manifest names, unchanged", async () 
   for (const path of ["manifest.json", ...paths]) {
     assert.deepEqual(readFileSync(join(folder, ".data", path)), readFileSync(join(fixtures, path)));
   }
+  // The day a file changed comes along. Without one it is 0, which the sitemap leaves out.
+  const times = paths.slice(0, 2).map((path) => statSync(join(folder, ".data", path)).mtimeMs);
+  assert.deepEqual(times, [Date.parse(changed), 0]);
   assert.match(asked[0]!, /^\/bucket\/manifest\.json\?cacheNonce=\d+$/);
 
   // A later copy that fails must not leave the old one to be built.

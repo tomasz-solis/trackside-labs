@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Sofia_Sans, Sofia_Sans_Condensed, Sofia_Sans_Extra_Condensed } from "next/font/google";
 import type { ReactNode } from "react";
 import { Logo } from "../components/Logo.tsx";
-import { isSample, lastRace, season } from "../lib/data.ts";
+import { isSample, lastRace, reviewed, season } from "../lib/data.ts";
+import { shared, SITE } from "../lib/sharing.ts";
 import "./globals.css";
 
 const sans = Sofia_Sans({ subsets: ["latin", "latin-ext"], weight: ["400", "600"], variable: "--sans" });
@@ -14,12 +15,13 @@ const condensed = Sofia_Sans_Condensed({
 const head = Sofia_Sans_Extra_Condensed({ subsets: ["latin", "latin-ext"], weight: ["700", "800"], variable: "--head" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.tracksidelabs.com"),
-  title: { default: "Trackside Labs", template: "%s | Trackside Labs" },
-  description: "Where every race was won and lost, in seconds, beside what was predicted.",
+  metadataBase: new URL(SITE),
+  title: { default: "F1 race analysis and predictions | Trackside Labs", template: "%s | Trackside Labs" },
+  description: "Formula 1, race by race: where each one was won and lost, in seconds, beside what was predicted.",
   // "./" is the page itself, so every page names its one address, whichever host served it.
   alternates: { canonical: "./" },
-  openGraph: { siteName: "Trackside Labs", type: "website", url: "./" },
+  openGraph: shared("site", "Trackside Labs: where every F1 race was won and lost"),
+  twitter: { card: "summary_large_image" },
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
@@ -42,6 +44,11 @@ export default function Layout({ children }: { children: ReactNode }) {
         </header>
         <main id="main">{children}</main>
         <footer className="bottom">
+          <nav aria-label="More pages">
+            {reviewed(all) && <a href={`/${all.year}`}>{all.year} season</a>}
+            <a href={`/teams/${all.year}/drivers`}>Teammates and drivers</a>
+            <a href="/how-it-works">How the predictions work</a>
+          </nav>
           <div>
             {isSample && <p>Sample data: a few races of 2026 and a made-up next race.</p>}
             <p>

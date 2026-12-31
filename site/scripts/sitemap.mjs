@@ -1,6 +1,22 @@
 // Runs after `next build`. Lists every finished page that search engines may show, by the address the
-// page itself gives as its own. A page that asks not to be indexed stays out.
-import { globSync, readFileSync, writeFileSync } from "node:fs";
+// page itself gives as its own, with the day its data last changed. A page that asks not to be indexed
+// stays out. The sample races have no such day.
+import { globSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const folder = process.env.SITE_DATA;
+const files = folder ? JSON.parse(readFileSync(join(folder, "manifest.json"), "utf8")).files : {};
+
+/** The data a page is made of: a race, two drivers, or a season. Home shows every season. */
+function changed(address) {
+  const [section, name, view] = new URL(address).pathname.split("/").slice(1);
+  const from = section === "races" ? `races/${name}` : view === "drivers" ? `drivers/${name}` : `seasons/${name ?? section}`;
+  const times = Object.entries(files)
+    .filter(([key]) => key === from || (!section && key.startsWith("seasons/")))
+    .map(([, { path }]) => statSync(join(folder, path)).mtimeMs);
+  const last = Math.max(0, ...times);
+  return last ? `<lastmod>${new Date(last).toISOString().slice(0, 10)}</lastmod>` : "";
+}
 
 const addresses = globSync("out/**/*.html")
   .map((file) => readFileSync(file, "utf8"))
@@ -12,7 +28,7 @@ writeFileSync(
   "out/sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${addresses.map((address) => `<url><loc>${address}</loc></url>`).join("\n")}
+${addresses.map((address) => `<url><loc>${address}</loc>${changed(address)}</url>`).join("\n")}
 </urlset>
 `,
 );

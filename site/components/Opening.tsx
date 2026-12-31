@@ -6,11 +6,16 @@ export function Opening({ page, names, home }: { page: RacePage; names?: Record<
   const { headline, lead } = story(page, names);
   return (
     <div className="opening">
-      <h1>{headline}</h1>
+      <hgroup>
+        <p className="event">
+          {page.race} {page.year}
+        </p>
+        <h1>{headline}</h1>
+      </hgroup>
       <div>
         <p className="lead">{lead}</p>
         <p className="state">
-          {page.place}, round {page.round} of {page.year}. {page.state_reason}{" "}
+          Round {page.round}. {page.state_reason}{" "}
           {home && <a href={`/races/${page.slug}`}>The whole race</a>}
         </p>
         {home && <p className="state">Trackside Labs shows where every race was won and lost, in seconds, beside what was predicted.</p>}

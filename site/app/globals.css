@@ -186,6 +186,13 @@ section.part {
   padding: clamp(16px, 2vw, 28px) var(--page) clamp(18px, 2vw, 28px);
 }
 
+.event {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 600;
+}
+
 .lead {
   max-width: 46ch;
   font-size: 18px;
@@ -310,6 +317,21 @@ summary:hover {
 
 .bottom div {
   flex: 1 1 420px;
+}
+
+.bottom nav {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+
+.bottom nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--chalk);
+  font: 700 21px / 1 var(--condensed);
 }
 
 .bottom p + p {

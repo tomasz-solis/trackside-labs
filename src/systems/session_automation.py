@@ -675,10 +675,7 @@ def run_session_automation_cycle(
         logger.info("Session automation is disabled for %s; skipping cycle.", year)
         return summary
 
-    try:
-        has_new_races, race_candidates = needs_update(year=year, force_recheck=force_recheck)
-    except TypeError:
-        has_new_races, race_candidates = needs_update(force_recheck=force_recheck)
+    has_new_races, race_candidates = needs_update(year=year, force_recheck=force_recheck)
 
     if has_new_races:
         summary.learned_races = auto_update_from_races(

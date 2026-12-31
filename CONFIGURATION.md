@@ -56,6 +56,8 @@ Track overtaking difficulty comes from `data/processed/track_characteristics/202
 | `dual_write` | Write both (use this to migrate) |
 | `db_only` | Supabase only |
 
+In every mode but `file_only`, a save that does not reach the database raises an error, even when the local file was written.
+
 Any mode other than `file_only` needs `SUPABASE_URL` (an `https://` URL) and `SUPABASE_KEY` (the `service_role` key). The same credentials cover the `artifacts`, `runtime_state`, `runtime_processing_locks`, `operational_events` and `app_events` tables. For a rollout, start with `dual_write`, then move to `fallback` or `db_only`. See `docs/PERSISTENCE_SUPABASE.md` and `migrations/`.
 
 **Paths and overrides.** `F1_CONFIG` (another config file), `F1_DATA_DIR` (predictor data root), `F1_CACHE_DIR` (auto-updater FastF1 cache), `TEAM_STRENGTH_SECONDS_MAPPING_PATH` (another seconds mapping file; the historical replay uses it).

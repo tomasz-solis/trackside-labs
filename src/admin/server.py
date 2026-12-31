@@ -180,7 +180,11 @@ class SignInDone(Page, tornado.auth.GoogleOAuth2Mixin):
         self.clear_cookie(_SIGN_IN)
         started = json.loads(cookie) if cookie else {}
         state, code = self.get_query_argument("state", ""), self.get_query_argument("code", "")
-        if not started or not code or not hmac.compare_digest(started["state"], state):
+        if (
+            not started
+            or not code
+            or not hmac.compare_digest(started["state"].encode(), state.encode())
+        ):
             self.set_status(403)
             self.message(
                 "Sign-in not finished", "Google's answer was missing or too old.", sign_in=True
@@ -247,11 +251,21 @@ class Panel(Page):
         self, season: panel.Season, race: panel.Race, *, error: str = "", at: str = "", **typed: Any
     ) -> None:
         """Render the page. ``error`` stands at the form ``at``, with what was ``typed``."""
-        inputs, health, runs = await asyncio.gather(
-            asyncio.to_thread(panel.race_inputs, season.year, race),
-            asyncio.to_thread(panel.health, season.year),
-            asyncio.to_thread(panel.runs),
-        )
+        try:
+            inputs, health, runs = await asyncio.gather(
+                asyncio.to_thread(panel.race_inputs, season.year, race),
+                asyncio.to_thread(panel.health, season.year),
+                asyncio.to_thread(panel.runs),
+            )
+        except Exception:  # noqa: BLE001 - without the saved entries no form may be shown
+            logger.exception("Could not read the race inputs")
+            self.set_status(503)
+            self.message(
+                "The database did not answer",
+                "The saved penalties and stand-ins could not be read, so nothing can be changed "
+                "now. Try again in a minute.",
+            )
+            return
         if error:
             self.set_status(400)
         self.render(

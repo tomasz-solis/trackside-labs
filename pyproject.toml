@@ -19,6 +19,9 @@ dependencies = [
   "supabase>=2.0,<3",
   "jsonschema>=4.20,<5",
   "pydantic>=2.7,<3",
+  # The admin page. Newer Streamlit versions no longer bring Tornado along.
+  "tornado>=6.5,<7",
+  "pyjwt[crypto]>=2.10,<3",
 ]
 
 [project.optional-dependencies]

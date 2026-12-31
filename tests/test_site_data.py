@@ -10,7 +10,7 @@ import os
 import shutil
 import threading
 import traceback
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from email import message_from_bytes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -22,9 +22,9 @@ from jsonschema import Draft202012Validator
 from pydantic import ValidationError
 from scripts import export_site_data
 from storage3.exceptions import StorageApiError
-from supabase import create_client
 
 from src.persistence import artifact_store, site_bucket
+from src.persistence.db import create_client
 from src.pipeline import site_data
 from src.pipeline.site_data import (
     Car,
@@ -749,7 +749,7 @@ def publish(export, monkeypatch):
     monkeypatch.setattr(site_bucket, "get_supabase_client", lambda: client)
     monkeypatch.setenv("SITE_BUCKET", "site")
     monkeypatch.setenv("SITE_DEPLOY_HOOK", HOOK)
-    host = SimpleNamespace(status=200, calls=0)
+    host = SimpleNamespace(status=200, calls=0, shows=None)
 
     def _post(url, *, timeout, allow_redirects):
         assert (url, allow_redirects) == (HOOK, False)
@@ -759,7 +759,14 @@ def publish(export, monkeypatch):
             raise requests.ConnectionError(f"cannot reach {url}")
         return SimpleNamespace(status_code=host.status)
 
+    def _get(url, *, params, timeout):
+        assert url.startswith("https://") and params and timeout
+        if host.shows is None:
+            raise requests.ConnectionError("no site")
+        return SimpleNamespace(status_code=200, content=host.shows)
+
     monkeypatch.setattr(export_site_data.requests, "post", _post)
+    monkeypatch.setattr(export_site_data.requests, "get", _get)
     yield lambda *given, **more: run(*given, to=("--publish",), **more), bucket, host
     server.shutdown()
     server.server_close()
@@ -826,6 +833,30 @@ def test_a_deploy_hook_that_fails_is_asked_again_and_never_named(publish, status
     assert run([_race()], []) == 0
     assert run([_race()], []) == 0
     assert host.calls == 2
+
+
+def test_a_build_that_never_reached_the_site_is_asked_for_again(publish):
+    """A failed build at the host used to go unseen: the hourly run was green and the site old."""
+    run, bucket, host = publish
+    assert run([_race()], []) == 0
+    assert run([_race()], []) == 0  # Just asked: the build may still be running.
+
+    def an_hour_later():
+        asked = json.loads(bucket.files["asked.json"])
+        asked["asked_at"] = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+        bucket.files["asked.json"] = json.dumps(asked).encode()
+
+    for calls, shows in ((2, b"the data before"), (3, None)):
+        an_hour_later()
+        host.shows = shows
+        with pytest.raises(RuntimeError, match="does not show the last data"):
+            run([_race()], [])
+        assert host.calls == calls
+
+    an_hour_later()
+    host.shows = bucket.files["manifest.json"]
+    assert run([_race()], []) == 0
+    assert host.calls == 3
 
 
 def test_a_bucket_that_is_down_is_not_taken_for_an_empty_one(publish):

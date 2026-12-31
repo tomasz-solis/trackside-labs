@@ -55,6 +55,20 @@ The dashboard reads snapshots first and falls back to raw forecasts.
 6. Backfill snapshots: `uv run python scripts/backfill_accuracy_snapshots.py --year 2026`
 7. Check that a Predict click writes `runtime_state`, that parallel practice runs show lock contention, that alerts appear in `operational_events`, and that `auto_update_from_races()` does not relearn processed races after a restart.
 
+## Outages
+
+A read that meets a short outage is tried three times. A write is tried again only when no connection was made, because otherwise it may have been saved.
+
+## Backup and restore
+
+```bash
+python scripts/backup_database.py --env-file .env.local
+```
+
+It copies the forecasts, results, learned state and forecast record to `trackside-labs-backups` in your user folder, about 40 seconds and 6 MB. Event logs, visits and locks are left out. Run it after each race weekend.
+
+After a loss, add `--restore FILE` to count the missing rows, then `--write` to put them back. Rows that exist are never changed. The forecast record is not put back: the database would stamp a new, false issue time on every row.
+
 ## Maintenance scripts
 
 **Sync one race's dashboard rows.** Safer than a full backfill when the local repo has unrelated changes. Compares `prediction` artifacts and the main-target snapshots for the given checkpoints; `--include-auxiliary-targets` adds sprint targets and `--sync` pushes the differences.

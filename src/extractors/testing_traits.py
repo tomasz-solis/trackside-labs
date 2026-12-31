@@ -278,7 +278,7 @@ def refresh_testing_traits(
 
         store = ArtifactStore()
     key = f"{int(year)}::{ARTIFACT_TYPE}"
-    saved = store.load_artifact(ARTIFACT_TYPE, key) or {"year": int(year), "days": {}}
+    saved = store.load_artifact(ARTIFACT_TYPE, key, strict=True) or {"year": int(year), "days": {}}
     moment = now or datetime.now(UTC)
     for day, session_key, start in _finished_days(year, moment):
         if day in saved["days"]:

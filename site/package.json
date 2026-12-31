@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build && node scripts/csp.mjs && node scripts/sitemap.mjs",
-    "build:live": "node scripts/fetch.mjs && SITE_DATA=.data npm run build",
+    "build:live": "node scripts/fetch.mjs && SITE_DATA=.data npm run build && node -e \"fs.copyFileSync('.data/manifest.json', 'out/data.json')\"",
     "types": "node scripts/types.mjs",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",

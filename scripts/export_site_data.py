@@ -13,7 +13,7 @@ hold less than before: fewer laps, results, predictions or cars. ``--force`` acc
 
 ``--publish`` writes to the public bucket ``SITE_BUCKET`` instead of a folder, then asks the site's
 host for a new build through ``SITE_DEPLOY_HOOK``, once for each change. That address is a secret:
-whoever has it can start builds.
+whoever has it can start builds. A later run checks that the public site shows the data.
 """
 
 from __future__ import annotations
@@ -24,7 +24,8 @@ import json
 import logging
 import os
 import sys
-from datetime import UTC, datetime
+import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import requests  # type: ignore[import-untyped,unused-ignore]
@@ -56,6 +57,9 @@ RACES = PROJECT_ROOT / "data" / "processed" / "race_accounts"
 RECOVERED = PROJECT_ROOT / "data" / "processed" / "recovered_forecasts"
 # Holds the manifest the host was last asked to build.
 _ASKED = "asked.json"
+# The manifest the public site was built from, which `npm run build:live` puts there.
+_LIVE = "https://www.tracksidelabs.com/data.json"
+_BUILD_TIME = timedelta(minutes=15)
 
 
 def saved_forecasts(year: int, path: Path | None) -> list[dict]:
@@ -95,15 +99,7 @@ def read_races(year: int, folder: Path) -> list[dict]:
     ]
 
 
-def ask_for_build(manifest: bytes, store: Store, hook: str) -> bool:
-    """Ask the host to build the site from this manifest. Return whether it had to be asked.
-
-    The store remembers the last manifest that was asked for, so a call that fails is made again by
-    the next run even when no data has changed since. Raises when the call fails.
-    """
-    asked = json.dumps({"manifest_sha256": hashlib.sha256(manifest).hexdigest()}).encode()
-    if store.read(_ASKED) == asked:
-        return False
+def _call_hook(hook: str) -> None:
     try:
         answer = requests.post(hook, timeout=30, allow_redirects=False)
     except requests.RequestException as exc:
@@ -111,7 +107,41 @@ def ask_for_build(manifest: bytes, store: Store, hook: str) -> bool:
         raise RuntimeError(f"the deploy hook gave no answer: {type(exc).__name__}") from None
     if not 200 <= answer.status_code < 300:
         raise RuntimeError(f"the deploy hook answered {answer.status_code}")
-    store.write(_ASKED, asked)
+
+
+def _site_shows(manifest: bytes) -> bool:
+    """Return whether the public site was built from this manifest."""
+    try:
+        answer = requests.get(_LIVE, params={"at": time.time_ns()}, timeout=30)
+    except requests.RequestException as exc:
+        logger.error("The public site gave no answer: %s", type(exc).__name__)
+        return False
+    return answer.status_code == 200 and answer.content == manifest
+
+
+def ask_for_build(manifest: bytes, store: Store, hook: str) -> bool:
+    """Ask the host to build the site from this manifest. Return whether it had to be asked.
+
+    The store remembers the last manifest that was asked for, so a call that fails is made again by
+    the next run even when no data has changed since. Raises when the call fails, and when a build
+    asked for earlier never reached the public site; that one is asked for again first.
+    """
+    now = datetime.now(UTC)
+    wanted = hashlib.sha256(manifest).hexdigest()
+    last = json.loads(store.read(_ASKED) or b"{}")
+    asked_before = last.get("manifest_sha256") == wanted
+    if asked_before:
+        asked_at = datetime.fromisoformat(last.get("asked_at", "2026-01-01T00:00:00+00:00"))
+        if now - asked_at < _BUILD_TIME or _site_shows(manifest):
+            return False
+    _call_hook(hook)
+    asked = {"manifest_sha256": wanted, "asked_at": now.isoformat(timespec="seconds")}
+    store.write(_ASKED, json.dumps(asked).encode())
+    if asked_before:
+        raise RuntimeError(
+            "the public site does not show the last data; asked for a new build. If this repeats, "
+            "read the build log in Cloudflare"
+        )
     return True
 
 

@@ -98,12 +98,12 @@ def seed_observations(year: int) -> pd.DataFrame:
 
 
 def load_observations(year: int, store: ArtifactStore) -> pd.DataFrame:
-    """Return this season's base rows from the store, seeded from the committed CSV."""
-    try:
-        payload = store.load_artifact(OBSERVATIONS_TYPE, observations_key(year))
-    except Exception as exc:  # store outage falls back to the seed
-        logger.warning("Could not load %s: %s", OBSERVATIONS_TYPE, exc)
-        payload = None
+    """Return this season's base rows from the store, seeded from the committed CSV.
+
+    Raises when the database cannot be read: the refresh saves these rows again, so the seed
+    would replace every race measured since.
+    """
+    payload = store.load_artifact(OBSERVATIONS_TYPE, observations_key(year), strict=True)
     rows = payload.get("rows") if isinstance(payload, Mapping) else None
     if isinstance(rows, list):
         return pd.DataFrame(rows, columns=list(BASE_COLUMNS))

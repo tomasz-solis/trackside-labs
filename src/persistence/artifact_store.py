@@ -42,6 +42,10 @@ class ArtifactStore:
     configurable modes for zero-downtime migration.
     """
 
+    # Database reads that failed in this process. A forecast run that had one may rest on old
+    # local files, so it saves no forecast.
+    failed_reads = 0
+
     def __init__(self, data_root: str | Path = "data"):
         """Initialize artifact store with data_root for file-based storage."""
         self.data_root = resolve_data_root(data_root)
@@ -59,10 +63,12 @@ class ArtifactStore:
         """
         Save artifact to configured storage backend(s).
 
-        Raises RuntimeError if all writes fail. Returns saved artifact metadata.
+        Returns saved artifact metadata. Raises RuntimeError when a database mode did not reach
+        the database, even if the local file was written: readers take the database first, and a
+        server's disk is gone at the next deploy.
         """
         start_time = time.time()
-        file_success = db_success = False
+        file_success = False
         last_error: Exception | None = None
 
         # Strict JSON: the database rejects NaN/Infinity, which Python's json writes.
@@ -81,8 +87,9 @@ class ArtifactStore:
             try:
                 latest_version = self.get_latest_version(artifact_type, artifact_key)
                 version = latest_version + 1
-            except (APIError, AttributeError, OSError, RuntimeError, TypeError, ValueError):
-                version = 1  # First version
+            except (APIError, AttributeError, OSError, RuntimeError, TypeError, ValueError) as e:
+                # A guessed version would overwrite an old one and stay hidden behind the newest.
+                last_error = e
 
         # Prepare run_id (convert to UUID if needed)
         run_uuid = None
@@ -105,10 +112,9 @@ class ArtifactStore:
                 logger.error("File write failed: %s", e)
 
         # Write to DB
-        if should_write_to_db():
+        if should_write_to_db() and version is not None:
             try:
                 result = self._write_db(artifact_type, artifact_key, data, version, run_uuid)
-                db_success = True
                 elapsed = time.time() - start_time
                 logger.info(
                     "DB write successful: %s::%s v%s (%.3fs)",
@@ -123,8 +129,11 @@ class ArtifactStore:
                 last_error = e
                 logger.error("DB write failed: %s", e)
 
-        # Check if any write succeeded
-        if not file_success and not db_success:
+        if should_write_to_db() and file_success:
+            raise RuntimeError(
+                f"The database did not save {artifact_type} {artifact_key}: {last_error}"
+            )
+        if not file_success:
             raise RuntimeError(f"All writes failed. Last error: {last_error}")
 
         # Return minimal metadata if only file write succeeded
@@ -166,9 +175,14 @@ class ArtifactStore:
                         elapsed,
                     )
                     return result
-            except (APIError, AttributeError, RuntimeError, TypeError, ValueError) as e:
+            except Exception as e:
+                ArtifactStore.failed_reads += 1
                 if strict:
                     raise RuntimeError(f"Could not read {artifact_type} {artifact_key}") from e
+                if not isinstance(
+                    e, (APIError, AttributeError, RuntimeError, TypeError, ValueError)
+                ):
+                    raise
                 logger.warning("DB read failed, trying file fallback: %s", e)
 
         # Try file (either as primary or fallback)
@@ -217,7 +231,10 @@ class ArtifactStore:
         return self._list_files(artifact_type, key_prefix, limit)
 
     def get_latest_version(self, artifact_type: str, artifact_key: str) -> int:
-        """Get the latest version number for an artifact. Returns 0 if artifact doesn't exist."""
+        """Return the newest version number, or 0 when there is none.
+
+        Raises RuntimeError when the database cannot say: a guess would overwrite an old version.
+        """
         if should_read_db_first():
             try:
                 supabase = get_supabase_client()
@@ -234,7 +251,9 @@ class ArtifactStore:
                     row = cast(list[dict[str, Any]], result.data)[0]
                     return int(row.get("version", 0))
             except (APIError, AttributeError, RuntimeError, TypeError, ValueError) as e:
-                logger.warning("DB version check failed: %s", e)
+                raise RuntimeError(
+                    f"Could not read the version of {artifact_type} {artifact_key}"
+                ) from e
 
         # Fallback: check file (version stored in data if available)
         try:

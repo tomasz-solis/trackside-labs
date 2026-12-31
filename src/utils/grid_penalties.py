@@ -64,25 +64,30 @@ def load_configured_penalties(
     year: int | None = None,
     cfg: Any = config_loader,
     store: Any = None,
+    strict: bool = False,
 ) -> dict[str, Any]:
     """Return one race's penalties, preferring the runtime store over the config file.
 
     The stored artifact is what the dashboard writes, so a penalty can be entered on a
     Saturday night without a deploy. The config file stays authoritative when nothing is
     stored, which keeps local runs and committed history working. A storage failure falls
-    back to the config rather than breaking serving.
+    back to the config rather than breaking serving. ``strict`` raises instead: use it before a
+    change, because saving what a failed read returned would erase the real entries.
     """
     if year is not None:
         try:
             artifact_store = store if store is not None else _default_store()
+            only = {"strict": True} if strict else {}
             stored = artifact_store.load_artifact(
-                ARTIFACT_TYPE, penalty_artifact_key(year, race_name)
+                ARTIFACT_TYPE, penalty_artifact_key(year, race_name), **only
             )
             if stored:
                 penalties = stored.get("penalties") or {}
                 if isinstance(penalties, dict):
                     return dict(penalties)
         except Exception as exc:  # noqa: BLE001 - a store outage must not break predicting
+            if strict:
+                raise
             logger.warning(
                 "Could not read stored grid penalties for %s %s: %s", race_name, year, exc
             )

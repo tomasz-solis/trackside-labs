@@ -42,24 +42,29 @@ def load_configured_substitutions(
     year: int | None = None,
     cfg: Any = config_loader,
     store: Any = None,
+    strict: bool = False,
 ) -> dict[str, str]:
     """Return one race's substitutions, preferring the runtime store over the config file.
 
     A storage failure falls back to the config rather than breaking serving, which is the
     same trade ``grid_penalties`` makes: a missing substitution predicts the wrong driver,
-    a raised exception predicts nothing at all.
+    a raised exception predicts nothing at all. ``strict`` raises instead: use it before a
+    change, because saving what a failed read returned would erase the real entries.
     """
     if year is not None:
         try:
             artifact_store = store if store is not None else _default_store()
+            only = {"strict": True} if strict else {}
             stored = artifact_store.load_artifact(
-                ARTIFACT_TYPE, substitution_artifact_key(year, race_name)
+                ARTIFACT_TYPE, substitution_artifact_key(year, race_name), **only
             )
             if stored:
                 substitutions = stored.get("substitutions") or {}
                 if isinstance(substitutions, dict):
                     return _normalise(substitutions)
         except Exception as exc:  # noqa: BLE001 - a store outage must not break predicting
+            if strict:
+                raise
             logger.warning(
                 "Could not read stored driver substitutions for %s %s: %s", race_name, year, exc
             )

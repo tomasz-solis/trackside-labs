@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from src.systems.systematic_learning import SystematicLearningSystem
 
 
@@ -302,7 +304,7 @@ class _MemoryStore:
     def save_artifact(self, artifact_type, artifact_key, data):
         self.rows[(artifact_type, artifact_key)] = json.loads(json.dumps(data))
 
-    def load_artifact(self, artifact_type, artifact_key):
+    def load_artifact(self, artifact_type, artifact_key, strict=False):
         return self.rows.get((artifact_type, artifact_key))
 
 
@@ -324,6 +326,31 @@ def test_learning_survives_a_fresh_disk_in_database_mode(tmp_path, monkeypatch):
     learned = second.state["adaptive_calibration"]["driver_position_error"]["qualifying"]
     assert learned == first.state["adaptive_calibration"]["driver_position_error"]["qualifying"]
     assert learned
+
+
+def test_an_unreadable_state_is_never_replaced(tmp_path, monkeypatch):
+    """A failed read used to start from the local file and save that over everything learned."""
+    monkeypatch.setattr("src.systems.systematic_learning.should_write_to_db", lambda: True)
+    monkeypatch.setattr("src.systems.systematic_learning.should_read_db_first", lambda: True)
+    store = _MemoryStore()
+    learned = {"season": 2026, "history": ["kept"]}
+    store.save_artifact("learning_state", "learning_state", learned)
+    read = store.load_artifact
+
+    def fail(*_args, **_kwargs):
+        raise RuntimeError("504")
+
+    store.load_artifact = fail
+    system = SystematicLearningSystem(
+        state_file=tmp_path / "learning_state.json", artifact_store=store
+    )
+    with pytest.raises(RuntimeError, match="could not be read"):
+        system.update_from_prediction_record(_sample_prediction_record())
+    assert store.rows == {("learning_state", "learning_state"): learned}
+
+    store.load_artifact = read
+    system.update_from_prediction_record(_sample_prediction_record())
+    assert system.state["history"] == ["kept"]
 
 
 def test_learning_stays_on_disk_in_file_mode(tmp_path, monkeypatch):

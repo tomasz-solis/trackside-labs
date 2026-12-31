@@ -186,6 +186,7 @@ pyiceberg==0.11.0
 pyjwt==2.15.1
     # via
     #   fastf1
+    #   formula1-2026
     #   supabase-auth
 pyparsing==3.3.2
     # via
@@ -263,7 +264,9 @@ timple==0.1.8
 toml==0.10.2
     # via streamlit
 tornado==6.6.1
-    # via streamlit
+    # via
+    #   formula1-2026
+    #   streamlit
 typing-extensions==4.15.0
     # via
     #   altair

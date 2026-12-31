@@ -1959,6 +1959,51 @@ def test_cron_imports_load_neither_streamlit_nor_scipy():
     assert result.stdout.strip().splitlines()[-1] == "[]"
 
 
+def test_a_forecast_made_while_the_database_failed_is_not_saved(patcher):
+    """It could lack a grid penalty or use an old file, and would be kept as if it did not."""
+    from src.persistence.artifact_store import ArtifactStore
+
+    patcher.setattr(ArtifactStore, "failed_reads", 3)
+    ctx = warmup._WarmupRunState(
+        year=2027,
+        run_now=datetime(2027, 3, 13, tzinfo=UTC),
+        dry_run=False,
+        db_verification_enabled=False,
+        settings={},
+        weather_scenarios=["dry"],
+        targets=warmup.WarmupTargets("Bahrain Grand Prix", False, ("Bahrain Grand Prix",)),
+        checkpoint_context=None,
+        detector=None,
+        summary=warmup.WarmupSummary(year=2027, status="success", dry_run=False),
+    )
+    saved: list[str] = []
+
+    def compute(*_args, **_kwargs):
+        ArtifactStore.failed_reads += 1
+        return {}
+
+    patcher.setattr(warmup, "record_alert", lambda *_args, **_kwargs: None)
+    patcher.setattr(warmup, "load_precomputed_base_features", lambda **_: None)
+    patcher.setattr(warmup, "load_precomputed_prediction", lambda **_: None)
+    patcher.setattr(warmup, "compute_base_features", compute)
+    patcher.setattr(warmup, "compute_weather_predictions", compute)
+    for name in ("save_precomputed_base_features", "save_precomputed_prediction"):
+        patcher.setattr(warmup, name, lambda **_: saved.append("cache"))
+    patcher.setattr(warmup, "record_served_forecast", lambda **_: saved.append("record"))
+    patcher.setattr(
+        warmup, "_save_warmup_prediction_to_logger", lambda **_: saved.append("accuracy")
+    )
+
+    ctx.refuse_after_a_failed_read()  # Failures before this run do not count.
+    race = ("Bahrain Grand Prix", False, "FP3", "sig")
+    assert warmup._ensure_base_features(ctx, *race, object()) is None
+    warmup._process_weather_scenario(ctx, *race, "dry", {}, object())
+
+    assert saved == []
+    assert len(ctx.summary.errors) == 2
+    assert all("the last forecast is kept" in error for error in ctx.summary.errors)
+
+
 def test_a_race_that_cannot_be_computed_raises_an_alert(patcher):
     """Las Vegas 2026 failed every run after FP2 as a quiet partial_success."""
     from types import SimpleNamespace

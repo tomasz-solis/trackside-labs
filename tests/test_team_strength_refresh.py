@@ -16,7 +16,7 @@ class _Store:
         self.items = dict(items or {})
         self.saved = []
 
-    def load_artifact(self, artifact_type, artifact_key):
+    def load_artifact(self, artifact_type, artifact_key, strict=False):
         return self.items.get((artifact_type, artifact_key))
 
     def save_artifact(self, artifact_type, artifact_key, data):

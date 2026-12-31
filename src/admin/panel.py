@@ -163,10 +163,13 @@ def _seen(saved: Mapping[str, Any]) -> str:
 
 
 def race_inputs(year: int, race: Race) -> dict[str, Any]:
-    """Return one race's line-up, penalties and stand-ins, ready for the page."""
+    """Return one race's line-up, penalties and stand-ins, ready for the page.
+
+    Raises when the store cannot be read: "no penalties" would be a guess.
+    """
     base = _base_lineups(year)
-    penalties = load_configured_penalties(race_name=race.name, year=year)
-    swaps = load_configured_substitutions(race_name=race.name, year=year)
+    penalties = load_configured_penalties(race_name=race.name, year=year, strict=True)
+    swaps = load_configured_substitutions(race_name=race.name, year=year, strict=True)
     now = _race_lineups(year, race, swaps)
 
     teams = []
@@ -205,11 +208,11 @@ def change_penalties(
 ) -> None:
     """Add or replace one penalty, remove it when ``penalty`` is empty, or clear them all.
 
-    ``seen`` is what the page showed. When the store holds something else, nothing is saved: a
-    stale page, or a store that could not be read, would otherwise wipe the other penalties.
+    ``seen`` is what the page showed. When the store holds something else, or cannot be read,
+    nothing is saved: the other penalties would be wiped.
     Raises ``ValueError`` for bad input and ``Changed`` for a stale page.
     """
-    stored = load_configured_penalties(race_name=race.name, year=year)
+    stored = load_configured_penalties(race_name=race.name, year=year, strict=True)
     if _seen(stored) != seen:
         raise Changed
     if clear:
@@ -225,7 +228,7 @@ def change_penalties(
         return
     if penalty not in _PENALTY_LABELS:
         raise ValueError("Choose a penalty from the list.")
-    swaps = load_configured_substitutions(race_name=race.name, year=year)
+    swaps = load_configured_substitutions(race_name=race.name, year=year, strict=True)
     racing = {code for drivers in _race_lineups(year, race, swaps).values() for code in drivers}
     if driver not in racing:
         raise ValueError("That driver is not racing this weekend.")
@@ -255,7 +258,7 @@ def change_stand_ins(
         if out in swaps:
             raise ValueError(f"{driver_name(out)} is out in two rows. Keep one of them.")
         swaps[out] = into
-    if _seen(load_configured_substitutions(race_name=race.name, year=year)) != seen:
+    if _seen(load_configured_substitutions(race_name=race.name, year=year, strict=True)) != seen:
         raise Changed
 
     regulars = {code for drivers in _base_lineups(year).values() for code in drivers}

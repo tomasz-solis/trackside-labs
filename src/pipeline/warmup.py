@@ -14,6 +14,7 @@ from uuid import uuid4
 import fastf1
 
 from src.data.circuit_registry import CircuitResolutionError, resolve_circuit
+from src.persistence.artifact_store import ArtifactStore
 from src.persistence.config import should_read_db_first, should_write_to_db
 from src.persistence.runtime_state_store import RuntimeStateStore
 from src.pipeline.cache import construct_predictor, get_artifact_versions
@@ -692,6 +693,16 @@ class _WarmupRunState:
     race_weather_coverage: dict[str, set[str]] = field(default_factory=dict)
     unmapped_races: dict[str, str] = field(default_factory=dict)
     max_file_entries: int = 2048
+    failed_reads_before: int = field(default_factory=lambda: ArtifactStore.failed_reads)
+
+    def refuse_after_a_failed_read(self) -> None:
+        """Raise before a forecast is saved when any database read of this run failed.
+
+        Readers fall back to committed files or to no penalties, and the forecast would be kept
+        under the key of the real inputs, so no later run would correct it.
+        """
+        if ArtifactStore.failed_reads > self.failed_reads_before:
+            raise RuntimeError("the database could not be read, so the last forecast is kept")
 
 
 def _stage_seed_season(ctx: _WarmupRunState) -> None:
@@ -974,6 +985,7 @@ def _ensure_base_features(
             predictor=lazy_predictor,
             is_sprint=target_is_sprint,
         )
+        ctx.refuse_after_a_failed_read()
         save_precomputed_base_features(
             year=ctx.year,
             race_name=target_race,
@@ -1067,6 +1079,7 @@ def _process_weather_scenario(
                 year=ctx.year,
                 target_race=target_race,
             )
+            ctx.refuse_after_a_failed_read()
             save_precomputed_prediction(
                 year=ctx.year,
                 race_name=target_race,

@@ -543,11 +543,13 @@ dependencies = [
     { name = "pandas" },
     { name = "plotly" },
     { name = "pydantic" },
+    { name = "pyjwt", extra = ["crypto"] },
     { name = "pyyaml" },
     { name = "scikit-learn" },
     { name = "scipy" },
     { name = "streamlit", extra = ["auth"] },
     { name = "supabase" },
+    { name = "tornado" },
 ]
 
 [package.optional-dependencies]
@@ -574,6 +576,7 @@ requires-dist = [
     { name = "plotly", specifier = ">=5.24,<7" },
     { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=3.7,<5" },
     { name = "pydantic", specifier = ">=2.7,<3" },
+    { name = "pyjwt", extras = ["crypto"], specifier = ">=2.10,<3" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },
     { name = "pytest-benchmark", marker = "extra == 'dev'", specifier = ">=5,<6" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5,<8" },
@@ -584,6 +587,7 @@ requires-dist = [
     { name = "scipy", specifier = ">=1.11,<2" },
     { name = "streamlit", extras = ["auth"], specifier = ">=1.42,<2" },
     { name = "supabase", specifier = ">=2.0,<3" },
+    { name = "tornado", specifier = ">=6.5,<7" },
     { name = "types-pyyaml", marker = "extra == 'dev'", specifier = ">=6.0.12" },
 ]
 provides-extras = ["dev"]

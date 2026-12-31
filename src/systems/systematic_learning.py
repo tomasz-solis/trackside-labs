@@ -38,6 +38,7 @@ class SystematicLearningSystem:
         self.state_file = Path(state_file)
         self.state_file.parent.mkdir(parents=True, exist_ok=True)
         self.artifact_store = artifact_store
+        self._unread = False
         self.state = self._load_state()
 
     def _default_state(self) -> dict[str, Any]:
@@ -58,13 +59,18 @@ class SystematicLearningSystem:
         }
 
     def _load_db_state(self) -> Any | None:
-        """Return the stored state in database modes, or None to fall back to the file."""
+        """Return the stored state in database modes, or None to fall back to the file.
+
+        A failed read is remembered, so that the file is never saved over the stored state.
+        """
+        self._unread = False
         if self.artifact_store is None or not should_read_db_first():
             return None
         try:
-            return self.artifact_store.load_artifact(_ARTIFACT_TYPE, _ARTIFACT_KEY)
+            return self.artifact_store.load_artifact(_ARTIFACT_TYPE, _ARTIFACT_KEY, strict=True)
         except Exception as exc:  # noqa: BLE001 - a store failure must not stop a forecast
             logger.warning("Could not load learning state from the artifact store: %s", exc)
+            self._unread = True
             return None
 
     def _load_state(self) -> dict[str, Any]:
@@ -149,6 +155,7 @@ class SystematicLearningSystem:
 
     def reset_state(self, season: int | None = None) -> None:
         """Reset learning state to a clean default payload for one season."""
+        self._unread = False
         next_state = self._default_state()
         if season is not None:
             next_state["season"] = int(season)
@@ -506,7 +513,14 @@ class SystematicLearningSystem:
         history_limit: int = 250,
         min_common_drivers: int = 3,
     ) -> dict[str, Any]:
-        """Update calibration from a saved prediction record with actual results."""
+        """Update calibration from a saved prediction record with actual results.
+
+        Raises RuntimeError when the stored state cannot be read: nothing is learned then.
+        """
+        if self._unread:
+            self.state = self._load_state()
+            if self._unread:
+                raise RuntimeError("the stored learning state could not be read")
         skip_reason = self._learning_skip_reason(prediction_data)
         if skip_reason is not None:
             return {

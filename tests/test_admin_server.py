@@ -261,6 +261,10 @@ class TestEntry(_Browser):
             assert self.ask(back).code == 302
         assert "Verstappen" in self.ask("/").body.decode()
 
+    def test_a_strange_state_is_refused_like_any_other(self) -> None:
+        self.ask("/sign-in")
+        assert self.ask("/oauth2callback?code=c&state=%C3%A9").code == 403
+
     def test_sign_ins_are_limited(self) -> None:
         assert [self.ask("/sign-in").code for _ in range(11)] == [302] * 10 + [429]
 
@@ -369,6 +373,26 @@ class TestChanges(_Browser):
             page = self.send("/penalties", driver="VER", penalty="5").body.decode()
         assert "Not saved: the database did not answer" in page
         assert "secret detail" not in page
+
+    def test_entries_that_cannot_be_read_are_never_shown_as_none_or_replaced(self) -> None:
+        self.penalties = {"LAW": "back"}
+        token = self.enter()
+
+        def fail(*, strict: bool = False, **_: Any) -> dict[str, Any]:
+            if strict:
+                raise RuntimeError("secret detail")
+            return {}
+
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(panel, "load_configured_penalties", fail)
+            page = self.ask("/")
+            form = {"_xsrf": token, "race": _RACE.name, "seen": "", "driver": "VER", "penalty": "5"}
+            saved = self.ask("/penalties", form)
+        assert self.penalties == {"LAW": "back"}
+        for answer in (page, saved):
+            text = answer.body.decode()
+            assert (answer.code, "The database did not answer" in text) == (503, True)
+            assert "No penalties for this race" not in text and "secret detail" not in text
 
     def test_an_update_starts_once_a_minute(self) -> None:
         assert self.send("/update").code == 303

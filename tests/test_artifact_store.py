@@ -4,10 +4,13 @@ import os
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import httpx
 import pytest
 
 import src.persistence.artifact_store as artifact_store_module
 from src.persistence.artifact_store import ArtifactStore
+from src.utils.driver_substitutions import load_configured_substitutions
+from src.utils.grid_penalties import load_configured_penalties
 
 
 def _assert_path_suffix(path, *parts: str) -> None:
@@ -195,11 +198,58 @@ def test_get_latest_version_db_file_and_default(patcher, tmp_path):
         "get_supabase_client",
         lambda: (_ for _ in ()).throw(RuntimeError("no db")),
     )
+    with pytest.raises(RuntimeError, match="Could not read the version"):
+        store.get_latest_version("custom", "alpha")
+
+    patcher.setattr(artifact_store_module, "should_read_db_first", lambda: False)
     patcher.setattr(store, "_read_file", lambda artifact_type, artifact_key: {"version": 3})
     assert store.get_latest_version("custom", "alpha") == 3
 
     patcher.setattr(store, "_read_file", lambda artifact_type, artifact_key: None)
     assert store.get_latest_version("custom", "alpha") == 0
+
+
+def test_an_unknown_version_never_overwrites_an_old_one(patcher, tmp_path):
+    """The save used to go on as version 1: it replaced that version and readers never saw it."""
+    store = ArtifactStore(data_root=tmp_path)
+    patcher.setattr(artifact_store_module, "should_read_db_first", lambda: True)
+    patcher.setattr(artifact_store_module, "should_write_to_db", lambda: True)
+    patcher.setattr(artifact_store_module, "should_write_to_file", lambda: True)
+    patcher.setattr(
+        artifact_store_module, "get_supabase_client", MagicMock(side_effect=RuntimeError("504"))
+    )
+    write_db = MagicMock()
+    patcher.setattr(store, "_write_db", write_db)
+
+    with pytest.raises(RuntimeError, match="did not save"):
+        store.save_artifact("custom", "alpha", {"ok": True})
+    write_db.assert_not_called()
+
+
+def test_a_local_file_does_not_count_as_saved_in_a_database_mode(patcher, tmp_path):
+    store = ArtifactStore(data_root=tmp_path)
+    patcher.setattr(artifact_store_module, "should_write_to_db", lambda: True)
+    patcher.setattr(artifact_store_module, "should_write_to_file", lambda: True)
+    patcher.setattr(store, "_write_db", MagicMock(side_effect=RuntimeError("db down")))
+
+    with pytest.raises(RuntimeError, match="did not save custom alpha: db down"):
+        store.save_artifact("custom", "alpha", {"ok": True}, version=1)
+    assert store._read_file("custom", "alpha") == {"ok": True}
+
+
+@pytest.mark.parametrize("error", [RuntimeError("504"), httpx.ReadTimeout("slow")])
+def test_failed_reads_are_counted_whatever_the_reader_does_next(patcher, tmp_path, error):
+    store = ArtifactStore(data_root=tmp_path)
+    patcher.setattr(artifact_store_module, "should_read_db_first", lambda: True)
+    patcher.setattr(store, "_read_db", MagicMock(side_effect=error))
+    before = ArtifactStore.failed_reads
+
+    assert load_configured_penalties(race_name="Italian GP", year=2027, store=store) == {}
+    assert ArtifactStore.failed_reads == before + 1
+    with pytest.raises(RuntimeError, match="Could not read"):
+        load_configured_penalties(race_name="Italian GP", year=2027, store=store, strict=True)
+    with pytest.raises(RuntimeError, match="Could not read"):
+        load_configured_substitutions(race_name="Italian GP", year=2027, store=store, strict=True)
 
 
 def test_write_db_read_db_and_list_db(patcher, tmp_path):

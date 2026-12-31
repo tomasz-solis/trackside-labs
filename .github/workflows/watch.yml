@@ -1,0 +1,30 @@
+name: Watch the live site
+
+# Looks from outside once a day. GitHub sends an email when it fails.
+on:
+  schedule:
+    - cron: "20 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The site answers and the admin page stays behind its lock
+        run: |
+          failed=0
+          check() { # what it is, the address, the expected answer
+            got=$(curl -sS -o /dev/null --retry 3 --retry-all-errors --max-time 30 \
+              -w '%{http_code} %{redirect_url}' "$2" | cut -d'?' -f1)
+            if [[ "$got" =~ $3 ]]; then echo "ok: $1"; else echo "::error::$1: got $got"; failed=1; fi
+          }
+          check "public site" https://www.tracksidelabs.com/ '^200 '
+          check "accuracy page" https://www.tracksidelabs.com/accuracy/2026 '^200 '
+          check "bare address" https://tracksidelabs.com/ '^301 https://www\.tracksidelabs\.com/'
+          check "admin sign-in" https://app.tracksidelabs.com/ '^302 https://[a-z0-9-]+\.cloudflareaccess\.com/'
+          check "admin by its Render address" https://tracksidelabs.onrender.com/ '^404 '
+          exit $failed

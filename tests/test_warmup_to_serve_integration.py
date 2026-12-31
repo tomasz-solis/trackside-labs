@@ -95,9 +95,10 @@ class _IntegrationPredictor:
         n_simulations: int,
         year: int,
         input_confidence: float | None = None,
+        location: str | None = None,
     ) -> dict[str, Any]:
         """Return a stable race payload so warmup persistence stays deterministic."""
-        del weather, race_name, n_simulations, year
+        del weather, race_name, n_simulations, year, location
         pole_sitter = dict(qualifying_grid[0])
         second_place = dict(qualifying_grid[1])
         return {

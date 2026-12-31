@@ -35,7 +35,7 @@ PRE forecasts are computed on the first run. A logged PRE forecast is replaced w
 
 A sprint or race that has finished but has no published classification yet shows as pending and does not block the checkpoint. The payload is recomputed each run until the result is there. Once qualifying is done, qualifying is no longer forecast, and the race forecast uses the actual grid.
 
-If any database read fails during a run, that run saves no new forecast and exits nonzero: it could have missed a grid penalty or used an old file. The last forecast stays, and the next run tries again.
+If any database read fails during a run, that run saves no new forecast and exits nonzero: it could have missed a grid penalty or used an old file. The last forecast stays, and the next run tries again. The same happens when a forecast has fewer than 18 cars, a driver or place twice, or a car without a pace on record: the model fills such gaps with neutral values, so the result would look normal.
 
 Each run also saves the session start times of the races it forecasts. Scoring uses them to reject a forecast made after the next session had started.
 

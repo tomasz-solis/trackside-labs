@@ -223,7 +223,7 @@ def apply_grid_penalties(
             # positions from median_position/p5/p95, not from position, so the
             # qualifying spread has to collapse with the move or the driver is sampled
             # straight back to where he qualified and the penalty does nothing.
-            new_row.update(median_position=position, p5=position, p95=position, confidence=1.0)
+            new_row.update(median_position=position, p5=position, p95=position, confidence=100.0)
             # Record where pace put the driver before the drop. The grid slot below
             # governs where the race simulation starts him; this is the separate pace
             # evidence a penalty breaks the "grid proxies pace" assumption for.

@@ -14,6 +14,7 @@ from fastf1.exceptions import DataNotLoadedError
 from src.data.circuit_registry import (
     CircuitResolutionError,
     pirelli_key,
+    resolve_circuit,
     resolve_track_data_key,
 )
 from src.utils import config_loader
@@ -55,6 +56,10 @@ KNOWN_MAIN_RACE_LAPS: dict[str, int] = {
     "Qatar Grand Prix": 57,
     "Abu Dhabi Grand Prix": 58,
 }
+
+# Circuits without a track data key, by circuit id: Madrid's 2026 race, and the lap counts
+# Portimão and Istanbul last ran (2021).
+_LAPS_WITHOUT_TRACK_DATA = {"madrid_madring": 57, "portimao": 66, "istanbul_park": 58}
 
 KNOWN_SPRINT_LAPS: dict[str, int] = {
     "Bahrain Grand Prix": 19,
@@ -1278,10 +1283,12 @@ def resolve_race_distance_laps(
         return default_distance
 
     # Look up known laps by physical circuit, not GP name, so the 2026 Barcelona GP gets
-    # Catalunya's distance and the Madrid Spanish GP does not inherit it (data_key None ->
-    # fall through to live metadata / default rather than borrowing Barcelona's value).
+    # Catalunya's distance and the Madrid Spanish GP does not inherit it.
     try:
-        data_key = resolve_track_data_key(race_name, year=year, location=location)
+        circuit = resolve_circuit(race_name, year=year, location=location)
+        data_key = circuit.data_key
+        if not is_sprint and circuit.circuit_id in _LAPS_WITHOUT_TRACK_DATA:
+            return _LAPS_WITHOUT_TRACK_DATA[circuit.circuit_id]
     except CircuitResolutionError:
         data_key = race_name
     if data_key is not None:

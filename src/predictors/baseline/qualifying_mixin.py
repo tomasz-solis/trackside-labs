@@ -1234,6 +1234,8 @@ class BaselineQualifyingMixin:
         n_simulations: int = 300,
         input_confidence: float | None = None,
         prediction_context: PredictionContext | None = None,
+        year: int | None = None,
+        location: str | None = None,
     ) -> dict[str, Any]:
         """Predict Sprint Race with reduced chaos and increased grid influence."""
         validate_enum(weather, "weather", ["dry", "rain", "mixed"])
@@ -1247,6 +1249,8 @@ class BaselineQualifyingMixin:
             is_sprint=True,
             input_confidence=input_confidence,
             prediction_context=prediction_context,
+            year=year,
+            location=location,
         )
 
         return result

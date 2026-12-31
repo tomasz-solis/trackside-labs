@@ -17,6 +17,7 @@ from src.data.track_data_loader import (
     resolve_track_temperature_c,
     resolve_track_temperature_profile,
 )
+from src.utils.season_calendar import CALENDARS
 
 
 def setup_function():
@@ -50,10 +51,34 @@ def test_resolve_race_distance_knows_the_circuits_without_track_data():
     """They got the 60-lap fallback, because FastF1 has no lap count before the race."""
     with patch("src.data.track_data_loader.fastf1.get_session", side_effect=ValueError):
         laps = {
-            race: resolve_race_distance_laps(2027, race, False)
-            for race in ("Spanish Grand Prix", "Portuguese Grand Prix", "Turkish Grand Prix")
+            (year, race): resolve_race_distance_laps(year, race, False)
+            for year, race in (
+                (2026, "Spanish Grand Prix"),
+                (2021, "Portuguese Grand Prix"),
+                (2021, "Turkish Grand Prix"),
+            )
         }
     assert list(laps.values()) == [57, 66, 58]
+
+
+def test_only_the_2027_grands_prix_are_shorter():
+    """290 km instead of 305 takes two or three laps off, everywhere but Monaco."""
+    races = json.loads((CALENDARS / "2027.json").read_text(encoding="utf-8"))["races"]
+    assert len(races) == 24
+    for race in races:
+        place = {"race_name": race["race"], "location": race["location"]}
+        full, short, after = (
+            resolve_race_distance_laps(year, is_sprint=False, **place)
+            for year in (2026, 2027, 2028)
+        )
+        cut = {0} if race["race"] == "Monaco Grand Prix" else {2, 3}
+        assert full - short in cut and after == full, race["race"]
+        if race["sprint"]:
+            sprints = {
+                resolve_race_distance_laps(year, is_sprint=True, **place) for year in (2026, 2027)
+            }
+            assert len(sprints) == 1, race["race"]
+    assert resolve_race_distance_laps(2027, "Bahrain Grand Prix", False, "Sakhir") == 54
 
 
 def test_resolve_race_distance_uses_fastf1_metadata_for_unknown_tracks():

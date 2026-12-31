@@ -61,6 +61,36 @@ KNOWN_MAIN_RACE_LAPS: dict[str, int] = {
 # Portimão and Istanbul last ran (2021).
 _LAPS_WITHOUT_TRACK_DATA = {"madrid_madring": 57, "portimao": 66, "istanbul_park": 58}
 
+# 2027 only: a Grand Prix is the fewest laps over 290 km, not 305 (FIA Sporting Regulations 2027,
+# issue 2, B2.5.2). By circuit id, worked out from the lap length and the last full race distance.
+# Monaco (260 km) and the sprints (100 km) keep their laps. Replace a number when the FIA publishes
+# the event: Jeddah and Suzuka are within 0.1 km of another lap count.
+_LAPS_2027 = {
+    "sakhir": 54,
+    "jeddah": 48,
+    "albert_park": 55,
+    "suzuka": 50,
+    "shanghai": 54,
+    "miami": 54,
+    "villeneuve": 67,
+    "portimao": 63,
+    "silverstone": 50,
+    "red_bull_ring": 68,
+    "spa": 42,
+    "hungaroring": 67,
+    "monza": 51,
+    "madrid_madring": 54,
+    "baku": 49,
+    "istanbul_park": 55,
+    "marina_bay": 59,
+    "cota": 53,
+    "rodriguez": 68,
+    "interlagos": 68,
+    "las_vegas": 47,
+    "losail": 54,
+    "yas_marina": 55,
+}
+
 KNOWN_SPRINT_LAPS: dict[str, int] = {
     "Bahrain Grand Prix": 19,
     "Saudi Arabian Grand Prix": 19,
@@ -1287,6 +1317,8 @@ def resolve_race_distance_laps(
     try:
         circuit = resolve_circuit(race_name, year=year, location=location)
         data_key = circuit.data_key
+        if not is_sprint and year == 2027 and circuit.circuit_id in _LAPS_2027:
+            return _LAPS_2027[circuit.circuit_id]
         if not is_sprint and circuit.circuit_id in _LAPS_WITHOUT_TRACK_DATA:
             return _LAPS_WITHOUT_TRACK_DATA[circuit.circuit_id]
     except CircuitResolutionError:

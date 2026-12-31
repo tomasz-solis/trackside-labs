@@ -49,6 +49,7 @@ All five steps are done since 2026-12-29. To fill the bucket by hand, set the da
 | Nothing changed | Nothing is uploaded and no build starts |
 | A run dies during the upload | The site stays as it was; the next run finishes the upload |
 | The deploy hook does not answer | The run fails and the next one asks again |
+| A build fails, so the site keeps old data | The next run asks for a new build and fails, so an email goes out |
 | A finished race would lose data | Nothing is uploaded; the log names the race. `--publish --force` uploads anyway, and also puts back a page that was deleted |
 | A build finds a file that is missing or changed | The build stops and the last site stays online |
 

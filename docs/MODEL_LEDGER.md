@@ -3134,6 +3134,20 @@ The same change passes the season and the circuit to the sprint, and stops a ret
 
 Rollback trigger: a forecast for one of the three races fails or shows another lap count. Then revert the commit.
 
+## 2026-12-31: fix, the 2027 Grands Prix are shorter
+
+The FIA Sporting Regulations of 2027 (issue 2, 10 December 2026, B2.5.2) set the Grand Prix distance at 290 km. It was 305 km. The simulation still used the old lap counts, also at Madrid, Portimão and Istanbul in the entry above.
+
+Each 2027 Grand Prix now has its own count, two or three laps fewer. The counts are worked out from the lap length and the last full race distance (Wikipedia race pages, read 2026-12-31). The same sum at 305 km gives the real lap count of all 23 circuits. Monaco stays at 260 km and a sprint at 100 km. Other seasons do not change.
+
+In Bahrain, 54 laps instead of 57 keep the dry order. In the wet, third and fourth swap. Win chances move by 2 points at most and podium chances by 4. The other races were not compared. No replay was run, because no 2027 race exists to score. The version stays 3.11.
+
+Retirement and safety car odds are still those of a 305 km race.
+
+Open: replace a count when the FIA publishes the event. Jeddah (48) and Suzuka (50) are within 0.1 km of another count. The same document has 305 km again in its text for 2028.
+
+Rollback trigger: a published 2027 lap count differs from the table. Then correct that number.
+
 ## Adding an entry
 
 - What changed, in one line: the idea, not the code.

@@ -3176,3 +3176,27 @@ The served order put another car first in 8 / 10 races. It was right in 0 / 1 of
 - The rule was found on the races it is scored on, so this is no proof. A higher grid weight for the whole field (0.80 to 0.95) does not resolve.
 
 Verdict: `open`, nothing changed. A test needs races the rule has not seen: the 2027 rounds, or a replay of 2025. New arms wait until after the opener.
+
+## 2026-12-31: against a simple guess, before the weekend (measurement, no arm)
+
+The guess ranks drivers by their average place in the last five sessions of the same kind, sprints included, before the weekend. It is the one on the accuracy page. Places off, mean over races; intervals are 95%, by race.
+
+Made at the time, 22 races (Australia has no forecast from before the weekend):
+
+| Session | Forecast | Guess |
+|---|---|---|
+| Qualifying | 2.91 | 2.52 |
+| Race | 4.00 | 3.76 |
+
+Replayed, `C40_base_s42` / `_s43` (3.10; 3.11 changes only practice forecasts of rounds 1 to 4), rounds 2 to 21:
+
+| Session | Checkpoint | Forecast | Guess | Difference |
+|---|---|---|---|---|
+| Qualifying | PRE | 2.50 / 2.45 | 2.57 | -0.06 [-0.27, +0.13] / -0.11 [-0.29, +0.05] |
+| Race | PRE | 3.62 / 3.70 | 3.84 | -0.22 [-0.45, +0.02] / -0.14 [-0.36, +0.09] |
+| Qualifying | Last practice | 2.31 / 2.32 | 2.57 | -0.26 [-0.45, -0.07] / -0.25 [-0.46, -0.05] |
+| Race | Last practice | 3.60 / 3.63 | 3.84 | -0.24 [-0.50, +0.02] / -0.21 [-0.48, +0.06] |
+
+Last practice is the latest of PRE, FP1, FP2 and FP3 with a forecast. Against the last single result the replay is 0.65 to 1.00 places closer everywhere, and no interval reaches zero.
+
+The model was developed on this season, so the replay is not an independent test. Verdict: `noise` before the weekend. Nothing changed.

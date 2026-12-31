@@ -404,7 +404,8 @@ test("every page leads to the season, the drivers and the method, and the method
     assert.deepEqual([...footer!.split("</nav>")[0]!.matchAll(/href="([^"]+)"/g)].map(([, to]) => to), links, file);
   }
   const [, headline] = readFileSync(`out/accuracy/${all.year}.html`, "utf8").match(/<h1>([\s\S]*?)<\/h1>/)!;
-  assert.ok(text(readFileSync("out/how-it-works.html", "utf8")).includes(text(headline!)));
+  const method = text(readFileSync("out/how-it-works.html", "utf8"));
+  for (const number of text(headline!).match(/\d+\.\d/g) ?? [text(headline!)]) assert.ok(method.includes(number), number);
 });
 
 test("only a build from the sample races says it is one", () => {

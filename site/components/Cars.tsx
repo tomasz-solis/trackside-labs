@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useDeferredValue, useState } from "react";
 import { swap, type Picks } from "../lib/compare.ts";
 import { CORNERS, cornersOfRace } from "../lib/gaps.ts";
 import type { SeasonPage } from "../lib/schema.ts";
@@ -23,8 +23,6 @@ export function Cars({ season, parts }: { season: SeasonPage; parts: TeamParts }
   const [picks, setPicks] = useState<Picks>(() => rivals(teamOrder(season)));
   const [race, setRace] = useState("");
   const options = ranked(season, "pace").rows.map(({ name }) => [name, name] as const);
-  const place = placeOf(season, race);
-  const shared = { season, picks, picked: picks.benchmark, race, onRace: setRace };
 
   return (
     <div>
@@ -47,6 +45,20 @@ export function Cars({ season, parts }: { season: SeasonPage; parts: TeamParts }
           },
         ]}
       />
+      {/* The boxes show the choice at once; the charts follow when they are ready. */}
+      <Charts season={season} parts={parts} picks={useDeferredValue(picks)} race={useDeferredValue(race)} onRace={setRace} />
+    </div>
+  );
+}
+
+type Shown = { season: SeasonPage; parts: TeamParts; picks: Picks; race: string; onRace: (round: string) => void };
+
+/** Every chart under the boxes. Drawn again only when what it shows changes. */
+const Charts = memo(function Charts({ season, parts, picks, race, onRace }: Shown) {
+  const place = placeOf(season, race);
+  const shared = { season, picks, picked: picks.benchmark, race, onRace };
+  return (
+    <>
       <section className="only">
         <h2>Pace</h2>
         <div className="pair even">
@@ -72,7 +84,7 @@ export function Cars({ season, parts }: { season: SeasonPage; parts: TeamParts }
       <TeamLines season={season} picks={picks} race={race} />
       <section className="part">
         <h2>Where the time goes in qualifying</h2>
-        <Where season={season} parts={parts} picks={picks} race={race} onRace={setRace} />
+        <Where season={season} parts={parts} picks={picks} race={race} onRace={onRace} />
       </section>
       <section className="part">
         <h2>Top speed</h2>
@@ -93,6 +105,6 @@ export function Cars({ season, parts }: { season: SeasonPage; parts: TeamParts }
           {MEASURES.slow.note(picks.benchmark)} {KINDS_NOTE}
         </p>
       </section>
-    </div>
+    </>
   );
-}
+});

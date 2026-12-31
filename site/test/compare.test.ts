@@ -1,3 +1,4 @@
+import "./sample.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { choices, choose, finalGap, firstPicks, gapsTo, raceOf, resultTo, splitTo } from "../lib/compare.ts";

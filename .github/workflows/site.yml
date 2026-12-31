@@ -37,3 +37,12 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
+
+      # The public site is built from data that changes every race, so no test may lean on the samples.
+      - name: The tests hold for another season and another predicted winner
+        run: |
+          node scripts/other-season.mjs "$SITE_DATA"
+          npm run build
+          npm test
+        env:
+          SITE_DATA: ${{ runner.temp }}/other-season

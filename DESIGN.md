@@ -218,7 +218,7 @@ It lives in `src/admin`, on its own address, and loads the public site's stylesh
 
 ## Before a race
 
-The page of a race without a result opens with the predicted winner, second and third, and when the race starts. Then the predicted order in qualifying on the left and in the race on the right, and when each session starts, in UTC. Without a prediction it says that none has been saved yet. It gives no win chance in the headline and never says "gained" about a race that has not been run.
+The page of a race without a result opens with the predicted winner, second and third, and when the race starts. Then the predicted order in qualifying on the left and in the race on the right, and when each session starts, in the reader's own time. Without scripts, and in the sentence at the top, it is UTC. Without a prediction it says that none has been saved yet. It gives no win chance in the headline and never says "gained" about a race that has not been run.
 
 Home has one line above its headline that leads there: "Next race Bahrain", the day and the predicted winner. Between the start of a race and its result the line reads "Result to come".
 

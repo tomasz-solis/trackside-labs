@@ -17,6 +17,7 @@ Without `SITE_DATA` the site shows six real races and a made-up next race from `
 uv run python scripts/export_site_data.py --year 2026 2027 --out data/site
 cd site
 SITE_DATA=../data/site npm run build
+SITE_DATA=../data/site npm test
 ```
 
 The finished site is in `out/`.

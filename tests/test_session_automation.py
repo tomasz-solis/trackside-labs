@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from src.systems import session_automation as automation
 
 
@@ -108,6 +110,23 @@ def test_run_cycle_generates_prediction_for_latest_session(patcher):
     assert len(saved_predictions) == 1
     assert saved_predictions[0]["session_name"] == "FP1"
     assert saved_predictions[0]["weather"] == "dry"
+
+
+def test_a_fault_while_looking_for_new_races_never_falls_back_to_another_season(patcher):
+    """The look was once repeated without the year, which means the default season."""
+
+    def broken(year, force_recheck=False):
+        raise TypeError(f"broken data in {year}")
+
+    patcher.setattr(
+        automation,
+        "load_session_automation_config",
+        lambda year: automation.SessionAutomationConfig(year=year, enabled=True),
+    )
+    patcher.setattr(automation, "needs_update", broken)
+
+    with pytest.raises(TypeError, match="broken data in 2027"):
+        automation.run_session_automation_cycle(year=2027)
 
 
 def test_reconcile_prediction_actuals_uses_race_scoped_history_loader():

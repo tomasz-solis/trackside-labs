@@ -1,11 +1,10 @@
-import { dayOf, timeOf } from "../lib/chart.ts";
 import { raceOf } from "../lib/compare.ts";
 import { gainFinding } from "../lib/findings.ts";
 import type { RacePage } from "../lib/schema.ts";
 import { Compare } from "./Compare.tsx";
 import { Opening } from "./Opening.tsx";
 import { Places } from "./Places.tsx";
-import styles from "./TeamRaces.module.css";
+import { Schedule } from "./Schedule.tsx";
 
 const SESSIONS = { FP1: "Practice 1", FP2: "Practice 2", FP3: "Practice 3", SQ: "Sprint qualifying", SPRINT: "Sprint", Q: "Qualifying", R: "Race" };
 
@@ -40,26 +39,7 @@ export function RaceAhead({ page, names }: { page: RacePage; names: Record<strin
         )}
         <div>
           <h2>When to watch</h2>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th scope="col">Session</th>
-                <th scope="col">Day</th>
-                <th scope="col">Start, UTC</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sessions.map(({ name, start }) => (
-                <tr key={name}>
-                  <th scope="row">{name}</th>
-                  <td>{dayOf(start)}</td>
-                  <td>
-                    <time dateTime={start}>{timeOf(start)}</time>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Schedule sessions={sessions} />
         </div>
       </section>
     </>

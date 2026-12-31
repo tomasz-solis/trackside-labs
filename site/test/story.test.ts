@@ -1,3 +1,4 @@
+import "./sample.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { firstPicks, gapInWords, raceOf } from "../lib/compare.ts";

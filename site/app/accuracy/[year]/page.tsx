@@ -28,8 +28,8 @@ const find = async ({ params }: Props) => season(Number((await params).year));
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { year } = await find(props);
   return {
-    title: `Accuracy ${year}`,
-    description: `How far off the ${year} qualifying and race predictions were, race by race, beside simple guesses anyone could make.`,
+    title: `F1 prediction accuracy ${year}`,
+    description: `How far off the ${year} Formula 1 qualifying and race predictions were, race by race, beside simple guesses anyone could make.`,
   };
 }
 

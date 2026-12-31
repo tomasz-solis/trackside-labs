@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { Covered } from "../../../../components/Covered.tsx";
 import { CornerRows, Ranked } from "../../../../components/Ranked.tsx";
+import { ForSearch } from "../../../../components/ForSearch.tsx";
 import { TeamLines } from "../../../../components/TeamLines.tsx";
 import { TeamRaces } from "../../../../components/TeamRaces.tsx";
 import { Versus } from "../../../../components/Versus.tsx";
 import { drivers, raced, season } from "../../../../lib/data.ts";
 import { versus } from "../../../../lib/drivers.ts";
 import { cornerFinding } from "../../../../lib/gaps.ts";
+import { trail } from "../../../../lib/sharing.ts";
 import { teamStory } from "../../../../lib/team.ts";
 import { pageOf, slugOf } from "../../../../lib/teams.ts";
 
@@ -28,9 +30,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { all, team } = await find(props);
   const [pair] = team.pairs;
   return {
-    title: `${team.team} ${all.year}`,
+    title: `${team.team} F1 ${all.year}: ${pair ? `${all.names[pair.first]} vs ${all.names[pair.second]}, ` : ""}race pace`,
     description:
-      `${team.team} in ${all.year}: race pace, qualifying pace, top speed and corners` +
+      `${team.team} in Formula 1 ${all.year}: race pace, qualifying pace, top speed and corners` +
       (pair ? `, and ${all.names[pair.first]} against ${all.names[pair.second]}, race by race.` : ", race by race."),
   };
 }
@@ -45,6 +47,7 @@ export default async function Team(props: Props) {
   });
   return (
     <>
+      <ForSearch about={trail([[`F1 team pace ${all.year}`, `/teams/${all.year}`], [`${team.team} ${all.year}`, pageOf(all.year, team.team)]])} />
       <div className="opening">
         <h1>{headline}</h1>
         <div>

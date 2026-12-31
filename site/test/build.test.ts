@@ -48,7 +48,7 @@ function assertGapTable(html: string, page: RacePage) {
 
 test("home shows the last race, its state and every car as published", () => {
   const page = lastRace(season());
-  assert.ok(text(home).includes(`${page.place}, round ${page.round} of ${page.year}. ${page.state_reason}`));
+  assert.ok(text(home).includes(`Round ${page.round}. ${page.state_reason}`));
   assert.ok(text(home).includes(story(page).headline.replace("\u00a0", " ")));
   assertGapTable(home, page);
 });
@@ -83,6 +83,15 @@ test("home goes on from the race to its season, and gives no team order before t
 const list = (html: string) =>
   [...html.match(/<ol id="races"[^>]*popover[^>]*>([\s\S]*?)<\/ol>/)![1]!.matchAll(/href="\/races\/([^"]+)"/g)].map(([, to]) => to);
 
+/** A race page names its race and year in its title, above its heading and for search engines. */
+function assertNamed(html: string, page: ReturnType<typeof race>, rest: string) {
+  const name = `${page.race} ${page.year}`;
+  assert.ok(html.includes(`<title>${name}${rest} | Trackside Labs</title>`), page.slug);
+  assert.equal(text(html.match(/<hgroup>([\s\S]*?)<h1>/)![1]!).trim(), name);
+  const about = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]!) as Record<string, unknown>;
+  assert.deepEqual([about["@type"], about.name, about.startDate], ["SportsEvent", name, page.sessions.R]);
+}
+
 test("every finished race has its own page, and the dropdown on it leads to its whole season", () => {
   const { year, races } = season();
   for (const to of [`/races/${races.at(-1)!.slug}">Races`, `/teams/${year}">Teams`, `/accuracy/${year}">Accuracy`]) {
@@ -94,7 +103,7 @@ test("every finished race has its own page, and the dropdown on it leads to its 
     const html = readFileSync(`out/races/${slug}.html`, "utf8");
     const page = race(slug);
     const words = text(html);
-    assert.ok(html.includes(`<title>${page.race} ${page.year} | Trackside Labs</title>`), slug);
+    assertNamed(html, page, ": F1 result and race analysis");
     assert.equal(text(html.match(/<h1>([\s\S]*?)<\/h1>/)![1]!), story(page).headline.replaceAll("\u00a0", " "), slug);
     assertGapTable(html, page);
     assert.deepEqual(list(html), pages.filter((one) => one.slug.startsWith(`${page.year}-`)).map((one) => one.slug), slug);
@@ -107,12 +116,13 @@ test("every finished race has its own page, and the dropdown on it leads to its 
 
 test("a race without a result has its page, its predictions and its times, and home links to it", () => {
   assert.ok(!isSample || upcoming().length > 0, "the sample data holds the next race");
-  for (const { slug, place } of upcoming()) {
+  for (const { slug } of upcoming()) {
     const html = readFileSync(`out/races/${slug}.html`, "utf8");
     const [words, page] = [text(html), race(slug)];
     assert.ok(home.includes(`href="/races/${slug}"`), slug);
     assert.ok(words.includes(story(page, names()).headline), slug);
-    assert.ok(words.includes(`${place}, round ${page.round} of ${page.year}. ${page.state_reason}`), slug);
+    assert.ok(words.includes(`Round ${page.round}. ${page.state_reason}`), slug);
+    assertNamed(html, page, page.forecasts.length ? " predictions: F1 qualifying and race" : ": F1 session times");
     for (const start of Object.values(page.sessions)) assert.ok(html.includes(`<time dateTime="${start}">${start.slice(11, 16)}</time>`), start);
     const orders = [...html.matchAll(/<ol class="[^"]*(?:left|right)[^"]*">([\s\S]*?)<\/ol>/g)].map(([, order]) => text(order!).trim());
     const shown = (["Q", "R"] as const).flatMap((session) => page.forecasts.findLast((item) => item.session === session) ?? []);
@@ -155,7 +165,7 @@ test("a season has its review once an order means something, with every race and
 });
 
 test("the charts page shows a full race as published", () => {
-  const shown = raced().flatMap((one) => one.races).find(({ slug }) => text(charts).includes(`${race(slug).place}, round ${race(slug).round} of ${race(slug).year}.`));
+  const shown = raced().flatMap((one) => one.races).find(({ slug }) => text(charts).includes(`${race(slug).race} ${race(slug).year}`));
   assertGapTable(charts, race(shown!.slug));
 });
 
@@ -178,7 +188,7 @@ test("the teams tab is two pages, cars and drivers, each with one set of choices
         ["Pace", "race by race", "Where the time goes in qualifying", "Top speed", "Corners"],
         ["Qualifying", "Race", "The track", "against", "Slow", "Medium", "Fast"],
       ],
-      [`teams/${all.year}/drivers`]: [driversHeadline(all), ["Driver 1", "Driver 2", "Race"], ["against", "Where the time goes in qualifying", "Full throttle and braking in qualifying"], ["Qualifying", "Race"]],
+      [`teams/${all.year}/drivers`]: [driversHeadline(all), ["Driver 1", "Driver 2", "Race"], ["Teammates head to head", "against", "Where the time goes in qualifying", "Full throttle and braking in qualifying"], ["Qualifying", "Race"]],
     } as const;
     for (const [path, [headline, boxes, parts, charts]] of Object.entries(views)) {
       const html = readFileSync(`out/${path}.html`, "utf8");
@@ -371,6 +381,33 @@ test("no page speaks of its maker, or excuses a prediction for being one", () =>
   }
 });
 
+test("a page shared as a link brings its own picture", () => {
+  const races = seasons().flatMap((one) => [...one.races, ...one.upcoming]);
+  assert.equal(globSync("out/share/*.png").length, races.length + 1);
+  for (const [path, name] of [["index", "site"], ...races.map(({ slug }) => [`races/${slug}`, slug])]) {
+    const html = readFileSync(`out/${path}.html`, "utf8");
+    assert.ok(html.includes(`<meta property="og:image" content="https://www.tracksidelabs.com/share/${name}.png"/>`), path);
+    assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image"/>'), path);
+    // The size every PNG file states in its first bytes.
+    const picture = readFileSync(`out/share/${name}.png`);
+    assert.deepEqual([picture.readUInt32BE(16), picture.readUInt32BE(20)], [1200, 630], name);
+  }
+  // Google does not list SVG among the icons it shows.
+  assert.match(home, /<link rel="icon" href="\/icon\.png[^"]*" sizes="192x192" type="image\/png"\/>/);
+});
+
+test("every page leads to the season, the drivers and the method, and the method gives the published accuracy", () => {
+  const all = season();
+  const links = [...(reviewed(all) ? [`/${all.year}`] : []), `/teams/${all.year}/drivers`, "/how-it-works"];
+  for (const file of globSync("out/**/*.html").filter((file) => !/_not-found/.test(file))) {
+    const [, footer] = readFileSync(file, "utf8").split('<footer class="bottom">');
+    assert.deepEqual([...footer!.split("</nav>")[0]!.matchAll(/href="([^"]+)"/g)].map(([, to]) => to), links, file);
+  }
+  const [, headline] = readFileSync(`out/accuracy/${all.year}.html`, "utf8").match(/<h1>([\s\S]*?)<\/h1>/)!;
+  const method = text(readFileSync("out/how-it-works.html", "utf8"));
+  for (const number of text(headline!).match(/\d+\.\d/g) ?? [text(headline!)]) assert.ok(method.includes(number), number);
+});
+
 test("only a build from the sample races says it is one", () => {
   assert.equal(text(home).includes("Sample data"), isSample);
 });
@@ -387,6 +424,11 @@ test("every page for readers names its own address, and the sitemap lists exactl
     assert.ok(html.includes(`<meta property="og:url" content="${address}"/>`), path);
     assert.match(html, /<meta property="og:title" content="[^"]+"/, path);
   }
+  const titles = expected.map((path) => readFileSync(`out${path}.html`, "utf8").match(/<title>([^<]*)/)![1]!);
+  assert.equal(new Set(titles).size, titles.length, "two pages share a title");
+  for (const title of titles) assert.match(title, /\bF1\b.* \| Trackside Labs$/);
+  const dates = [...readFileSync("out/sitemap.xml", "utf8").matchAll(/<lastmod>(\d{4}-\d\d-\d\d)<\/lastmod>/g)];
+  assert.equal(dates.length, isSample ? 0 : expected.length - 1, "all but how-it-works, which has no data of its own");
   const listed = [...readFileSync("out/sitemap.xml", "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, address]) => address);
   assert.deepEqual(listed, expected.map((path) => (path === "/index" ? host : host + path)).sort());
   assert.ok(readFileSync("out/robots.txt", "utf8").includes(`Sitemap: ${host}/sitemap.xml`));

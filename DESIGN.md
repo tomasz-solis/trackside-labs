@@ -187,6 +187,12 @@ Every chart and table keeps to these:
 - Show missing data as missing, with the reason.
 - Say where time went, not why, unless a source proves the cause.
 
+**The name above the finding.** Home and every race page carry the race and its year in a small Muted line above the heading, because a finding such as "Favourite Hadjar finished eighth" does not say which race it is about. Page titles start with the race, team or topic and say "F1", which describes the content. The name and the logo never hold it.
+
+**Teammates head to head.** The Drivers page opens with one table: every pair of teammates, from the fastest team, with the score of sessions won and the typical gap when it is clear. It stands above the choice of drivers, because that choice does not change it. It is not a third tab.
+
+**Pictures for shared links.** `app/share` draws one per race and one for all other pages, 1200 by 630, in the site's own fonts and colours: the race, its finding, and how the gap of the second car adds up, or the predicted first five. The credit for the timing data is on every one.
+
 ## Team pages
 
 The teams tab is two pages for each season: `/teams/2026` for the cars and `/teams/2026/drivers` for the drivers, with links to both right under the header. Four pages, one for each measure, were one split too many. One page behind tabs that steered only the first chart "mixes the data" and was "messy" (Tomasz, 2026-12-26). Three rules keep them clear:

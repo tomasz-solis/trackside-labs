@@ -60,6 +60,8 @@ _ASKED = "asked.json"
 # The manifest the public site was built from, which `npm run build:live` puts there.
 _LIVE = "https://www.tracksidelabs.com/data.json"
 _BUILD_TIME = timedelta(minutes=15)
+# Answers of a host that does not let this visitor in, whatever the page holds.
+_TURNED_AWAY = {401, 403, 429}
 
 
 def saved_forecasts(year: int, path: Path | None) -> list[dict]:
@@ -110,12 +112,23 @@ def _call_hook(hook: str) -> None:
 
 
 def _site_shows(manifest: bytes) -> bool:
-    """Return whether the public site was built from this manifest."""
+    """Return whether the public site was built from this manifest, or refuses to tell.
+
+    Its host may turn a visitor from a data centre away (401, 403 or 429). That says nothing about
+    the data, so it asks for no build and fails no run.
+    """
     try:
         answer = requests.get(_LIVE, params={"at": time.time_ns()}, timeout=30)
     except requests.RequestException as exc:
         logger.error("The public site gave no answer: %s", type(exc).__name__)
         return False
+    if answer.status_code in _TURNED_AWAY:
+        logger.warning(
+            "Could not check the public site: it turned this job away with %s", answer.status_code
+        )
+        return True
+    if answer.status_code != 200:
+        logger.error("The public site answered %s", answer.status_code)
     return answer.status_code == 200 and answer.content == manifest
 
 

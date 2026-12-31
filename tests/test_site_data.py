@@ -749,7 +749,7 @@ def publish(export, monkeypatch):
     monkeypatch.setattr(site_bucket, "get_supabase_client", lambda: client)
     monkeypatch.setenv("SITE_BUCKET", "site")
     monkeypatch.setenv("SITE_DEPLOY_HOOK", HOOK)
-    host = SimpleNamespace(status=200, calls=0, shows=None)
+    host = SimpleNamespace(status=200, calls=0, shows=None, shows_status=200)
 
     def _post(url, *, timeout, allow_redirects):
         assert (url, allow_redirects) == (HOOK, False)
@@ -763,7 +763,7 @@ def publish(export, monkeypatch):
         assert url.startswith("https://") and params and timeout
         if host.shows is None:
             raise requests.ConnectionError("no site")
-        return SimpleNamespace(status_code=200, content=host.shows)
+        return SimpleNamespace(status_code=host.shows_status, content=host.shows)
 
     monkeypatch.setattr(export_site_data.requests, "post", _post)
     monkeypatch.setattr(export_site_data.requests, "get", _get)
@@ -857,6 +857,29 @@ def test_a_build_that_never_reached_the_site_is_asked_for_again(publish):
     host.shows = bucket.files["manifest.json"]
     assert run([_race()], []) == 0
     assert host.calls == 3
+
+
+@pytest.mark.parametrize(
+    ("status", "refused"), [(401, True), (403, True), (429, True), (500, False)]
+)
+def test_a_site_that_turns_the_job_away_is_not_taken_for_an_old_one(
+    publish, status, refused, caplog
+):
+    """On 2026-12-31 the job failed and asked for a build while the site was up to date."""
+    run, bucket, host = publish
+    assert run([_race()], []) == 0
+    asked = json.loads(bucket.files["asked.json"])
+    asked["asked_at"] = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
+    bucket.files["asked.json"] = json.dumps(asked).encode()
+    host.shows, host.shows_status = b"<html>", status
+    if refused:
+        assert run([_race()], []) == 0
+        assert "Could not check the public site" in caplog.text
+    else:
+        with pytest.raises(RuntimeError, match="does not show the last data"):
+            run([_race()], [])
+    assert str(status) in caplog.text
+    assert host.calls == (1 if refused else 2)
 
 
 def test_a_bucket_that_is_down_is_not_taken_for_an_empty_one(publish):

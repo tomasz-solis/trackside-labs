@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useDeferredValue, useState, type ReactNode } from "react";
 import { MOMENTS, type Moment } from "../lib/accuracy.ts";
 import { Boxes } from "./Boxes.tsx";
 import styles from "./Moments.module.css";
@@ -8,6 +8,8 @@ import styles from "./Moments.module.css";
 /** The one choice on the accuracy page: when the predictions were made. Everything below it follows. */
 export function Moments({ views }: { views: Record<Moment, ReactNode> }) {
   const [moment, setMoment] = useState<Moment>("PRE");
+  // The box shows the choice at once; the charts follow when they are ready.
+  const shown = useDeferredValue(moment);
   const [models, setModels] = useState(false);
   return (
     <div className={styles.moments} data-models={models || undefined}>
@@ -28,7 +30,7 @@ export function Moments({ views }: { views: Record<Moment, ReactNode> }) {
           Model versions
         </label>
       </Boxes>
-      {views[moment]}
+      {views[shown]}
     </div>
   );
 }

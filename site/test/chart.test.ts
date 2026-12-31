@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { around, outcome, percent, running, segments, signed, spread, ticks, tyreAfter } from "../lib/chart.ts";
+import { around, dayOf, outcome, percent, running, segments, signed, spread, ticks, timeOf, tyreAfter } from "../lib/chart.ts";
 import type { Car } from "../lib/schema.ts";
 
 const car = (extra: Partial<Car>): Car => ({
@@ -57,4 +57,12 @@ test("a car without a finish says why", () => {
 
 test("each bar starts where the last one ended", () => {
   assert.deepEqual(running([4, 3, -5]), [[0, 4], [4, 7], [7, 2]]);
+});
+
+test("a start reads in UTC, or in the reader's own day and time", () => {
+  const start = "2027-11-21T04:00:00+00:00";
+  assert.deepEqual([dayOf(start), timeOf(start)], ["Sunday 21 November", "04:00"]);
+  assert.deepEqual([dayOf(start, "Europe/Warsaw"), timeOf(start, "Europe/Warsaw")], ["Sunday 21 November", "05:00"]);
+  assert.deepEqual([dayOf(start, "America/Los_Angeles"), timeOf(start, "America/Los_Angeles")], ["Saturday 20 November", "20:00"]);
+  assert.equal(timeOf("2027-03-14T00:00:00+00:00"), "00:00");
 });

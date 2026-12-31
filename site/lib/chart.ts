@@ -36,10 +36,11 @@ export function ticks({ low, high }: Bounds, steps = 7): number[] {
   return marks;
 }
 
-const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-/** "Sunday 14 March" and "15:00", both UTC, from a session's start. */
-export const dayOf = (start: string): string => DAY.format(new Date(start)).replace(",", "");
-export const timeOf = (start: string): string => new Date(start).toISOString().slice(11, 16);
+/** "Sunday 14 March" and "15:00" from a session's start, in UTC unless a place is named. */
+export const dayOf = (start: string, timeZone = "UTC"): string =>
+  new Date(start).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone }).replace(",", "");
+export const timeOf = (start: string, timeZone = "UTC"): string =>
+  new Date(start).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone });
 
 /** Move labels apart, keeping their order, so none sits closer than `room`. */
 export function spread(positions: readonly number[], room: number, end: number): number[] {

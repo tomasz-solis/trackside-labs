@@ -568,6 +568,8 @@ def _state(
         default=0,
     )
     if newest is not None and newest >= due:
+        if last == "PRE":
+            return "fresh", "This prediction was made before the race weekend."
         return "fresh", "This prediction uses every session so far."
     if last != "PRE" and now < _time(sessions[last]) + _ON_TIME:
         return "waiting", f"The prediction after {last} is on its way."

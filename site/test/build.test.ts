@@ -125,10 +125,12 @@ test("a race without a result has its page, its predictions and its times, and h
     assertNamed(html, page, page.forecasts.length ? " predictions: F1 qualifying and race" : ": F1 session times");
     for (const start of Object.values(page.sessions)) assert.ok(html.includes(`<time dateTime="${start}">${start.slice(11, 16)}</time>`), start);
     const orders = [...html.matchAll(/<ol class="[^"]*(?:left|right)[^"]*">([\s\S]*?)<\/ol>/g)].map(([, order]) => text(order!).trim());
-    const shown = (["Q", "R"] as const).flatMap((session) => page.forecasts.findLast((item) => item.session === session) ?? []);
-    if (shown.length === 2) {
-      assert.deepEqual(orders, shown.map(({ rows }) => rows.map((row) => `${names()[row.driver] ?? row.driver} ${row.position}`).join(" ")));
-    }
+    // The race weekend's own pair first, then the sprint's. Half a pair is not drawn.
+    const shown = ([["Q", "R"], ["SQ", "SPRINT"]] as const).flatMap((pair) => {
+      const found = pair.flatMap((session) => page.forecasts.findLast((item) => item.session === session) ?? []);
+      return found.length === 2 ? found : [];
+    });
+    assert.deepEqual(orders, shown.map(({ rows }) => rows.map((row) => `${names()[row.driver] ?? row.driver} ${row.position}`).join(" ")));
   }
 });
 
@@ -439,4 +441,21 @@ test("every page ends with one admin button, which leads to the app and not to a
   for (const file of globSync("out/**/*.html").filter((file) => !/_not-found/.test(file))) {
     assert.equal(readFileSync(file, "utf8").split(button).length, 2, file);
   }
+});
+
+test("a short address leads to the page the main menu opens", () => {
+  const rules = readFileSync("out/_redirects", "utf8").trim().split("\n").map((line) => line.split(" "));
+  assert.deepEqual(rules.map(([from]) => from), ["/races", "/races/", "/teams", "/teams/", "/accuracy", "/accuracy/"]);
+  for (const [from, to, status] of rules) {
+    assert.ok(to!.startsWith(`${from!.replace(/\/$/, "")}/`) && existsSync(`out${to}.html`), `${from} leads to ${to}`);
+    assert.equal(status, "302");
+  }
+});
+
+test("browsers keep only files that have their content in their name", () => {
+  const kept = readFileSync("out/_headers", "utf8").split(/\n(?=\/)/).filter((rule) => rule.includes("Cache-Control"));
+  assert.deepEqual(kept.map((rule) => rule.split(/\r?\n/)[0]), ["/_next/static/*"]);
+  // The rule holds for "not found" too, so a long time would keep a page broken after an unlucky visit.
+  assert.ok(Number(kept[0]!.match(/max-age=(\d+)/)![1]) <= 3600);
+  assert.doesNotMatch(kept[0]!, /immutable/);
 });

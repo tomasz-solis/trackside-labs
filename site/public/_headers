@@ -4,3 +4,8 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), geolocation=(), microphone=()
+
+# A file here has its content in its name, so a browser need not ask for it on every page. One hour, since
+# the rule also holds for "not found", and a file can be missing for a moment while a new site goes live.
+/_next/static/*
+  Cache-Control: public, max-age=3600

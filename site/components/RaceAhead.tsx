@@ -9,10 +9,10 @@ import styles from "./TeamRaces.module.css";
 
 const SESSIONS = { FP1: "Practice 1", FP2: "Practice 2", FP3: "Practice 3", SQ: "Sprint qualifying", SPRINT: "Sprint", Q: "Qualifying", R: "Race" };
 
-/** A race without a result: who is predicted to win, the predicted order in qualifying and the race, and when each session starts. */
+/** A race without a result: who is predicted to win, the predicted order in qualifying, the race and any sprint, and when each session starts. */
 export function RaceAhead({ page, names }: { page: RacePage; names: Record<string, string> }) {
-  const predicted = (session: "Q" | "R") => page.forecasts.findLast((item) => item.session === session)?.rows;
-  const [qualifying, result] = [predicted("Q"), predicted("R")];
+  const predicted = (session: "SQ" | "SPRINT" | "Q" | "R") => page.forecasts.findLast((item) => item.session === session)?.rows;
+  const [qualifying, result, sprintQualifying, sprint] = [predicted("Q"), predicted("R"), predicted("SQ"), predicted("SPRINT")];
   const sessions = Object.entries(SESSIONS)
     .flatMap(([code, name]) => (page.sessions[code] ? [{ name, start: page.sessions[code] }] : []))
     .sort((a, b) => a.start.localeCompare(b.start));
@@ -26,6 +26,15 @@ export function RaceAhead({ page, names }: { page: RacePage; names: Record<strin
             <p className="finding">{gainFinding(qualifying, result, names, true)}</p>
             <Compare race={raceOf(page)}>
               <Places from={{ title: "Qualifying", rows: qualifying }} to={{ title: "Race", rows: result }} names={names} />
+            </Compare>
+          </div>
+        )}
+        {sprintQualifying && sprint && (
+          <div>
+            <h2>From predicted sprint qualifying to predicted sprint</h2>
+            <p className="finding">{gainFinding(sprintQualifying, sprint, names, true)}</p>
+            <Compare race={raceOf(page)}>
+              <Places from={{ title: "Sprint qualifying", rows: sprintQualifying }} to={{ title: "Sprint", rows: sprint }} names={names} />
             </Compare>
           </div>
         )}

@@ -36,6 +36,11 @@
   font: var(--number);
 }
 
+/* Tall enough to tap, with the words where they were. */
+.table a {
+  min-height: 24px;
+}
+
 @media (max-width: 480px) {
   .table td,
   .table th {

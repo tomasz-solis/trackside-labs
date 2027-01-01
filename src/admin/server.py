@@ -276,6 +276,7 @@ class Panel(Page):
             health=health,
             runs=runs,
             scores=scores,
+            lights=panel.lights(health, runs, scores),
             choices=panel.PENALTIES,
             done="" if error else _DONE.get(self.get_query_argument("done", ""), ""),
             error=error,

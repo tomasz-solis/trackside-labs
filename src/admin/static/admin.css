@@ -21,6 +21,11 @@
 }
 
 :root {
+  /* The three states of a check. Each has its own shape and word as well. */
+  --ok: #3fcf74;
+  --review: #ffd23c;
+  --problem: #ff5a50;
+  --gutter: clamp(28px, 5vw, 88px);
   --sans: "Sofia Sans", sans-serif;
   --condensed: "Sofia Sans Condensed", sans-serif;
   --head: "Sofia Sans Extra Condensed", sans-serif;
@@ -98,6 +103,82 @@ select:hover {
   margin: 16px 0 24px;
 }
 
+/* The same two halves as the sections below, so everything on the right starts on one line. */
+.opening {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--gutter);
+}
+
+.marks {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.lit {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+}
+
+.light {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--petrol);
+  stroke-width: 2.5;
+}
+
+.light.ok {
+  --light: var(--ok);
+}
+
+.light.review {
+  --light: var(--review);
+}
+
+.light.problem {
+  --light: var(--problem);
+}
+
+symbol circle,
+symbol .fill {
+  fill: var(--light);
+  stroke: none;
+}
+
+section.checks {
+  padding-block: 20px 22px;
+  border-top: 1px solid var(--hairline);
+}
+
+.checks ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px var(--gutter);
+}
+
+.checks h2 {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font: var(--number);
+}
+
+.checks .lit {
+  font: 700 27px / 1 var(--condensed);
+}
+
+.checks .light {
+  width: 22px;
+  height: 22px;
+}
+
+.checks .lit + p {
+  margin-top: 8px;
+  font: 500 19px / 1.25 var(--condensed);
+}
+
 .opening .lead {
   margin-top: 14px;
 }
@@ -119,7 +200,7 @@ select:hover {
 .error {
   margin-bottom: 16px;
   padding-left: 12px;
-  border-left: 4px solid var(--worse);
+  border-left: 4px solid var(--problem);
 }
 
 .update .error {
@@ -239,6 +320,28 @@ label {
   min-width: 0;
 }
 
+/* One arrow for every dropdown, where the race picker has it. */
+select {
+  appearance: none;
+}
+
+label:has(select) {
+  position: relative;
+}
+
+label:has(select)::after {
+  position: absolute;
+  right: 15px;
+  bottom: 23px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--chalk);
+  border-width: 0 2px 2px 0;
+  content: "";
+  pointer-events: none;
+  transform: rotate(45deg);
+}
+
 label > span {
   color: var(--muted);
   font: var(--number);
@@ -276,8 +379,8 @@ input::placeholder {
 
 .teams {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 28px 24px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 28px var(--gutter);
 }
 
 .teams h3 {
@@ -319,6 +422,7 @@ tbody th {
 
 tbody small {
   display: block;
+  text-wrap: pretty;
   margin-top: 4px;
   color: var(--muted);
   font: var(--number);
@@ -326,6 +430,21 @@ tbody small {
 
 #models td {
   vertical-align: top;
+  white-space: nowrap;
+}
+
+/* Columns of equal width on both sides, so the two halves of a row line up. */
+.part.pair table,
+#models table {
+  table-layout: fixed;
+}
+
+.part.pair th:first-child {
+  width: 50%;
+}
+
+#models th:first-child {
+  width: 42%;
 }
 
 #models h3 {
@@ -337,7 +456,21 @@ tbody small {
   margin-top: 16px;
 }
 
+@media (max-width: 1180px) {
+  .teams {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .checks ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 820px) {
+  .opening {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .box {
     width: 176px;
   }
@@ -363,5 +496,39 @@ tbody small {
 
   td {
     font-size: 19px;
+  }
+}
+
+@media (max-width: 480px) {
+  .part.pair th:first-child {
+    width: 46%;
+  }
+
+  .part.pair th:nth-child(3) {
+    width: 17%;
+  }
+
+  /* The shape of the mark and the line under the name say it; the word stays for screen readers. */
+  #models .word {
+    position: absolute;
+    left: -999px;
+  }
+
+  #models th:first-child {
+    width: 38%;
+  }
+
+  #models th,
+  #models td {
+    padding-right: 8px;
+  }
+
+  #models thead th {
+    font-size: 17px;
+    vertical-align: bottom;
+  }
+
+  .lit {
+    gap: 6px;
   }
 }

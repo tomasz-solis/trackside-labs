@@ -4,6 +4,11 @@
 <form method="post" action="/sign-out">{% module xsrf_form_html() %}<button class="plain">Sign out</button></form>
 {% end %}
 {% block main %}
+<svg class="marks" aria-hidden="true">
+  <symbol id="ok" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10"/><path d="M5 10.500l3.500 3.500L15 7"/></symbol>
+  <symbol id="review" viewBox="0 0 20 20"><path class="fill" d="M10 0l10 19H0z"/><path d="M10 7v5M10 14.500v2"/></symbol>
+  <symbol id="problem" viewBox="0 0 20 20"><path class="fill" d="M0 0h20v20H0z"/><path d="M5.500 5.500l9 9M14.500 5.500l-9 9"/></symbol>
+</svg>
 {% set ready = [name for name, done_ in health["races"] if done_] %}
 <div class="opening">
   <div>
@@ -29,6 +34,14 @@
   </form>
 </div>
 {% if done %}<p class="done" role="status">{{ done }}</p>{% end %}
+
+<section class="checks" aria-label="Status">
+  <ul>
+    {% for one in lights %}
+    <li><h2>{{ one["name"] }}</h2><p class="lit"><svg class="light {{ one["light"] }}" viewBox="0 0 20 20" aria-hidden="true"><use href="#{{ one["light"] }}"/></svg>{{ one["word"] }}</p><p>{{ one["text"] }}</p></li>
+    {% end %}
+  </ul>
+</section>
 
 <nav class="picker" aria-label="Races">
   <span aria-hidden="true">Race</span>
@@ -140,7 +153,7 @@
     {% else %}
     <table>
       <thead><tr><th scope="col">Started</th><th scope="col">Result</th><th scope="col">Took</th></tr></thead>
-      <tbody>{% for run in runs["rows"] %}<tr><td>{{ run["when"] }}</td><td>{{ run["result"] }}</td><td>{{ run["took"] }}</td></tr>{% end %}</tbody>
+      <tbody>{% for run in runs["rows"] %}<tr><td>{{ run["when"] }}</td><td><span class="lit"><svg class="light {{ run["light"] }}" viewBox="0 0 20 20" aria-hidden="true"><use href="#{{ run["light"] }}"/></svg>{{ run["result"] }}</span></td><td>{{ run["took"] }}</td></tr>{% end %}</tbody>
     </table>{% end %}
     <p class="note">Runs by itself every hour from Thursday to Sunday.</p>
   </div>
@@ -149,12 +162,11 @@
     {% if health["races"] %}
     <table>
       <thead><tr><th scope="col">Race</th><th scope="col">Forecast</th></tr></thead>
-      <tbody>{% for name, done_ in health["races"] %}<tr><td>{{ name.removesuffix(" Grand Prix") }}</td><td>{% if done_ %}Ready{% else %}Missing{% end %}</td></tr>{% end %}</tbody>
+      <tbody>{% for name, done_ in health["races"] %}<tr><td>{{ name.removesuffix(" Grand Prix") }}</td><td>{% set light = "ok" if done_ else "review" %}<span class="lit"><svg class="light {{ light }}" viewBox="0 0 20 20" aria-hidden="true"><use href="#{{ light }}"/></svg>{% if done_ %}Ready{% else %}Missing{% end %}</span></td></tr>{% end %}</tbody>
     </table>
     <p class="note">Saved {{ health["made"] }}.</p>
     {% elif health["state"] == "outdated" %}<p class="note">None uses everything saved here yet. Update the forecasts.</p>
     {% else %}<p class="note">Not available.</p>{% end %}
-    <p class="note">{% if health["refused"] is None %}Refused sign-ins could not be counted.{% elif health["refused"] == 0 %}No refused sign-ins in the last 7 days.{% else %}Refused sign-ins in the last 7 days: {{ health["refused"] }}.{% end %}</p>
   </div>
 </section>
 
@@ -169,14 +181,14 @@
       <h3>{{ session }}</h3>
       {% if rows %}
       <table>
-        <thead><tr><th scope="col">Model</th><th scope="col">Races</th><th scope="col">Places off</th><th scope="col">Live model</th></tr></thead>
-        <tbody>{% for row in rows %}<tr><th scope="row">{{ row["name"] }}<small>{{ row["gap"] }}. {{ row["verdict"] }}.</small></th><td>{{ row["races"] }}</td><td>{{ "%.2f" % row["contender"] }}</td><td>{{ "%.2f" % row["live"] }}</td></tr>{% end %}</tbody>
+        <thead><tr><th scope="col">Model</th><th scope="col">Races</th><th scope="col">Places off</th><th scope="col">Live model</th><th scope="col">Status</th></tr></thead>
+        <tbody>{% for row in rows %}<tr><th scope="row">{{ row["name"] }}<small>{{ row["gap"] }}. {{ row["verdict"] }}.</small></th><td>{{ row["races"] }}</td><td>{{ "%.2f" % row["contender"] }}</td><td>{{ "%.2f" % row["live"] }}</td><td><span class="lit"><svg class="light {{ row["light"] }}" viewBox="0 0 20 20" aria-hidden="true"><use href="#{{ row["light"] }}"/></svg><span class="word">{{ {"ok": "OK", "review": "Review", "problem": "Problem"}[row["light"]] }}</span></span></td></tr>{% end %}</tbody>
       </table>
       {% else %}<p class="note">No scores yet.</p>{% end %}
     </div>
     {% end %}
   </div>
-  <p class="note">Up to {{ scores["last_race"].removesuffix(" Grand Prix") }}. Average places between forecast and result, on the last forecast from practice; lower is better. Both models are scored on the same races. These models never reach the public site. To pass, a model needs 10 races of {{ max(scores["year"], 2027) }}, to be closer beyond chance, and no more misses of 10 places or more. Then you decide.</p>
+  <p class="note">Up to {{ scores["last_race"].removesuffix(" Grand Prix") }}. Average places between forecast and result, on the last forecast from practice; lower is better. Both models are scored on the same races. These models never reach the public site. To pass, a model needs 10 races of {{ max(scores["year"], 2027) }}, to be closer beyond chance, and no more misses of 10 places or more. Then you decide. The status is that of the live model: OK means no reason to change it.</p>
   {% end %}
 </section>
 {% end %}

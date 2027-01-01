@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlparse
 
@@ -18,6 +19,7 @@ import tornado.web
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 from src.admin import access, panel, server
+from src.pipeline.contender_scores import _verdict
 
 _OWNER = "owner@example.com"
 _KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -153,7 +155,9 @@ class _Browser(tornado.testing.AsyncHTTPTestCase):
         monkeypatch.setattr(panel, "save_substitutions", keep("swaps"))
         monkeypatch.setattr(panel, "start_update", start)
         monkeypatch.setattr(
-            panel, "runs", lambda: {"known": True, "running": False, "failed": False, "rows": []}
+            panel,
+            "runs",
+            lambda: {"known": True, "running": False, "failed": False, "last": None, "rows": []},
         )
         monkeypatch.setattr(
             panel,
@@ -482,6 +486,72 @@ def test_runs_are_told_in_plain_words(
     told = panel.runs()
     assert [row["result"] for row in told["rows"][:1]] == ([first] if first else [])
     assert (told["running"], told["failed"]) == (running, failed)
+
+
+_FRIDAY = datetime(2027, 1, 1, 12, 30, tzinfo=UTC)
+
+
+def _states(
+    *, hours: float = 0.4, now: datetime = _FRIDAY, verdict: str = "", **changes: Any
+) -> list[str]:
+    """The four states, healthy unless ``changes`` say otherwise; the job ran ``hours`` ago."""
+    row = {"model": "recent_mix", "name": "Mix", "verdict": verdict, **changes.pop("row", {})}
+    row["light"] = panel._model_light(row)
+    facts = {
+        "state": "ready",
+        "races": [],
+        "refused": 0,
+        "known": True,
+        "running": False,
+        "failed": False,
+        "rows": [],
+        "last": now - timedelta(hours=hours),
+        "sessions": [("Race", [row])],
+        **changes,
+    }
+    return [one["light"] for one in panel.lights(facts, facts, facts, now)]
+
+
+@pytest.mark.parametrize(
+    ("changes", "place", "light"),
+    [
+        ({}, 0, "ok"),
+        ({"state": "outdated"}, 0, "review"),
+        ({"state": "unknown"}, 0, "review"),
+        ({"hours": 0.4}, 1, "ok"),
+        ({"hours": 1.4}, 1, "review"),
+        ({"hours": 5}, 1, "problem"),
+        ({"hours": 5, "running": True}, 1, "problem"),
+        ({"hours": 35.5, "now": datetime(2027, 1, 5, 11, tzinfo=UTC)}, 1, "ok"),
+        ({"failed": True}, 1, "problem"),
+        ({"last": None}, 1, "review"),
+        ({"rows": [{"light": "ok"}, {"light": "problem"}]}, 1, "review"),
+        ({"refused": None}, 2, "review"),
+        ({"refused": 1}, 2, "review"),
+        ({"refused": 10}, 2, "problem"),
+        ({"verdict": "Could be chance"}, 3, "ok"),
+        ({"verdict": "Passes the rule"}, 3, "review"),
+        ({"verdict": "Passes the rule", "row": {"model": "previous_event_order"}}, 3, "problem"),
+    ],
+)
+def test_each_check_is_green_yellow_or_red(changes: Any, place: int, light: str) -> None:
+    states = _states(**changes)
+    assert states.pop(place) == light
+    assert set(states) == {"ok"}
+
+
+def test_what_could_not_be_read_is_never_green() -> None:
+    assert _states(known=False, state="unknown", refused=None) == ["review"] * 4
+
+
+def test_the_checks_know_the_words_and_the_schedule_of_the_job() -> None:
+    row = {"races": 10, "low": -0.9, "high": -0.1, "far": 1, "live_far": 2}
+    assert _states(verdict=_verdict(2027, row))[3] == "review"
+    assert _states(verdict=_verdict(2027, {**row, "far": 3}))[3] == "review"
+    assert _states(verdict=_verdict(2027, {**row, "high": 0.1}))[3] == "ok"
+    days = ",".join(str((day + 1) % 7) for day in sorted(panel._JOB_DAYS))
+    render = (Path(__file__).parents[1] / "render.yaml").read_text(encoding="utf-8")
+    assert f'schedule: "{panel._JOB_MINUTE} * * * {days}"' in render
 
 
 def test_the_season_after_the_last_race_is_next_years(monkeypatch: pytest.MonkeyPatch) -> None:

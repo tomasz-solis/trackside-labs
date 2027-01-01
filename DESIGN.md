@@ -212,6 +212,8 @@ Each team name leads to that team's page, which is about that team only. It open
 It lives in `src/admin`, on its own address, and loads the public site's stylesheet, so a colour or a type size changes in one place. It has no scripts.
 
 - The headline is the state of the forecasts, and the button to update them stands beside it.
+- Under it, four checks: forecasts, hourly updates, sign-ins and the live model. Green is OK, yellow is for review, red is a problem. Each state has its own shape and word, so colour is never alone, and one line gives the reason. What could not be read is yellow, never green. The same marks stand in the tables below. The colours are `--ok`, `--review` and `--problem` in `admin.css`, for this page only.
+- Everything on the right starts on one line: the button, the third check, the right half of every section and the fourth team.
 - One race dropdown steers the entries and the line-up below it. It lists only races still to come.
 - Penalties on the left, stand-in drivers on the right, then the line-up with every change marked in words, then the last updates and the forecasts.
 - Last, the models that run beside the live one: qualifying on the left, the race on the right, each difference in words with where it stands against the rule for a swap. Until the season has a result it shows the season before.

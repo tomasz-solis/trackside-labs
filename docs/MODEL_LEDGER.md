@@ -3200,3 +3200,41 @@ Replayed, `C40_base_s42` / `_s43` (3.10; 3.11 changes only practice forecasts of
 Last practice is the latest of PRE, FP1, FP2 and FP3 with a forecast. Against the last single result the replay is 0.65 to 1.00 places closer everywhere, and no interval reaches zero.
 
 The model was developed on this season, so the replay is not an independent test. Verdict: `noise` before the weekend. Nothing changed.
+
+## 2026-12-31: season forecast, first version
+
+`src/analysis/season_forecast.py`, run by `scripts/predict_season.py`. It is separate from the race model and reads official results from 2010 only. Each simulated season draws one winter change per team that lasts all season, then a slow drift, then the luck of each race. All sizes are measured on earlier seasons.
+
+Check, 11 seasons (2016 to 2026), each forecast from the seasons before it, with the line-up of its first race:
+
+| Measure | Drivers | Teams |
+|---|---|---|
+| Favourite won the title | 6 of 11 | 8 of 11 |
+| Average chance given to the favourite | 40% | 57% |
+| Last champion won again | 6 of 11 | 8 of 11 |
+| Final points inside the 80% range | 81% | 79% |
+| Points off, forecast | 47 | 82 |
+| Points off, last season repeated | 50 | 81 |
+
+- The ranges hold. The order is hardly better than last season's table.
+- Two champions came from far back: McLaren 2024 had 5%, Antonelli 2026 had 2%.
+- Champions score more than simulated ones: 18% of all points on average against 16 to 17%. Lap time gaps are not in finishing places, so a dominant car looks less dominant.
+- Other values of the fixed choices (weight of qualifying, half-lives, driver shrinkage) change the scores by less than 11 seasons can tell apart.
+
+Driver rating changed the same day, before any version was locked. Tomasz asked why Russell stood above Antonelli after 2026. The cause was 2025, Antonelli's first season, in which Russell was far ahead. A season's weight for drivers now halves every half season instead of every season, the shrinkage is 10 sessions instead of 20, and a team's season counts half when one of its drivers is a rookie.
+
+| Measure | First rating | Current rating |
+|---|---|---|
+| Next season's teammate gap, error over 117 pairs since 2013 | 0.315 | 0.314 |
+| The same, 29 pairs with a second-year driver | 0.286 | 0.283 |
+| Drivers' favourite won, 11 seasons | 7 | 6 |
+| Drivers' points off | 47.3 | 46.8 |
+| 2027 title: Verstappen, Antonelli, Russell | 25%, 18%, 23% | 25%, 25%, 16% |
+
+This is a judgement made after seeing the 2027 numbers. The checks cannot tell the two ratings apart. A slower fade, with older seasons counting more, scored slightly better on teammate gaps (0.306 to 0.309) and would put Russell ahead. Halving only the rookie season, without the faster fade, scored slightly worse (0.318). No earlier pair went from as far behind to clearly ahead, so the data has no example of Antonelli's case.
+
+Rollback: set `driver_half_life` 1.0, `driver_ridge` 20 and `rookie_share` 1.0. Trigger: at the end of 2027, if the first rating's forecast, run on the same data, scores better on the final points of the drivers.
+
+2027, 100,000 seasons, seed 42: Antonelli 25.4%, Verstappen 24.7%, Russell 16%, Norris 13%, Leclerc 9%; Mercedes 46%, Red Bull 19%, McLaren 17%, Ferrari 17%. With the winter of a big rule change instead, Mercedes has 40% and no driver moves by more than 3 points.
+
+Verdict: `open`. The first version is locked in `site/forecasts/2027-01-01.json` and scored at the end of 2027. A second one follows testing, in a file of its own.

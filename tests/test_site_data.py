@@ -804,6 +804,29 @@ def test_publishing_uploads_what_changed_and_asks_for_one_build(publish):
     assert host.calls == 2
 
 
+def test_publishing_saves_the_scores_of_the_other_models(publish, monkeypatch):
+    run, bucket, host = publish
+    saved = {}
+    monkeypatch.setattr(
+        export_site_data.RuntimeStateStore,
+        "upsert_many",
+        lambda _self, space, tables: saved.update({space: tables}),
+    )
+    assert run([_race()], [IN_TIME]) == 0
+    assert saved["contender_scores"]["2026"] == {"year": 2026, "last_race": "", "rows": []}
+
+    def fail(*_args):
+        raise KeyError("targets")
+
+    # The site still goes out, and the run says that something failed.
+    saved.clear()
+    bucket.files.clear()
+    monkeypatch.setattr(export_site_data.contender_scores, "score_contenders", fail)
+    assert run([_race()], [IN_TIME]) == 1
+    assert "manifest.json" in bucket.files and host.calls == 2
+    assert saved == {"contender_scores": {}}
+
+
 @pytest.mark.parametrize("uploads", [0, 1, 2])
 def test_an_upload_cut_short_leaves_the_last_site_whole(publish, uploads):
     run, bucket, host = publish

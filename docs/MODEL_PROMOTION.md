@@ -45,6 +45,7 @@ A challenger forecasts beside the champion at every saved checkpoint and is scor
 | Where | Stored | Scored with |
 |---|---|---|
 | Production (warmup cron) | `challengers` in each saved forecast | `uv run python scripts/score_challengers.py --year 2026 --env-file .env.local` |
+| Admin page | `contender_scores` in `runtime_state`, one row per season, rewritten by every hourly run | `src/pipeline/contender_scores.py`, race by race on the last forecast from practice, with the rule of 2027-01-01 |
 | Replay | the same, plus snapshots under `<root>/challengers/<name>` | `compare_replay_arms.py --baseline <root> --candidate <root>/challengers/<name> --seed-floor <s42 root> <s43 root>` |
 
 `previous_event_order` repeats the previous event's actual order for the same target: the naive baseline the champion has to beat. `qualifying_ridge` is the 2026-10-08 probe's stacked ridge for main qualifying, refitted on earlier events at every checkpoint. Since 3.8 it serves main qualifying (`baseline_predictor.qualifying.ridge_order`), so it no longer runs as a challenger. `qualifying_laptime` predicts each driver's qualifying gap in seconds from car pace, track fit, practice and driver form, without the champion's forecast. `recent_mix` is half the champion's order and half `recent_average`, each driver's average place in the last five sessions of the same kind. At the start of a season `data/last_results.json` fills up the five, so add a season to it once it has ended.

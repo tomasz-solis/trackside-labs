@@ -65,6 +65,7 @@ flowchart TD
 | `src/dashboard/team_comparison.py` | Team comparison tab |
 | `src/dashboard/accuracy.py` | Accuracy scores from saved forecasts and actuals |
 | `src/dashboard/accuracy_view.py` | Accuracy tab charts and KPIs |
+| `src/pipeline/contender_scores.py` | Scores the models that run beside the live one, for the admin page. `scripts/export_site_data.py --publish` saves the table; nothing of it is public. |
 | `src/pipeline/site_data.py` | Data files for the public site: schema, build, hashed writer, and the check that an export loses nothing. Run by `scripts/export_site_data.py`, which writes to a folder or, through `src/persistence/site_bucket.py`, to the public bucket |
 
 ## Core components

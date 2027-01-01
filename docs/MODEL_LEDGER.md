@@ -3273,3 +3273,5 @@ Result on the saved replays `C40_base_s42` / `_s43` (3.10, 21 races). Places off
 - The mix differs less from the champion than the average does, so a season of 2027 can show a gap of about 0.1 places, and not only the 0.2 to 0.3 stated in the rule.
 
 Verdict: `recent_average` `worse`, `recent_mix` `noise`. The mix runs from round 1 of 2027. The average stays registered for the mix and is not run alone; the accuracy page already scores the same guess. On the 97 forecasts served in 2026 both ran without an error, at about 0.1 seconds each. The champion and the site do not change.
+
+Since the same day every hourly run scores the contenders on the admin page, for qualifying and the race. Given the two replays it returns the champion and contender numbers of the table above within 0.01 places. Sprints are not on the page; `scripts/score_challengers.py` has them.

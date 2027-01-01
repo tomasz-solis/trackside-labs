@@ -6,14 +6,15 @@
 Reads the race files from ``scripts/build_race_accounts.py`` and the committed corner speeds; the
 configured store fills in the races they lack. The saved forecasts come from that store, or from
 ``--predictions`` (a JSON list), plus the recovered ones in ``data/processed/recovered_forecasts``.
-Changes no forecast and no store.
+Changes no forecast.
 
 Stops and leaves the last site in place when the store cannot be read, or when a finished race would
 hold less than before: fewer laps, results, predictions or cars. ``--force`` accepts the loss.
 
 ``--publish`` writes to the public bucket ``SITE_BUCKET`` instead of a folder, then asks the site's
 host for a new build through ``SITE_DEPLOY_HOOK``, once for each change. That address is a secret:
-whoever has it can start builds. A later run checks that the public site shows the data.
+whoever has it can start builds. A later run checks that the public site shows the data. Last, it
+saves how the models beside the live one score, for the admin page only.
 """
 
 from __future__ import annotations
@@ -38,6 +39,8 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.extractors.car_track_traits import committed_path, load_car_track_traits  # noqa: E402
 from src.persistence.artifact_store import ArtifactStore  # noqa: E402
 from src.persistence.config import should_read_db_first  # noqa: E402
+from src.persistence.runtime_state_store import RuntimeStateStore  # noqa: E402
+from src.pipeline import contender_scores  # noqa: E402
 from src.pipeline.site_data import (  # noqa: E402
     MANIFEST,
     Folder,
@@ -161,7 +164,8 @@ def ask_for_build(manifest: bytes, store: Store, hook: str) -> bool:
 def main(argv: list[str] | None = None) -> int:
     """Export the seasons. Return 1, changing nothing, without races or with data lost.
 
-    Return 2 when ``--publish`` lacks a setting.
+    Return 1 as well when the site went out but the other models could not be scored, and 2 when
+    ``--publish`` lacks a setting.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--year", type=int, nargs="+", required=True)
@@ -187,10 +191,19 @@ def main(argv: list[str] | None = None) -> int:
         store = Folder(args.out)
 
     site: dict[str, BaseModel] = {}
+    scores: dict[str, dict] = {}
+    unscored = False
     for year in args.year:
         races = read_races(year, args.races)
         if races:
-            site |= build_site(races, saved_forecasts(year, args.predictions), datetime.now(UTC))
+            saved, now = saved_forecasts(year, args.predictions), datetime.now(UTC)
+            site |= build_site(races, saved, now)
+            if args.publish:
+                try:
+                    scores[str(year)] = contender_scores.score_contenders(races, saved, now)
+                except Exception:  # noqa: BLE001 - a private table must not hold up the site
+                    logger.exception("Could not score the other models of %s", year)
+                    unscored = True
         else:
             logger.warning("No race files for %s in %s", year, args.races)
     if not site:
@@ -206,8 +219,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.publish:
         if ask_for_build(files[MANIFEST], store, hook):
             logger.info("Asked for a new build of the site")
+        RuntimeStateStore().upsert_many(contender_scores.NAMESPACE, scores)
         logger.info("Peak memory: %s", peak_memory())
-    return 0
+    return int(unscored)
 
 
 if __name__ == "__main__":

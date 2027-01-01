@@ -60,6 +60,9 @@ function Numbers({ who, rows }: { who: string; rows: readonly Line[] }) {
 
 const made = new Date(forecast.made).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+/** 24 races and 10 sprints. */
+const RACES = 34;
+
 /** The season before its first race: title chances, then points. */
 export default function SeasonPrediction() {
   const called = names();
@@ -93,7 +96,10 @@ export default function SeasonPrediction() {
       </section>
       <section className="part">
         <h2>How many points to expect</h2>
-        <p className="finding">Antonelli averages more points than Verstappen, yet their title chances are equal: when the Mercedes is fast, Russell can win the title too.</p>
+        <p className="finding">
+          Antonelli averages more points than Verstappen, yet their title chances are equal. A very fast Mercedes puts
+          Russell in contention too, and with fewer retirements and better race pace Russell can take the title.
+        </p>
         <div className="pair">
           <div>
             <h3>Drivers</h3>
@@ -123,11 +129,16 @@ export default function SeasonPrediction() {
       <section className="part">
         <h2>How it is made, and how far to trust it</h2>
         <p>
-          The 24 races and 10 sprints were simulated {forecast.seasons.toLocaleString("en-GB")} times, from official results since
-          2010. Every team gets a different winter each time, as large as winters have been in the past. Drivers are rated against their teammates. Recent form counts most and a rookie season counts half, which is a judgement: past seasons do not show that it predicts better.
+          {(forecast.seasons * RACES) / 1e6} million simulated races: the 24 races and 10 sprints of 2027, run{" "}
+          {forecast.seasons.toLocaleString("en-GB")} times and based on official qualifying and race results since 2010. Sprints
+          give points to the top eight. Every car can retire, with the same 13% chance in each Grand Prix. Every team gets a
+          different winter each time, as large as winters have been in the past. Drivers are rated against their teammates.
+          Recent form counts most and a rookie season counts half, which is a judgement call.
         </p>
         <p style={{ marginTop: 12 }}>
-          Tested on 2016 to 2026, each season predicted only from the years before it, 81% of drivers finished inside their range and the favourite won 6 of 11 drivers’ titles. The order itself was hardly better than last season’s table.
+          Tested on the last 11 seasons, each predicted only from the years before it, the champion was one of the top two
+          names in 10 of them. The one it missed was Antonelli in 2026. The first name won 6 times. Of all drivers,
+          81% ended the season with points inside the range predicted for them.
         </p>
       </section>
     </>

@@ -3211,12 +3211,16 @@ Check, 11 seasons (2016 to 2026), each forecast from the seasons before it, with
 |---|---|---|
 | Favourite won the title | 6 of 11 | 8 of 11 |
 | Average chance given to the favourite | 40% | 57% |
+| Champion among the two highest chances (added 2027-01-01) | 10 of 11 | |
 | Last champion won again | 6 of 11 | 8 of 11 |
 | Final points inside the 80% range | 81% | 79% |
 | Points off, forecast | 47 | 82 |
 | Points off, last season repeated | 50 | 81 |
 
 - The ranges hold. The order is hardly better than last season's table.
+- The favourite's own chances add up to 4.4 titles in 11 seasons, so 6 is no failure of the ranges. Eleven other settings give 5 to 7 (2027-01-01). None is right in 2016, 2021 or 2026, so tuning cannot fix this. Last season's top two in points held the champion in 9 of 11.
+- Results of the new season help more: the points leader after 6 races became champion in 9 of 11 seasons, after 3 races in 7.
+- Every car retires at one rate, 12.7% a Grand Prix (2023 to 2026), a third of that in a sprint. Retirements repeat a little from one year to the next: correlation 0.40 by team and 0.23 by driver, since 2016. A rate per team, keeping 0.4 of its difference in 2026, moves no title chance by more than 2 points (Antonelli 24.8% to 26.6%, Norris 12.8% to 11.3%; 40,000 seasons). Not adopted; a candidate for the version after testing, checked on past seasons first (2027-01-01).
 - Two champions came from far back: McLaren 2024 had 5%, Antonelli 2026 had 2%.
 - Champions score more than simulated ones: 18% of all points on average against 16 to 17%. Lap time gaps are not in finishing places, so a dominant car looks less dominant.
 - Other values of the fixed choices (weight of qualifying, half-lives, driver shrinkage) change the scores by less than 11 seasons can tell apart.

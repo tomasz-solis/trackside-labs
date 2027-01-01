@@ -400,7 +400,7 @@ test("a page shared as a link brings its own picture", () => {
 
 test("every page leads to the season, the drivers and the method, and the method gives the published accuracy", () => {
   const all = season();
-  const links = [...(reviewed(all) ? [`/${all.year}`] : []), `/teams/${all.year}/drivers`, "/how-it-works"];
+  const links = [...(reviewed(all) ? [`/${all.year}`] : []), `/teams/${all.year}/drivers`, "/predictions/2027", "/how-it-works"];
   for (const file of globSync("out/**/*.html").filter((file) => !/_not-found/.test(file))) {
     const [, footer] = readFileSync(file, "utf8").split('<footer class="bottom">');
     assert.deepEqual([...footer!.split("</nav>")[0]!.matchAll(/href="([^"]+)"/g)].map(([, to]) => to), links, file);
@@ -408,6 +408,20 @@ test("every page leads to the season, the drivers and the method, and the method
   const [, headline] = readFileSync(`out/accuracy/${all.year}.html`, "utf8").match(/<h1>([\s\S]*?)<\/h1>/)!;
   const method = text(readFileSync("out/how-it-works.html", "utf8"));
   for (const number of text(headline!).match(/\d+\.\d/g) ?? [text(headline!)]) assert.ok(method.includes(number), number);
+});
+
+test("the season prediction says what its saved forecast says, and home links to it without a chance", () => {
+  const page = text(readFileSync("out/predictions/2027.html", "utf8"));
+  const file = globSync("forecasts/*.json").sort().at(-1)!;
+  const { drivers, teams, made } = JSON.parse(readFileSync(file, "utf8"));
+  const chance = (rows: { name: string; title: number }[], name: string) => Math.round(100 * rows.find((row) => row.name === name)!.title);
+  assert.equal(file.slice(-15, -5), made);
+  assert.ok(page.includes(`Made on ${new Date(made).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "UTC" })}`));
+  assert.deepEqual([chance(drivers, "VER"), chance(drivers, "ANT")], [25, 25]);
+  assert.ok(chance(drivers, "RUS") < 25);
+  assert.ok(page.includes(`another team wins in ${100 - chance(teams, "Mercedes")} of 100`));
+  const [bar] = home.match(/<a [^>]*href="\/predictions\/2027">.*?<\/a>/s)!;
+  assert.doesNotMatch(bar, /%/);
 });
 
 test("only a build from the sample races says it is one", () => {

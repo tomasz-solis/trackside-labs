@@ -60,7 +60,7 @@ The schedule allows at most 96 runs a week, about 420 a month. Cloudflare's free
 
 | Path | Holds |
 |---|---|
-| `app/` | Pages. `/races/[race]` for each race, also one that is still to come. Per season: `/teams/2026` for the cars, `/teams/2026/drivers` for any two drivers, `/teams/2026/ferrari` for each team, `/accuracy/2026`, and from race 5 the review `/2026`; `/charts` shows every race chart on one page, for judging and testing them, and is not in the menu |
+| `app/` | Pages. `/races/[race]` for each race, also one that is still to come. Per season: `/teams/2026` for the cars, `/teams/2026/drivers` for any two drivers, `/teams/2026/ferrari` for each team, `/accuracy/2026`, and from race 5 the review `/2026`; `/predictions/2027` for a season before its first race, drawn from the newest file in `forecasts/`, which `scripts/predict_season.py 2027 --runs 100000 --out site/forecasts` writes once per day and never replaces; `/charts` shows every race chart on one page, for judging and testing them, and is not in the menu |
 | `components/` | One file per chart, each with its own styles, so a chart can be added or dropped alone |
 | `components/RaceAccount.tsx` | What the home page and a race page share: driver picker, gap chart and gap table |
 | `components/TeamOrder.tsx`, `components/RacesBefore.tsx` | The season on home: team pace (one race of it before race 5) and who has won |

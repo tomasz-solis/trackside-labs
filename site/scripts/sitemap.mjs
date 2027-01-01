@@ -8,9 +8,10 @@ import { join } from "node:path";
 const folder = process.env.SITE_DATA;
 const files = folder ? JSON.parse(readFileSync(join(folder, "manifest.json"), "utf8")).files : {};
 
-/** The data a page is made of: a race, two drivers, or a season. Home shows every season. */
+/** The data a page is made of: a race, two drivers, a season, or a dated forecast. Home shows every season. */
 function changed(address) {
   const [section, name, view] = new URL(address).pathname.split("/").slice(1);
+  if (folder && section === "predictions") return `<lastmod>${globSync("forecasts/*.json").sort().at(-1).slice(-15, -5)}</lastmod>`;
   const from = section === "races" ? `races/${name}` : view === "drivers" ? `drivers/${name}` : `seasons/${name ?? section}`;
   const times = Object.entries(files)
     .filter(([key]) => key === from || (!section && key.startsWith("seasons/")))

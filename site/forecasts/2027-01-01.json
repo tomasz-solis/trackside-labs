@@ -1,0 +1,240 @@
+{
+ "drivers": [
+  {
+   "high": 470,
+   "low": 196,
+   "name": "ANT",
+   "points": 336,
+   "title": 0.254
+  },
+  {
+   "high": 461,
+   "low": 176,
+   "name": "VER",
+   "points": 320,
+   "title": 0.247
+  },
+  {
+   "high": 446,
+   "low": 171,
+   "name": "RUS",
+   "points": 310,
+   "title": 0.158
+  },
+  {
+   "high": 415,
+   "low": 136,
+   "name": "NOR",
+   "points": 274,
+   "title": 0.128
+  },
+  {
+   "high": 392,
+   "low": 119,
+   "name": "LEC",
+   "points": 252,
+   "title": 0.088
+  },
+  {
+   "high": 373,
+   "low": 105,
+   "name": "HAM",
+   "points": 235,
+   "title": 0.061
+  },
+  {
+   "high": 357,
+   "low": 94,
+   "name": "PIA",
+   "points": 220,
+   "title": 0.041
+  },
+  {
+   "high": 317,
+   "low": 70,
+   "name": "HAD",
+   "points": 187,
+   "title": 0.012
+  },
+  {
+   "high": 216,
+   "low": 26,
+   "name": "LIN",
+   "points": 110,
+   "title": 0.005
+  },
+  {
+   "high": 197,
+   "low": 20,
+   "name": "GAS",
+   "points": 97,
+   "title": 0.003
+  },
+  {
+   "high": 195,
+   "low": 20,
+   "name": "LAW",
+   "points": 96,
+   "title": 0.003
+  },
+  {
+   "high": 155,
+   "low": 10,
+   "name": "HUL",
+   "points": 71,
+   "title": 0.001
+  },
+  {
+   "high": 138,
+   "low": 8,
+   "name": "COL",
+   "points": 62,
+   "title": 0.001
+  },
+  {
+   "high": 124,
+   "low": 6,
+   "name": "BOR",
+   "points": 54,
+   "title": 0.0
+  },
+  {
+   "high": 93,
+   "low": 2,
+   "name": "BEA",
+   "points": 39,
+   "title": 0.0
+  },
+  {
+   "high": 79,
+   "low": 1,
+   "name": "CAM",
+   "points": 32,
+   "title": 0.0
+  },
+  {
+   "high": 76,
+   "low": 1,
+   "name": "SAI",
+   "points": 31,
+   "title": 0.0
+  },
+  {
+   "high": 64,
+   "low": 0,
+   "name": "ALB",
+   "points": 25,
+   "title": 0.0
+  },
+  {
+   "high": 48,
+   "low": 0,
+   "name": "ALO",
+   "points": 18,
+   "title": 0.0
+  },
+  {
+   "high": 21,
+   "low": 0,
+   "name": "STR",
+   "points": 7,
+   "title": 0.0
+  },
+  {
+   "high": 14,
+   "low": 0,
+   "name": "PER",
+   "points": 5,
+   "title": 0.0
+  },
+  {
+   "high": 12,
+   "low": 0,
+   "name": "BOT",
+   "points": 4,
+   "title": 0.0
+  }
+ ],
+ "made": "2027-01-01",
+ "seasons": 100000,
+ "teams": [
+  {
+   "high": 882,
+   "low": 399,
+   "name": "Mercedes",
+   "points": 646,
+   "title": 0.463
+  },
+  {
+   "high": 748,
+   "low": 272,
+   "name": "Red Bull",
+   "points": 507,
+   "title": 0.186
+  },
+  {
+   "high": 740,
+   "low": 256,
+   "name": "McLaren",
+   "points": 494,
+   "title": 0.174
+  },
+  {
+   "high": 732,
+   "low": 250,
+   "name": "Ferrari",
+   "points": 487,
+   "title": 0.165
+  },
+  {
+   "high": 388,
+   "low": 59,
+   "name": "Racing Bulls",
+   "points": 206,
+   "title": 0.008
+  },
+  {
+   "high": 316,
+   "low": 37,
+   "name": "Alpine",
+   "points": 159,
+   "title": 0.003
+  },
+  {
+   "high": 263,
+   "low": 24,
+   "name": "Audi",
+   "points": 125,
+   "title": 0.001
+  },
+  {
+   "high": 162,
+   "low": 8,
+   "name": "Haas",
+   "points": 71,
+   "title": 0.0
+  },
+  {
+   "high": 132,
+   "low": 4,
+   "name": "Williams",
+   "points": 55,
+   "title": 0.0
+  },
+  {
+   "high": 66,
+   "low": 0,
+   "name": "Aston Martin",
+   "points": 25,
+   "title": 0.0
+  },
+  {
+   "high": 24,
+   "low": 0,
+   "name": "Cadillac",
+   "points": 8,
+   "title": 0.0
+  }
+ ],
+ "year": 2027
+}

@@ -47,6 +47,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <nav aria-label="More pages">
             {reviewed(all) && <a href={`/${all.year}`}>{all.year} season</a>}
             <a href={`/teams/${all.year}/drivers`}>Teammates and drivers</a>
+            <a href="/predictions/2027">2027 season prediction</a>
             <a href="/how-it-works">How the predictions work</a>
           </nav>
           <div>

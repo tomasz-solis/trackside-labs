@@ -1,6 +1,7 @@
 import { ForecastCheck } from "../components/ForecastCheck.tsx";
 import { ForSearch } from "../components/ForSearch.tsx";
 import { NextRace } from "../components/NextRace.tsx";
+import line from "../components/NextRace.module.css";
 import { Opening } from "../components/Opening.tsx";
 import { RaceAccount } from "../components/RaceAccount.tsx";
 import { RacesBefore } from "../components/RacesBefore.tsx";
@@ -16,6 +17,10 @@ export default function Home() {
     <>
       <ForSearch about={{ "@type": "WebSite", name: "Trackside Labs", url: `${SITE}/` }} />
       <NextRace />
+      <a className={line.bar} href="/predictions/2027">
+        <span>Before the season</span>
+        <strong>2027 prediction</strong>, title chances and points for every driver and team.
+      </a>
       <Opening page={page} home />
       <RaceAccount
         page={page}

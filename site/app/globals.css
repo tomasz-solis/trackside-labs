@@ -153,10 +153,6 @@ section.part {
   gap: 22px;
 }
 
-.top nav .wide + span {
-  display: inline-block;
-}
-
 .top .brand {
   display: flex;
   gap: 9px;
@@ -175,6 +171,12 @@ section.part {
   /* The four names fit on one line of a phone only without "Season". */
   .top nav .wide {
     display: none;
+  }
+
+  /* A capital first letter needs a block, and a block needs its own underline. */
+  .top nav .wide + span {
+    display: inline-block;
+    text-decoration: inherit;
   }
 
   .top nav .wide + span::first-letter {

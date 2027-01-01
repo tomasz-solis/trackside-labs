@@ -17,7 +17,7 @@ from typing import Any, NamedTuple
 import fastf1
 
 import src.persistence.artifact_store  # noqa: F401 - the penalty and stand-in readers import it late
-import src.persistence.runtime_state_store  # noqa: F401 - so do the forecast status and the count
+from src.persistence.runtime_state_store import RuntimeStateStore
 from src.pipeline import render_ops
 from src.pipeline.cache import get_artifact_versions
 from src.pipeline.precomputed_predictions import (
@@ -50,6 +50,13 @@ PENALTIES = [
     ("pit", "Pit lane start"),
 ]
 _PENALTY_LABELS = dict(PENALTIES)
+_MODELS = {
+    "previous_event_order": "Last race repeated",
+    "qualifying_laptime": "Lap times",
+    "qualifying_ridge": "Ridge, now part of the live model",
+    "recent_average": "Recent form",
+    "recent_mix": "Half live, half recent form",
+}
 # Render's words for how a run ended, in plain ones.
 _CAUSES = {"oomKilled": "it ran out of memory", "nonZeroExit": "it stopped with an error"}
 
@@ -306,6 +313,39 @@ def health(year: int) -> dict[str, Any]:
     result["made"] = _said(_stamp(saved.get("updated_at")))
     result["state"] = "ready" if all(done for _, done in result["races"]) else "partial"
     return result
+
+
+def model_scores(year: int) -> dict[str, Any]:
+    """Return how the other models score, for this season or, before its first result, the last.
+
+    The hourly run saves the table (``src/pipeline/contender_scores.py``).
+    """
+    result: dict[str, Any] = {"known": False, "year": year, "last_race": "", "sessions": []}
+    try:
+        store = RuntimeStateStore()
+        tables = [store.get_record("contender_scores", str(one)) for one in (year, year - 1)]
+    except Exception as exc:  # noqa: BLE001 - the page must open when the store does not answer
+        logger.warning("Could not read the model scores for %s: %s", year, exc)
+        return result
+    result["known"] = True
+    table = next((one for one in tables if one and one.get("rows")), None)
+    if table is None:
+        return result
+    for session in ("Qualifying", "Race"):
+        rows = [
+            {**row, "name": _MODELS.get(row["model"], row["model"]), "gap": _gap(row["difference"])}
+            for row in table["rows"]
+            if row["session"] == session
+        ]
+        result["sessions"].append((session, rows))
+    return {**result, "year": table["year"], "last_race": table["last_race"]}
+
+
+def _gap(places: float) -> str:
+    """Say a difference to the live model in words: "0.12 closer"."""
+    if abs(places) < 0.005:
+        return "Level"
+    return f"{abs(places):.2f} {'closer' if places < 0 else 'further off'}"
 
 
 def runs(env: Mapping[str, str] | None = None) -> dict[str, Any]:

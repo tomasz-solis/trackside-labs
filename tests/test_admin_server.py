@@ -160,6 +160,10 @@ class _Browser(tornado.testing.AsyncHTTPTestCase):
             "health",
             lambda year: {"state": "outdated", "races": [], "made": "", "refused": 0},
         )
+        self.tables: dict[str, Any] = {}
+        monkeypatch.setattr(
+            panel.RuntimeStateStore, "get_record", lambda _self, _space, key: self.tables.get(key)
+        )
 
     def get_app(self) -> tornado.web.Application:
         self.cookies: dict[str, str] = {}
@@ -278,6 +282,51 @@ class TestEntry(_Browser):
         self.enter()
         for name in ("pyproject.toml", "..%2f..%2fpyproject.toml", "../server.py"):
             assert self.ask(f"/files/{name}").code == 404, name
+
+
+class TestModelScores(_Browser):
+    """The table of the models that run beside the live one."""
+
+    row = {
+        "session": "Qualifying",
+        "model": "recent_mix",
+        "races": 6,
+        "live": 2.4,
+        "contender": 2.3,
+        "difference": -0.1,
+        "verdict": "Too early: 6 of 10 races",
+    }
+
+    def page(self) -> str:
+        self.enter()
+        return self.ask("/").body.decode()
+
+    def test_it_shows_this_season_or_the_last_one_until_there_is_a_result(self) -> None:
+        assert "No scores yet" in self.page()
+        last = {"year": 2026, "last_race": "Abu Dhabi Grand Prix", "rows": [self.row]}
+        self.tables = {"2026": last, "2027": {"year": 0, "last_race": "", "rows": []}}
+        page = self.page()
+        assert "against the live one, 2026" in page and "Up to Abu Dhabi." in page
+        assert "0.10 closer. Too early: 6 of 10 races." in page
+        self.tables["2027"] = {**last, "year": 2027, "last_race": "Bahrain Grand Prix"}
+        assert "against the live one, 2027" in self.page()
+
+    def test_what_the_store_holds_is_escaped(self) -> None:
+        bad = {**self.row, "model": "<script>x</script>"}
+        self.tables = {"2027": {"year": 2027, "last_race": "", "rows": [bad]}}
+        assert "<script" not in self.page()
+
+    def test_a_visitor_never_sees_it_and_a_failed_read_leaves_the_page_open(self) -> None:
+        assert "live one" not in self.ask("/").body.decode()
+
+        def fail(*_: Any) -> None:
+            raise RuntimeError("secret detail")
+
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(panel.RuntimeStateStore, "get_record", fail)
+            page = self.page()
+        assert "The scores could not be read" in page and "Grid penalties" in page
+        assert "secret detail" not in page
 
 
 class TestBehindCloudflare(_Browser):

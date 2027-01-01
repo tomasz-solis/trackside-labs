@@ -252,10 +252,11 @@ class Panel(Page):
     ) -> None:
         """Render the page. ``error`` stands at the form ``at``, with what was ``typed``."""
         try:
-            inputs, health, runs = await asyncio.gather(
+            inputs, health, runs, scores = await asyncio.gather(
                 asyncio.to_thread(panel.race_inputs, season.year, race),
                 asyncio.to_thread(panel.health, season.year),
                 asyncio.to_thread(panel.runs),
+                asyncio.to_thread(panel.model_scores, season.year),
             )
         except Exception:  # noqa: BLE001 - without the saved entries no form may be shown
             logger.exception("Could not read the race inputs")
@@ -274,6 +275,7 @@ class Panel(Page):
             race=race,
             health=health,
             runs=runs,
+            scores=scores,
             choices=panel.PENALTIES,
             done="" if error else _DONE.get(self.get_query_argument("done", ""), ""),
             error=error,

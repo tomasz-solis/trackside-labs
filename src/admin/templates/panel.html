@@ -157,4 +157,26 @@
     <p class="note">{% if health["refused"] is None %}Refused sign-ins could not be counted.{% elif health["refused"] == 0 %}No refused sign-ins in the last 7 days.{% else %}Refused sign-ins in the last 7 days: {{ health["refused"] }}.{% end %}</p>
   </div>
 </section>
+
+<section class="part" id="models">
+  <h2>Other models against the live one{% if scores["sessions"] %}, {{ scores["year"] }}{% end %}</h2>
+  {% if not scores["known"] %}<p class="note">The scores could not be read. Reload the page in a minute.</p>
+  {% elif not scores["sessions"] %}<p class="note">No scores yet. They come by themselves after the first race of {{ season.year }}.</p>
+  {% else %}
+  <div class="pair">
+    {% for session, rows in scores["sessions"] %}
+    <div>
+      <h3>{{ session }}</h3>
+      {% if rows %}
+      <table>
+        <thead><tr><th scope="col">Model</th><th scope="col">Races</th><th scope="col">Places off</th><th scope="col">Live model</th></tr></thead>
+        <tbody>{% for row in rows %}<tr><th scope="row">{{ row["name"] }}<small>{{ row["gap"] }}. {{ row["verdict"] }}.</small></th><td>{{ row["races"] }}</td><td>{{ "%.2f" % row["contender"] }}</td><td>{{ "%.2f" % row["live"] }}</td></tr>{% end %}</tbody>
+      </table>
+      {% else %}<p class="note">No scores yet.</p>{% end %}
+    </div>
+    {% end %}
+  </div>
+  <p class="note">Up to {{ scores["last_race"].removesuffix(" Grand Prix") }}. Average places between forecast and result, on the last forecast from practice; lower is better. Both models are scored on the same races. These models never reach the public site. To pass, a model needs 10 races of {{ max(scores["year"], 2027) }}, to be closer beyond chance, and no more misses of 10 places or more. Then you decide.</p>
+  {% end %}
+</section>
 {% end %}

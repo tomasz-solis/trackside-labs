@@ -214,6 +214,7 @@ It lives in `src/admin`, on its own address, and loads the public site's stylesh
 - The headline is the state of the forecasts, and the button to update them stands beside it.
 - One race dropdown steers the entries and the line-up below it. It lists only races still to come.
 - Penalties on the left, stand-in drivers on the right, then the line-up with every change marked in words, then the last updates and the forecasts.
+- Last, the models that run beside the live one: qualifying on the left, the race on the right, each difference in words with where it stands against the rule for a swap. Until the season has a result it shows the season before.
 - An error stands at the form it belongs to, says that nothing was saved and keeps what was chosen.
 
 ## Before a race

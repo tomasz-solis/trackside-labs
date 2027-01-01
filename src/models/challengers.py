@@ -18,6 +18,7 @@ Add a challenger: write ``fn(ctx) -> {target_key: rows}`` and register it in
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -30,7 +31,17 @@ from src.models.shadow_challenger import (
     _parse_saved_datetime,
     _prior_target_actual_history,
 )
-from src.utils.accuracy_targets import explicit_target_predictions, sanitize_prediction_rows
+from src.utils.accuracy_targets import (
+    TARGET_GRAND_PRIX_RACE,
+    TARGET_MAIN_QUALIFYING,
+    TARGET_SPRINT_QUALIFYING,
+    TARGET_SPRINT_RACE,
+    explicit_target_actuals,
+    explicit_target_predictions,
+    sanitize_actual_rows,
+    sanitize_prediction_rows,
+)
+from src.utils.data_paths import resolve_repo_data_path
 
 logger = logging.getLogger(__name__)
 
@@ -153,6 +164,81 @@ def previous_event_order(ctx: ChallengerContext) -> dict[str, Rows]:
     return forecasts
 
 
+# Sessions of one kind, in the order of a weekend.
+_KINDS = {
+    "qualifying": (TARGET_SPRINT_QUALIFYING, TARGET_MAIN_QUALIFYING),
+    "race": (TARGET_SPRINT_RACE, TARGET_GRAND_PRIX_RACE),
+}
+# The session that sets a race's grid. After it, an average of old results knows too little.
+_GRID_SET_BY = {TARGET_SPRINT_RACE: "SQ", TARGET_GRAND_PRIX_RACE: "Q"}
+RECENT_SESSIONS = 5
+# The last five of each kind, by season. Add a season once it has ended.
+LAST_RESULTS = "data/last_results.json"
+
+
+def _recent_places(ctx: ChallengerContext, kind: str) -> list[dict[str, int]]:
+    """Places by driver in the last sessions of one kind, filled up from the season before."""
+    events: dict[str, dict[str, dict[str, int]]] = {}
+    for prediction in ctx.prior_predictions():
+        event = events.setdefault(_normalize_label(prediction["metadata"]["race_name"]), {})
+        actuals = explicit_target_actuals(prediction)
+        for target_key in _KINDS[kind]:
+            if rows := sanitize_actual_rows(actuals.get(target_key)):
+                event[target_key] = {str(row["driver"]): int(row["position"]) for row in rows}
+    path = resolve_repo_data_path(LAST_RESULTS)
+    before = json.loads(path.read_text(encoding="utf-8")).get(str(ctx.year - 1), {})
+    sessions = [
+        {driver: place for place, driver in enumerate(order, start=1)}
+        for order in before.get(kind, [])
+    ]
+    sessions += [
+        event[target_key]
+        for event in events.values()
+        for target_key in _KINDS[kind]
+        if target_key in event
+    ]
+    return sessions[-RECENT_SESSIONS:]
+
+
+def recent_average(ctx: ChallengerContext) -> dict[str, Rows]:
+    """Order by average place in the last five sessions of the same kind, sprints included.
+
+    A driver without any of them keeps the champion's place as their average. A race whose
+    grid is known is left out.
+    """
+    forecasts: dict[str, Rows] = {}
+    for kind, target_keys in _KINDS.items():
+        wanted = [
+            key
+            for key in target_keys
+            if key in ctx.champion_targets and _GRID_SET_BY.get(key) != ctx.checkpoint_session
+        ]
+        sessions = _recent_places(ctx, kind) if wanted else []
+        if not sessions:
+            continue
+        for key in wanted:
+            average = {}
+            for index, row in enumerate(ctx.champion_targets[key], start=1):
+                driver = str(row["driver"])
+                places = [session[driver] for session in sessions if driver in session]
+                average[driver] = (sum(places) / len(places) if places else index, index)
+            forecasts[key] = _rank(
+                sorted(average, key=average.__getitem__), ctx.champion_targets[key]
+            )
+    return forecasts
+
+
+def recent_mix(ctx: ChallengerContext) -> dict[str, Rows]:
+    """Half the champion's order, half ``recent_average``. Ties go to the champion's order."""
+    forecasts: dict[str, Rows] = {}
+    for key, rows in recent_average(ctx).items():
+        place = {row["driver"]: row["position"] for row in rows}
+        champion = [str(row["driver"]) for row in ctx.champion_targets[key]]
+        mixed = {driver: (index + place[driver], index) for index, driver in enumerate(champion, 1)}
+        forecasts[key] = _rank(sorted(mixed, key=mixed.__getitem__), ctx.champion_targets[key])
+    return forecasts
+
+
 def qualifying_ridge(ctx: ChallengerContext) -> dict[str, Rows]:
     """Stacked qualifying ridge from the 2026-10-08 ML probe (``challenger_ridge``)."""
     from src.models.challenger_ridge import qualifying_ridge as fit_and_forecast
@@ -182,6 +268,18 @@ CHALLENGERS: dict[str, ChallengerSpec] = {
             version="1",
             fn=previous_event_order,
             description="Previous event's actual order for the same target (naive baseline).",
+        ),
+        ChallengerSpec(
+            name="recent_average",
+            version="1",
+            fn=recent_average,
+            description="Average place in the last five sessions of the same kind.",
+        ),
+        ChallengerSpec(
+            name="recent_mix",
+            version="1",
+            fn=recent_mix,
+            description="Half the champion's order, half the average of the last five sessions.",
         ),
         ChallengerSpec(
             name="qualifying_ridge",

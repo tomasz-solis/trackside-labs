@@ -3238,3 +3238,34 @@ Rollback: set `driver_half_life` 1.0, `driver_ridge` 20 and `rookie_share` 1.0. 
 2027, 100,000 seasons, seed 42: Antonelli 25.4%, Verstappen 24.7%, Russell 16%, Norris 13%, Leclerc 9%; Mercedes 46%, Red Bull 19%, McLaren 17%, Ferrari 17%. With the winter of a big rule change instead, Mercedes has 40% and no driver moves by more than 3 points.
 
 Verdict: `open`. The first version is locked in `site/forecasts/2027-01-01.json` and scored at the end of 2027. A second one follows testing, in a file of its own.
+
+## 2027-01-01: two contenders beside the champion, rule fixed before their results (plan row SB)
+
+Both are forecast at every checkpoint and never served.
+
+- `recent_average` ranks drivers by their average place in the last five sessions of the same kind. Sprint qualifying counts as qualifying and a sprint as a race. It ignores practice.
+- `recent_mix` averages that order and the champion's order, half and half. The share was set beforehand and is not tuned.
+
+Early in a season the five are filled up with the last results of the season before, from `data/last_results.json`, so both run from round 1. Neither forecasts a race once its grid is known, because an average of old results ignores the grid.
+
+What was known before: on rounds 2 to 21 of 2026 the average alone is level with the champion before the weekend and loses to it in qualifying after the last practice (2026-12-31, against a simple guess). The mix had not been scored.
+
+Rule. The 2026 replay only shows whether a contender runs and whether it is worth watching; the champion was developed on that season. A swap is decided on 2027 races alone, per target, on the last forecast from practice: at least 10 races, places off lower by race with a 95% interval below zero, and no more misses of 10 places or more. Then Tomasz decides. With a spread like 2026, a whole season can only show a gap of about 0.2 places in qualifying and 0.3 in the race.
+
+Result on the saved replays `C40_base_s42` / `_s43` (3.10, 21 races). Places off, difference to the champion with the 95% interval by race; above zero the contender is worse.
+
+| Session | Forecast made | Champion | `recent_average` minus champion | `recent_mix` minus champion |
+|---|---|---|---|---|
+| Qualifying | before the weekend | 2.61 / 2.57 | +0.17 [0.02, 0.33] / +0.22 [0.08, 0.37] | +0.06 [-0.02, 0.14] / +0.08 [0.02, 0.15] |
+| Qualifying | after the last practice | 2.42 / 2.44 | +0.33 [0.19, 0.48] / +0.32 [0.16, 0.47] | +0.07 [0.00, 0.13] / +0.06 [-0.02, 0.13] |
+| Race | before the weekend | 3.70 / 3.76 | +0.35 [0.17, 0.53] / +0.29 [0.11, 0.47] | +0.09 [0.00, 0.19] / +0.07 [0.00, 0.14] |
+| Race | after the last practice | 3.71 / 3.75 | +0.32 [0.10, 0.54] / +0.28 [0.03, 0.52] | +0.05 [-0.06, 0.17] / +0.02 [-0.11, 0.14] |
+
+`compare_replay_arms.py` over every checkpoint, correlation: `recent_average` is `worse` for qualifying (-0.026 / -0.025) and the race (-0.043 / -0.040). `recent_mix` is `noise` / `unresolvable` for both (-0.005 / -0.004 and -0.007 / -0.007), and no difference leans its way. Sprint races (6) resolve nothing.
+
+- The average matches an independent count race by race from round 5 on. In rounds 2 to 4 the results of 2025 cost it places, because 2026 brought new rules. Over 2011 to 2025 without rule changes, filling up neither helps nor hurts in rounds 2 to 5: +0.10 places in qualifying, better in 4 of 12 seasons; 0.00 in the race, 5 of 12.
+- Without the fill, rounds 2 to 21 give 2.60 / 3.89. The entry of 2026-12-31 has 2.57 / 3.84. That offset is not explained; it does not change either verdict.
+- `data/last_results.json` has no sprint qualifying, because the source has none. The last five of 2026 held no sprint weekend, so 2027 starts on the right five.
+- The mix differs less from the champion than the average does, so a season of 2027 can show a gap of about 0.1 places, and not only the 0.2 to 0.3 stated in the rule.
+
+Verdict: `recent_average` `worse`, `recent_mix` `noise`. The mix runs from round 1 of 2027. The average stays registered for the mix and is not run alone; the accuracy page already scores the same guess. On the 97 forecasts served in 2026 both ran without an error, at about 0.1 seconds each. The champion and the site do not change.

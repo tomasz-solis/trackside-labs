@@ -1063,3 +1063,4 @@ challengers:
   enabled:
     - previous_event_order
     - qualifying_laptime
+    - recent_mix

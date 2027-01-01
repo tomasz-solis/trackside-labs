@@ -211,6 +211,7 @@ def test_config_enables_the_naive_challenger_and_skips_unknown_names():
     assert enabled_challengers() == [
         "previous_event_order",
         "qualifying_laptime",
+        "recent_mix",
     ]
 
     class _Cfg:
@@ -218,6 +219,76 @@ def test_config_enables_the_naive_challenger_and_skips_unknown_names():
             return ["previous_event_order", "not_registered"]
 
     assert enabled_challengers(_Cfg()) == ["previous_event_order"]
+
+
+# --- recent_average and recent_mix -------------------------------------------------------
+
+
+@pytest.fixture
+def last_season(monkeypatch, tmp_path):
+    """Five sessions of 2025 in which NOR always beat VER and LEC."""
+    path = tmp_path / "last_results.json"
+    order = [["NOR", "VER", "LEC"]] * 5
+    path.write_text(json.dumps({"2025": {"qualifying": order, "race": order}}))
+    monkeypatch.setattr(challengers, "resolve_repo_data_path", lambda name: path)
+
+
+def _order(result: dict, name: str, target: str = "main_qualifying") -> list[str]:
+    return [row["driver"] for row in result[name]["targets"][target]["predicted_order"]]
+
+
+def test_recent_models_start_the_season_from_the_last_results(last_season):
+    """Round 1 has no earlier race. A driver without results keeps the champion's place."""
+    current = _prediction("Australian Grand Prix", _rows("LEC", "VER", "NOR", "HAD"))
+
+    result = run_challengers(
+        current, historical_predictions=[], names=["recent_average", "recent_mix"]
+    )
+
+    assert _order(result, "recent_average") == ["NOR", "VER", "LEC", "HAD"]
+    # Places summed: LEC 1 + 3, VER 2 + 2, NOR 3 + 1. All tie, so the champion's order stays.
+    assert _order(result, "recent_mix") == ["LEC", "VER", "NOR", "HAD"]
+
+
+def test_recent_average_counts_five_sessions_with_sprint_qualifying_as_one(last_season):
+    """Two sessions of one weekend push out two of last season's, in the order they ran."""
+    history = [
+        _prediction("Australian Grand Prix", _rows("NOR"), _rows("LEC", "VER", "NOR")),
+    ]
+    history[0]["actuals"]["targets"]["sprint_qualifying"] = _rows("LEC", "VER", "NOR")
+    ctx = challengers.ChallengerContext(
+        year=2026,
+        race_name="Chinese Grand Prix",
+        checkpoint_session="FP1",
+        champion_targets={},
+        historical_predictions=history,
+    )
+
+    sessions = challengers._recent_places(ctx, "qualifying")
+
+    assert [session["NOR"] for session in sessions] == [1, 1, 1, 3, 3]
+
+
+def test_recent_models_leave_a_race_alone_once_its_grid_is_known(last_season):
+    current = _prediction("Australian Grand Prix", _rows("LEC", "VER", "NOR"))
+    current["targets"]["grand_prix_race"] = {
+        **current["targets"].pop("main_qualifying"),
+        "target_session": "R",
+    }
+    for session, forecast in (("FP3", True), ("Q", False)):
+        current["metadata"]["session_name"] = session
+        result = run_challengers(
+            current, historical_predictions=[], names=["recent_average", "recent_mix"]
+        )
+        assert ["grand_prix_race" in result[name]["targets"] for name in result] == [forecast] * 2
+
+
+def test_the_last_results_of_2026_are_there_for_round_one_of_2027():
+    path = challengers.resolve_repo_data_path(challengers.LAST_RESULTS)
+    data = json.loads(path.read_text(encoding="utf-8"))["2026"]
+    for orders in (data["qualifying"], data["race"]):
+        assert len(orders) == 5
+        assert all(len(order) == len(set(order)) >= 20 for order in orders)
 
 
 # --- qualifying_ridge ------------------------------------------------------------------

@@ -1,0 +1,34 @@
+{
+ "2025": {
+  "qualifying": [
+   ["NOR", "LEC", "HAM", "RUS", "VER", "ANT", "SAI", "PIA", "HAD", "BEA", "TSU", "OCO", "HUL", "ALO", "LAW", "BOR", "ALB", "GAS", "STR", "COL"],
+   ["NOR", "ANT", "LEC", "PIA", "HAD", "RUS", "LAW", "BEA", "GAS", "HUL", "ALO", "ALB", "HAM", "STR", "SAI", "VER", "OCO", "COL", "TSU"],
+   ["NOR", "VER", "SAI", "RUS", "PIA", "LAW", "ALO", "HAD", "LEC", "GAS", "HUL", "STR", "OCO", "BEA", "COL", "ALB", "ANT", "BOR", "TSU", "HAM"],
+   ["PIA", "NOR", "VER", "RUS", "ANT", "HAD", "SAI", "ALO", "GAS", "LEC", "HUL", "LAW", "BEA", "BOR", "ALB", "TSU", "OCO", "HAM", "STR", "COL"],
+   ["VER", "NOR", "PIA", "RUS", "LEC", "ALO", "BOR", "OCO", "HAD", "TSU", "BEA", "SAI", "LAW", "ANT", "STR", "HAM", "ALB", "HUL", "GAS", "COL"]
+  ],
+  "race": [
+   ["NOR", "ANT", "VER", "RUS", "PIA", "BEA", "LAW", "HAD", "HUL", "GAS", "ALB", "OCO", "SAI", "ALO", "COL", "STR", "TSU", "HAM", "LEC", "BOR"],
+   ["VER", "RUS", "ANT", "LEC", "SAI", "HAD", "HUL", "HAM", "OCO", "BEA", "ALO", "TSU", "GAS", "LAW", "COL", "ALB", "BOR", "STR", "NOR", "PIA"],
+   ["PIA", "RUS", "NOR", "VER", "TSU", "ANT", "ALO", "SAI", "HAD", "ALB", "BOR", "BEA", "LEC", "LAW", "OCO", "HUL", "HAM", "GAS", "STR", "COL"],
+   ["VER", "PIA", "SAI", "NOR", "ANT", "RUS", "ALO", "LEC", "LAW", "TSU", "ALB", "HAM", "BOR", "COL", "OCO", "GAS", "STR", "HAD", "BEA", "HUL"],
+   ["VER", "PIA", "NOR", "LEC", "RUS", "ALO", "OCO", "HAM", "HUL", "STR", "BOR", "BEA", "SAI", "TSU", "ANT", "ALB", "HAD", "LAW", "GAS", "COL"]
+  ]
+ },
+ "2026": {
+  "qualifying": [
+   ["HAM", "RUS", "LEC", "VER", "ANT", "NOR", "HAD", "LIN", "GAS", "HUL", "COL", "PIA", "BOR", "BEA", "SAI", "ALB", "ALO", "HIR", "STR", "PER", "BOT", "LAW"],
+   ["NOR", "RUS", "ANT", "LEC", "LAW", "HUL", "HAD", "BEA", "ALO", "ALB", "HAM", "PIA", "CAM", "LIN", "SAI", "VER", "COL", "GAS", "STR", "BOT", "PER", "BOR"],
+   ["ANT", "VER", "RUS", "NOR", "HAD", "LIN", "PIA", "LAW", "GAS", "COL", "LEC", "HAM", "HUL", "SAI", "BOR", "ALB", "CAM", "PER", "ALO", "STR", "BOT", "BEA"],
+   ["RUS", "ANT", "NOR", "PIA", "HAD", "VER", "LEC", "LIN", "HAM", "LAW", "BEA", "GAS", "BOR", "COL", "CAM", "HUL", "SAI", "ALB", "ALO", "STR", "BOT", "PER"],
+   ["HAD", "ANT", "RUS", "VER", "PIA", "HAM", "NOR", "LEC", "LIN", "LAW", "GAS", "HUL", "COL", "BEA", "SAI", "BOR", "ALB", "CAM", "ALO", "STR", "BOT", "PER"]
+  ],
+  "race": [
+   ["VER", "HAM", "ANT", "LEC", "NOR", "RUS", "LAW", "BOR", "HAD", "HIR", "ALB", "SAI", "PIA", "HUL", "COL", "PER", "GAS", "LIN", "BEA", "BOT", "STR", "ALO"],
+   ["NOR", "VER", "HAD", "RUS", "ANT", "PIA", "LAW", "LEC", "HAM", "HUL", "LIN", "ALO", "COL", "GAS", "ALB", "BOR", "BEA", "PER", "SAI", "CAM", "STR", "BOT"],
+   ["VER", "NOR", "PIA", "ANT", "GAS", "COL", "HAM", "SAI", "RUS", "LEC", "HUL", "BOR", "BEA", "LAW", "HAD", "CAM", "STR", "BOT", "ALO", "LIN", "PER", "ALB"],
+   ["ANT", "RUS", "PIA", "VER", "NOR", "HAM", "LEC", "HAD", "LAW", "BOR", "BEA", "HUL", "COL", "GAS", "SAI", "CAM", "ALB", "PER", "BOT", "ALO", "STR", "LIN"],
+   ["VER", "PIA", "ANT", "RUS", "NOR", "HAM", "LEC", "HAD", "GAS", "BEA", "COL", "HUL", "LAW", "SAI", "CAM", "ALO", "ALB", "STR", "PER", "BOR", "BOT", "LIN"]
+  ]
+ }
+}

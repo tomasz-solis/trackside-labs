@@ -400,7 +400,7 @@ test("a page shared as a link brings its own picture", () => {
 
 test("every page leads to the season, the drivers and the method, and the method gives the published accuracy", () => {
   const all = season();
-  const links = [...(reviewed(all) ? [`/${all.year}`] : []), `/teams/${all.year}/drivers`, "/predictions/2027", "/how-it-works"];
+  const links = [...(reviewed(all) ? [`/${all.year}`] : []), `/teams/${all.year}/drivers`, "/how-it-works"];
   for (const file of globSync("out/**/*.html").filter((file) => !/_not-found/.test(file))) {
     const [, footer] = readFileSync(file, "utf8").split('<footer class="bottom">');
     assert.deepEqual([...footer!.split("</nav>")[0]!.matchAll(/href="([^"]+)"/g)].map(([, to]) => to), links, file);
@@ -411,7 +411,7 @@ test("every page leads to the season, the drivers and the method, and the method
 });
 
 test("the season prediction says what its saved forecast says, and home links to it without a chance", () => {
-  const page = text(readFileSync("out/predictions/2027.html", "utf8"));
+  const page = text(readFileSync("out/season-predictions/2027/early.html", "utf8"));
   const file = globSync("forecasts/*.json").sort().at(-1)!;
   const { drivers, teams, made } = JSON.parse(readFileSync(file, "utf8"));
   const chance = (rows: { name: string; title: number }[], name: string) => Math.round(100 * rows.find((row) => row.name === name)!.title);
@@ -420,7 +420,7 @@ test("the season prediction says what its saved forecast says, and home links to
   assert.deepEqual([chance(drivers, "VER"), chance(drivers, "ANT")], [25, 25]);
   assert.ok(chance(drivers, "RUS") < 25);
   assert.ok(page.includes(`another team wins in ${100 - chance(teams, "Mercedes")} of 100`));
-  const [bar] = home.match(/<a [^>]*href="\/predictions\/2027">.*?<\/a>/s)!;
+  const [bar] = home.match(/<a [^>]*href="\/season-predictions\/2027\/early"><span>.*?<\/a>/s)!;
   assert.doesNotMatch(bar, /%/);
 });
 
@@ -459,9 +459,11 @@ test("every page ends with one admin button, which leads to the app and not to a
 
 test("a short address leads to the page the main menu opens", () => {
   const rules = readFileSync("out/_redirects", "utf8").trim().split("\n").map((line) => line.split(" "));
-  assert.deepEqual(rules.map(([from]) => from), ["/races", "/races/", "/teams", "/teams/", "/accuracy", "/accuracy/"]);
+  assert.deepEqual(rules.map(([from]) => from), [
+    ...["/races", "/teams", "/season-predictions", "/accuracy", "/season-predictions/2027", "/predictions/2027"].flatMap((from) => [from, `${from}/`]),
+  ]);
   for (const [from, to, status] of rules) {
-    assert.ok(to!.startsWith(`${from!.replace(/\/$/, "")}/`) && existsSync(`out${to}.html`), `${from} leads to ${to}`);
+    assert.ok((to!.startsWith(`${from!.replace(/\/$/, "")}/`) || from!.startsWith("/predictions/")) && existsSync(`out${to}.html`), `${from} leads to ${to}`);
     assert.equal(status, "302");
   }
 });

@@ -153,6 +153,10 @@ section.part {
   gap: 22px;
 }
 
+.top nav .wide + span {
+  display: inline-block;
+}
+
 .top .brand {
   display: flex;
   gap: 9px;
@@ -165,6 +169,17 @@ section.part {
 
 .top a:hover {
   text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  /* The four names fit on one line of a phone only without "Season". */
+  .top nav .wide {
+    display: none;
+  }
+
+  .top nav .wide + span::first-letter {
+    text-transform: uppercase;
+  }
 }
 
 @media (max-width: 360px) {

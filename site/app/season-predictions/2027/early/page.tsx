@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Chances } from "../../../components/Chances.tsx";
-import { RaceRows } from "../../../components/RaceRows.tsx";
-import styles from "../../../components/Season.module.css";
-import forecast from "../../../forecasts/2027-01-01.json" with { type: "json" };
-import { names } from "../../../lib/data.ts";
+import { Chances } from "../../../../components/Chances.tsx";
+import { RaceRows } from "../../../../components/RaceRows.tsx";
+import styles from "../../../../components/Season.module.css";
+import forecast from "../../../../forecasts/2027-01-01.json" with { type: "json" };
+import { names } from "../../../../lib/data.ts";
 
 export const metadata: Metadata = {
-  title: "F1 2027 season prediction: title chances and points",
+  title: "F1 2027 early season prediction: title chances and points",
   description: "Who wins the 2027 Formula 1 titles: the chance of every driver and team, and the points each can expect.",
 };
 
@@ -70,7 +70,7 @@ export default function SeasonPrediction() {
     <>
       <div className="opening">
         <div>
-          <p className="event">2027 season prediction</p>
+          <p className="event">Early 2027 season prediction</p>
           <h1>Verstappen and Antonelli start level</h1>
         </div>
         <div>

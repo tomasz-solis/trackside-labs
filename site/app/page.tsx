@@ -17,9 +17,9 @@ export default function Home() {
     <>
       <ForSearch about={{ "@type": "WebSite", name: "Trackside Labs", url: `${SITE}/` }} />
       <NextRace />
-      <a className={line.bar} href="/predictions/2027">
+      <a className={line.bar} href="/season-predictions/2027/early">
         <span>Before the season</span>
-        <strong>2027 prediction</strong>, title chances and points for every driver and team.
+        <strong>Early 2027 prediction</strong>, title chances and points for every driver and team.
       </a>
       <Opening page={page} home />
       <RaceAccount
